@@ -10,6 +10,7 @@ import { resolve } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { pathToFileURL } from 'node:url';
 import { promisify } from 'node:util';
+import { sshFixturePort } from '../support/loopback-port.mjs';
 
 const exec = promisify(execFile);
 const serviceEnv = dir => ({ HOME: dir, PATH: '/usr/bin:/bin', LANG: 'C.UTF-8' });
@@ -35,8 +36,6 @@ async function stop(child, group = false) {
 
 async function loopback(dir, worker, id, fingerprint, config) {
   const username = userInfo().username;
-  const port = Number(process.env.FERAE_TEST_SSH_PORT || 47240);
-  assert.ok(Number.isInteger(port) && port > 1024 && port < 65536);
   assert.match(username, /^[a-zA-Z_][a-zA-Z0-9_.-]*$/);
   const gate = resolve('tests/execution/linux-agent-gate.py');
   // All ForceCommand arguments are host-side, literal paths and generated IDs.
@@ -46,6 +45,7 @@ async function loopback(dir, worker, id, fingerprint, config) {
   }
   const hostKey = await readFile(dir + '/host.pub', 'utf8');
   const auth = await readFile(dir + '/client.pub', 'utf8');
+  const port = await sshFixturePort(process.env.FERAE_TEST_SSH_PORT);
   await writeFile(dir + '/known_hosts', '[127.0.0.1]:' + port + ' ' + hostKey, { mode: 0o600 });
   await writeFile(dir + '/authorized_keys', 'from="127.0.0.1",restrict ' + auth, { mode: 0o600 });
   const { stdout } = await exec('ssh-keygen', ['-E', 'sha256', '-lf', dir + '/host.pub']);
@@ -75,7 +75,7 @@ async function loopback(dir, worker, id, fingerprint, config) {
 }
 
 /** Use the delivered Linux service as-is, without importing any of its routes,
- * database migrations or credential-bearing configuration into Reading. */
+ * database migrations or credential-bearing configuration into Ferae. */
 export async function personalHost(root, connection, owner, id, interpreter = '/usr/bin/python3') {
   assert.notEqual(process.getuid(), 0);
   const service = resolve(root, 'execution/service.py');

@@ -9,6 +9,7 @@ import { promisify } from 'node:util';
 import { sampleBeam } from '../../domain-sdk/engineering.ts';
 import { capabilityProject } from '../contracts/capability-project.mjs';
 import { personalHost } from './linux-agent-host.mjs';
+import { fixturePort } from '../support/loopback-port.mjs';
 
 const root = process.env.FERAE_TEST_LINUX_AGENT_ROOT;
 const skip = process.env.FERAE_INTEGRATION_TESTS !== '1' || !root;
@@ -44,8 +45,7 @@ test('authorized non-root Linux environments through the real private broker, SS
   const { installBeam } = await import('../../server/engineering/beam.ts');
   const { digest } = await import('../../server/research/text.ts');
   installBeam();
-  const port = Number(process.env.FERAE_TEST_LINUX_HTTP_PORT || 47241);
-  assert.ok(Number.isInteger(port) && port > 1024 && port < 65536);
+  const port = fixturePort(process.env.FERAE_TEST_LINUX_HTTP_PORT);
   const origin = await app.listen({ host: '127.0.0.1', port });
   const base = '/projects/' + project;
   const rules = base + '/constraints', clients = base + '/external-clients';

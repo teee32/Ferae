@@ -136,9 +136,9 @@ node --import tsx --test tests/execution/platform-execution-memory.mjs
 # 直接使用本次检出的执行服务和环境适配器
 export FERAE_PLUGIN_LINUX_SOURCE="$PWD"
 # 安装 openssh-client 和 openssh-server，确认存在 /usr/sbin/sshd。
-# 非 root 测试账号应能使用公钥登录回环地址，选择独占高端口。
+# 非 root 测试账号应能使用公钥登录回环地址。默认由系统分配端口，需要固定时设置 FERAE_PLUGIN_SSH_PORT。
 # 使用不含空格的短临时路径，避免超过 Unix socket 的长度限制。
-FERAE_PLUGIN_SSH_PORT=38341 node --import tsx --test tests/execution/platform-execution-ssh.mjs
+node --import tsx --test tests/execution/platform-execution-ssh.mjs
 ```
 
 实测系统为 Debian 13、Node 24、Python 3.13、Bubblewrap 0.12.0 和 libseccomp 2.6.0。安全回归包含真实进程、取消、撤权、网络、凭据和越权文件、失败输出、依赖、MCP 目录漂移。协议错误测试另用本地 Python MCP 夹具。

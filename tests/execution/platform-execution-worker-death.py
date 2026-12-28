@@ -20,7 +20,7 @@ def ready():
     return False
 
 
-with subprocess.Popen(sys.argv[1:], env={**os.environ, "TSX_DISABLE_CACHE": "1"}) as worker:
+with subprocess.Popen(sys.argv[1:]) as worker:
     # Wait until real plugin and diagnostic bytes are both on disk.
     deadline = time.monotonic() + 10
     while time.monotonic() < deadline and worker.poll() is None and not ready():

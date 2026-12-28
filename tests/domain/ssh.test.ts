@@ -7,7 +7,6 @@ import { randomUUID } from 'node:crypto';
 import { once } from 'node:events';
 import { existsSync } from 'node:fs';
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
-import { createServer } from 'node:net';
 import { homedir, userInfo } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
@@ -15,6 +14,7 @@ import { promisify } from 'node:util';
 import { sampleBeam } from '../../domain-sdk/engineering.js';
 import { connectReading } from '../../domain-sdk/reading.js';
 import { fixture } from './database.js';
+import { sshFixturePort } from '../support/loopback-port.mjs';
 import { requireDisposableDatabase } from '../database/disposable-database.mjs';
 
 // Keep this fixture independent of the plugin client.
@@ -59,13 +59,6 @@ test('a project-bound SSH executor runs the circuit sample for its owner only', 
   assert.ok(existsSync(bin + '/ngspice'), 'Install ngspice or set FERAE_DOMAIN_NGSPICE_ROOT');
   const binding = { user_id: randomUUID(), project_id: randomUUID() };
   const environmentId = randomUUID();
-  const listen = createServer().listen(0, '127.0.0.1');
-  await once(listen, 'listening');
-  const address = listen.address();
-  assert.ok(address && typeof address === 'object');
-  const port = address.port;
-  listen.close();
-  await once(listen, 'close');
   async function start(file: string, args: string[], marker: string) {
     const child = spawn(file, args, { stdio: 'inherit' });
     const done = once(child, 'close');
@@ -77,6 +70,7 @@ test('a project-bound SSH executor runs the circuit sample for its owner only', 
     execFileSync('ssh-keygen', ['-q', '-t', 'ed25519', '-N', '', '-f', dir + '/' + name]);
   }
   const hostKey = await readFile(dir + '/host.pub', 'utf8');
+  const port = await sshFixturePort();
   await writeFile(dir + '/known_hosts', '[127.0.0.1]:' + port + ' ' + hostKey);
   const fingerprint = execFileSync('ssh-keygen', ['-lf', dir + '/host.pub'], { encoding: 'utf8' }).split(' ')[1];
   await writeFile(dir + '/sshd.conf', [

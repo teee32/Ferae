@@ -224,6 +224,31 @@ test('cancellation, mid-run revocation and timeout close a live process and disc
   assert.deepEqual(await readdir(dir), []);
 });
 
+// The supervisor observes a particular staging directory. Use the exact same
+// directory in the child. This worker does not create a Unix socket, so it
+// must not reapply the test harness's socket path shortening.
+function localWorker(directory: string, source: string) {
+  return {
+    args: ['--import', 'tsx', '--input-type=module', '--eval', source],
+    env: { PATH: process.env.PATH, TMPDIR: directory, TEMP: directory, NODE_ENV: 'test', TSX_DISABLE_CACHE: '1' },
+  };
+}
+
+test('the local worker and its supervisor share a long staging path', async t => {
+  const root = await temporary(t);
+  const dir = await mkdtemp(join(root, 'independent-execution-fixture-'.repeat(3)));
+  const task = localWorker(dir, `
+    import assert from 'node:assert/strict';
+    import { tmpdir } from 'node:os';
+    assert.equal(tmpdir(), process.argv[1]);
+  `);
+  const child = spawn(process.execPath, [...task.args, dir], {
+    env: task.env, stdio: ['ignore', 'ignore', 'inherit'], signal: t.signal,
+  });
+  assert.deepEqual(await once(child, 'close'), [0, null]);
+  assert.deepEqual(await readdir(dir), []);
+});
+
 test('killing the local Node worker stops its sandbox and removes the staged inputs, logs and outputs', linux, async t => {
   const dir = await temporary(t);
   const job = program(`
@@ -241,9 +266,9 @@ time.sleep(10)
       inputs: { 'data.txt': Buffer.from('private') }, signal: new AbortController().signal, authorize: async () => {} });
   `;
   const harness = fileURLToPath(new URL('./platform-execution-worker-death.py', import.meta.url));
-  const child = spawn('/usr/bin/python3', ['-I', '-B', '-S', harness, process.execPath,
-    '--import', 'tsx', '--import', './scripts/env-test.mjs', '--input-type=module', '--eval', worker], {
-    stdio: ['ignore', 'ignore', 'inherit'], signal: t.signal, env: { PATH: process.env.PATH, TMPDIR: dir },
+  const task = localWorker(dir, worker);
+  const child = spawn('/usr/bin/python3', ['-I', '-B', '-S', harness, process.execPath, ...task.args], {
+    stdio: ['ignore', 'ignore', 'inherit'], signal: t.signal, env: task.env,
   });
   assert.deepEqual(await once(child, 'close'), [0, null]);
   assert.deepEqual(await readdir(dir), []);

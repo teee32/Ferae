@@ -13,6 +13,7 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { pathToFileURL } from 'node:url';
 import { executePlugin, probePluginEnvironment } from '../../server/platform/execution/index.js';
 import { digest } from '../../server/research/text.js';
+import { sshFixturePort } from '../support/loopback-port.mjs';
 
 test('SSH reconnects over pinned loopback, preserves the run ID and rejects revoked target and runtime grants', {
   timeout: 90_000,
@@ -23,8 +24,6 @@ test('SSH reconnects over pinned loopback, preserves the run ID and rejects revo
   const { username, uid } = userInfo();
   assert.notEqual(uid, 0);
   assert.match(username, /^[\w.-]+$/u);
-  const port = Number(process.env.FERAE_PLUGIN_SSH_PORT ?? 38341);
-  assert.ok(Number.isInteger(port) && port >= 1024 && port <= 65535);
   const base = resolve('work/platform-ssh');
   await mkdir(base, { recursive: true, mode: 0o700 });
   const dir = await mkdtemp(join(base, 'run-'));
@@ -46,6 +45,7 @@ test('SSH reconnects over pinned loopback, preserves the run ID and rejects revo
   }
   const hostKey = await readFile(join(dir, 'host.pub'), 'utf8');
   const fingerprint = execFileSync('ssh-keygen', ['-lf', join(dir, 'host.pub')], { encoding: 'utf8' }).split(' ')[1];
+  const port = await sshFixturePort(process.env.FERAE_PLUGIN_SSH_PORT);
   const hostRecord = '[127.0.0.1]:' + port + ' ';
   const knownHosts = join(dir, 'known_hosts');
   await writeFile(knownHosts, hostRecord + hostKey);

@@ -1378,6 +1378,7 @@ tests/research/threads-context.test.ts
 tests/research/threads.test.ts
 tests/server/core.test.ts
 tests/support/fixtures.mjs
+tests/support/loopback-port.mjs
 tests/support/model-fixture.mjs
 tests/support/pdf-database.ts
 tests/support/poppler.mjs

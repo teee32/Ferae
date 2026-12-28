@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { createHash, randomUUID } from 'node:crypto';
+import { once } from 'node:events';
 import { createServer } from 'node:net';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -10,6 +11,25 @@ import { HttpError } from '../../server/errors.ts';
 import { db } from '../../server/db.ts';
 import { cancelLinuxRun, linuxExecutor, linuxRunEnvironment } from '../../server/execution/runs.ts';
 import { DispatchRefused } from '../../server/runs/dispatch-refusal.ts';
+import { fixturePort, sshFixturePort } from '../support/loopback-port.mjs';
+
+test('loopback fixtures obtain independent ports and respect an explicit override', async () => {
+  await using http = createServer();
+  http.listen(fixturePort(), '127.0.0.1');
+  await once(http, 'listening');
+  const port = await sshFixturePort();
+  assert.notEqual(port, http.address().port);
+  assert.ok(port > 1024 && port < 65536);
+  await using daemon = createServer();
+  daemon.listen(port, '127.0.0.1');
+  await once(daemon, 'listening');
+  assert.equal(await sshFixturePort(String(port)), port);
+  assert.equal(daemon.listening, true);
+  for (const value of ['0', '22', '65536', 'invalid']) {
+    assert.throws(() => fixturePort(value), /unprivileged/);
+    await assert.rejects(sshFixturePort(value), /unprivileged/);
+  }
+});
 
 async function broker(t, respond) {
   const socket = await mkdtemp(join(tmpdir(), 'ferae-send-'));

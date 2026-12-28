@@ -120,7 +120,8 @@ node --import ./scripts/env-test.mjs --import tsx --test tests/execution/linux-a
 ```sh
 export FERAE_TEST_LINUX_AGENT_ROOT="$PWD" FERAE_DOMAIN_SSH_TESTS=1 FERAE_TEST_HANDOFF=1
 # 使用已经按项目脚本创建的隔离测试库，不要指向生产环境。
-FERAE_TEST_SSH_PORT=47240 FERAE_TEST_LINUX_HTTP_PORT=47241 FERAE_INTEGRATION_TESTS=1 \
+# 默认只在回环地址使用系统分配的端口。需要固定端口时单独设置 FERAE_TEST_SSH_PORT 和 FERAE_TEST_LINUX_HTTP_PORT。
+FERAE_INTEGRATION_TESTS=1 \
   node --env-file=work/database-tests/.env --import tsx --test --test-concurrency=1 \
   tests/execution/executor-revocation.test.mjs tests/execution/linux-agent.test.mjs \
   tests/execution/executor-bindings.test.mjs tests/domain/ssh.test.ts execution/check-runs.mjs
