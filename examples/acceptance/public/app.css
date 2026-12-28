@@ -1,0 +1,161 @@
+:root {
+  --paper: #f0eee8;
+  --ink: #203e38;
+  --accent: #166455;
+  --line: #d1d7d0;
+  --note: #fff4c5;
+  --alert: #9c3623;
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  font:
+    16px/1.6 system-ui,
+    sans-serif;
+  margin: auto;
+  max-width: 1350px;
+  padding: 0 clamp(12px, 3vw, 40px) 3rem;
+  background: var(--paper);
+  color: var(--ink);
+}
+header,
+.bar {
+  display: flex;
+  gap: 0.65rem;
+  align-items: center;
+  flex-wrap: wrap;
+}
+header {
+  padding: 1.25rem 0;
+  border-bottom: 1px solid var(--line);
+}
+header strong {
+  font-size: 1.5rem;
+  letter-spacing: 0.12em;
+  margin-right: auto;
+}
+main {
+  display: grid;
+  grid-template-columns: minmax(260px, 1fr) minmax(0, 2fr);
+  gap: 1.25rem;
+}
+section {
+  background: white;
+  border: 1px solid var(--line);
+  padding: 1.35rem;
+  border-radius: 0.75rem;
+  margin: 1.1rem 0;
+  overflow-wrap: anywhere;
+}
+h1,
+h2,
+p {
+  margin: 0.35rem 0 0.7rem;
+}
+h2 {
+  font-size: 1.2rem;
+}
+.bar {
+  margin: 0.65rem 0;
+}
+button,
+input,
+textarea,
+select {
+  font: inherit;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  max-width: 100%;
+  padding: 0.45rem 0.65rem;
+}
+button {
+  background: var(--accent);
+  color: white;
+  border-color: var(--accent);
+  cursor: pointer;
+}
+button:hover {
+  filter: brightness(0.88);
+}
+button:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+input,
+textarea,
+select {
+  flex: 1;
+  min-width: 6rem;
+  color: inherit;
+}
+input[type='number'] {
+  max-width: 6rem;
+}
+p,
+#service,
+#identity,
+#events,
+pre {
+  font-size: 0.875rem;
+}
+#blocks,
+#evidence {
+  font-family: Georgia, serif;
+  line-height: 1.8;
+}
+#blocks button,
+#hits button,
+#answers button {
+  display: block;
+  margin: 0.4rem 0;
+  width: 100%;
+  text-align: left;
+  border-color: var(--line);
+  background: white;
+  color: inherit;
+}
+#blocks button[aria-pressed='true'],
+#evidence:not(:empty) {
+  background: var(--note);
+}
+#evidence:not(:empty) {
+  padding: 0.8rem;
+}
+#notes p {
+  border-left: 0.2rem solid var(--accent);
+  padding-left: 0.8rem;
+}
+#notes button {
+  margin-left: 0.7rem;
+  font-size: 0.8rem;
+}
+#login {
+  grid-column: 1/-1;
+  max-width: 44rem;
+}
+#error:not(:empty),
+#conflict {
+  color: var(--alert);
+  font-weight: bold;
+}
+#error:not(:empty) {
+  position: sticky;
+  top: 0;
+  background: var(--note);
+  padding: 0.7rem;
+  z-index: 1;
+}
+pre {
+  white-space: pre-wrap;
+  max-height: 21rem;
+  overflow: auto;
+}
+[hidden] {
+  display: none !important;
+}
+@media (max-width: 780px) {
+  main {
+    display: block;
+  }
+}

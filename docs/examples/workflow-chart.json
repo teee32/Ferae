@@ -1,0 +1,28 @@
+{
+  "name": "两列趋势图",
+  "steps": [
+    {
+      "id": "s1", "tool": "csv.read", "version": 1,
+      "description": "读取本次表格",
+      "inputs": { "file": { "parameter": "s1_file" } }
+    },
+    {
+      "id": "s2", "tool": "csv.select", "version": 1,
+      "description": "选择分类和测量值",
+      "inputs": {
+        "table": { "from": "s1" },
+        "x": { "parameter": "s2_x" },
+        "y": { "parameter": "s2_y" }
+      }
+    },
+    {
+      "id": "s3", "tool": "chart.plot", "version": 1,
+      "description": "绘制趋势",
+      "inputs": {
+        "data": { "from": "s2" },
+        "style": { "fixed": "line" },
+        "limit": { "fixed": 100 }
+      }
+    }
+  ]
+}

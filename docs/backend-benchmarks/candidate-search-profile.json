@@ -1,0 +1,384 @@
+{
+  "sha": "a97aca87af73d7551835afb3085d803eef223d18",
+  "samples": [
+    {"corpus":"299b9c14681924b1d635b9b0ce3d2c967cbb68b4ec0cfea01b8417665a2d4e2d"},
+    {"repeat":0,"query":0,"elapsed":300.56,"scope":[20.79,3.07],"rank":[267.64],"annotations":[4.26]},
+    {"repeat":0,"query":1,"elapsed":92.72,"scope":[3.07,3.48],"rank":[82],"annotations":[3.21]},
+    {"repeat":0,"query":2,"elapsed":65.68,"scope":[4.27,3.5],"rank":[54.19],"annotations":[2.76]},
+    {"repeat":1,"query":0,"elapsed":307.55,"scope":[3.21,3.87],"rank":[292.98],"annotations":[5.05]},
+    {"repeat":1,"query":1,"elapsed":223.32,"scope":[10.91,7.46],"rank":[196.59],"annotations":[6.98]},
+    {"repeat":1,"query":2,"elapsed":53.55,"scope":[6.67,2.66],"rank":[40.31],"annotations":[2.98]},
+    {"repeat":2,"query":0,"elapsed":229.35,"scope":[2.95,3.41],"rank":[217.66],"annotations":[4.3]},
+    {"repeat":2,"query":1,"elapsed":93.72,"scope":[3.48,1.87],"rank":[83.96],"annotations":[2.55]},
+    {"repeat":2,"query":2,"elapsed":49.27,"scope":[2.24,1.84],"rank":[42.09],"annotations":[2.3]},
+    {"repeat":3,"query":0,"elapsed":208.91,"scope":[2.18,1.82],"rank":[201.54],"annotations":[2.65]},
+    {"repeat":3,"query":1,"elapsed":151.2,"scope":[1.79,2.19],"rank":[143.21],"annotations":[3.44]},
+    {"repeat":3,"query":2,"elapsed":48.8,"scope":[2.47,1.97],"rank":[41],"annotations":[2.77]},
+    {"repeat":4,"query":0,"elapsed":206.65,"scope":[1.73,1.82],"rank":[199.95],"annotations":[2.52]},
+    {"repeat":4,"query":1,"elapsed":83.15,"scope":[1.93,2.09],"rank":[75.26],"annotations":[3.23]},
+    {"repeat":4,"query":2,"elapsed":47.5,"scope":[2.4,2.42],"rank":[38.36],"annotations":[3.6]},
+    {"repeat":5,"query":0,"elapsed":213.31,"scope":[2.42,2.08],"rank":[205.11],"annotations":[3.04]},
+    {"repeat":5,"query":1,"elapsed":80.31,"scope":[1.83,2.61],"rank":[72.32],"annotations":[2.84]},
+    {"repeat":5,"query":2,"elapsed":50.22,"scope":[3.56,2.59],"rank":[40.56],"annotations":[2.78]},
+    {
+      "query": 0,
+      "ms": 265.188,
+      "plan": {
+        "Node Type": "Limit",
+        "Actual Rows": 20,
+        "Actual Loops": 1,
+        "Actual Total Time": 265.058,
+        "Shared Hit Blocks": 6377,
+        "Shared Read Blocks": 0,
+        "Temp Read Blocks": 0,
+        "Temp Written Blocks": 0,
+        "Shared I/O Read Time": 0,
+        "plans": [
+          {
+            "Node Type": "Sort",
+            "Actual Rows": 20,
+            "Actual Loops": 1,
+            "Actual Total Time": 265.054,
+            "Shared Hit Blocks": 6377,
+            "Shared Read Blocks": 0,
+            "Temp Read Blocks": 0,
+            "Temp Written Blocks": 0,
+            "Shared I/O Read Time": 0,
+            "plans": [
+              {
+                "Node Type": "Hash Join",
+                "Actual Rows": 5800,
+                "Actual Loops": 1,
+                "Actual Total Time": 259.666,
+                "Shared Hit Blocks": 6377,
+                "Shared Read Blocks": 0,
+                "Temp Read Blocks": 0,
+                "Temp Written Blocks": 0,
+                "Shared I/O Read Time": 0,
+                "plans": [
+                  {
+                    "Node Type": "Bitmap Heap Scan",
+                    "Relation Name": "source_blocks",
+                    "Actual Rows": 5800,
+                    "Actual Loops": 1,
+                    "Actual Total Time": 38.98,
+                    "Rows Removed by Filter": 0,
+                    "Shared Hit Blocks": 6324,
+                    "Shared Read Blocks": 0,
+                    "Temp Read Blocks": 0,
+                    "Temp Written Blocks": 0,
+                    "Shared I/O Read Time": 0,
+                    "plans": [
+                      {
+                        "Node Type": "BitmapOr",
+                        "Actual Rows": 0,
+                        "Actual Loops": 1,
+                        "Actual Total Time": 5.585,
+                        "Shared Hit Blocks": 524,
+                        "Shared Read Blocks": 0,
+                        "Temp Read Blocks": 0,
+                        "Temp Written Blocks": 0,
+                        "Shared I/O Read Time": 0,
+                        "plans": [
+                          {
+                            "Node Type": "Bitmap Index Scan",
+                            "Index Name": "source_blocks_cjk",
+                            "Actual Rows": 5800,
+                            "Actual Loops": 1,
+                            "Actual Total Time": 1.72,
+                            "Shared Hit Blocks": 239,
+                            "Shared Read Blocks": 0,
+                            "Temp Read Blocks": 0,
+                            "Temp Written Blocks": 0,
+                            "Shared I/O Read Time": 0
+                          },
+                          {
+                            "Node Type": "Bitmap Index Scan",
+                            "Index Name": "source_blocks_fts",
+                            "Actual Rows": 5800,
+                            "Actual Loops": 1,
+                            "Actual Total Time": 3.862,
+                            "Shared Hit Blocks": 285,
+                            "Shared Read Blocks": 0,
+                            "Temp Read Blocks": 0,
+                            "Temp Written Blocks": 0,
+                            "Shared I/O Read Time": 0
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "Node Type": "Hash",
+                    "Actual Rows": 1000,
+                    "Actual Loops": 1,
+                    "Actual Total Time": 0.271,
+                    "Shared Hit Blocks": 53,
+                    "Shared Read Blocks": 0,
+                    "Temp Read Blocks": 0,
+                    "Temp Written Blocks": 0,
+                    "Shared I/O Read Time": 0,
+                    "plans": [
+                      {
+                        "Node Type": "Seq Scan",
+                        "Relation Name": "documents",
+                        "Actual Rows": 1000,
+                        "Actual Loops": 1,
+                        "Actual Total Time": 0.141,
+                        "Shared Hit Blocks": 53,
+                        "Shared Read Blocks": 0,
+                        "Temp Read Blocks": 0,
+                        "Temp Written Blocks": 0,
+                        "Shared I/O Read Time": 0
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "query": 1,
+      "ms": 74.188,
+      "plan": {
+        "Node Type": "Limit",
+        "Actual Rows": 20,
+        "Actual Loops": 1,
+        "Actual Total Time": 74.127,
+        "Shared Hit Blocks": 6419,
+        "Shared Read Blocks": 0,
+        "Temp Read Blocks": 0,
+        "Temp Written Blocks": 0,
+        "Shared I/O Read Time": 0,
+        "plans": [
+          {
+            "Node Type": "Sort",
+            "Actual Rows": 20,
+            "Actual Loops": 1,
+            "Actual Total Time": 74.122,
+            "Shared Hit Blocks": 6419,
+            "Shared Read Blocks": 0,
+            "Temp Read Blocks": 0,
+            "Temp Written Blocks": 0,
+            "Shared I/O Read Time": 0,
+            "plans": [
+              {
+                "Node Type": "Hash Join",
+                "Actual Rows": 5800,
+                "Actual Loops": 1,
+                "Actual Total Time": 70.095,
+                "Shared Hit Blocks": 6419,
+                "Shared Read Blocks": 0,
+                "Temp Read Blocks": 0,
+                "Temp Written Blocks": 0,
+                "Shared I/O Read Time": 0,
+                "plans": [
+                  {
+                    "Node Type": "Bitmap Heap Scan",
+                    "Relation Name": "source_blocks",
+                    "Actual Rows": 5800,
+                    "Actual Loops": 1,
+                    "Actual Total Time": 20.98,
+                    "Rows Removed by Filter": 0,
+                    "Shared Hit Blocks": 6366,
+                    "Shared Read Blocks": 0,
+                    "Temp Read Blocks": 0,
+                    "Temp Written Blocks": 0,
+                    "Shared I/O Read Time": 0,
+                    "plans": [
+                      {
+                        "Node Type": "BitmapOr",
+                        "Actual Rows": 0,
+                        "Actual Loops": 1,
+                        "Actual Total Time": 8.64,
+                        "Shared Hit Blocks": 566,
+                        "Shared Read Blocks": 0,
+                        "Temp Read Blocks": 0,
+                        "Temp Written Blocks": 0,
+                        "Shared I/O Read Time": 0,
+                        "plans": [
+                          {
+                            "Node Type": "Bitmap Index Scan",
+                            "Index Name": "source_blocks_cjk",
+                            "Actual Rows": 5800,
+                            "Actual Loops": 1,
+                            "Actual Total Time": 5.617,
+                            "Shared Hit Blocks": 293,
+                            "Shared Read Blocks": 0,
+                            "Temp Read Blocks": 0,
+                            "Temp Written Blocks": 0,
+                            "Shared I/O Read Time": 0
+                          },
+                          {
+                            "Node Type": "Bitmap Index Scan",
+                            "Index Name": "source_blocks_fts",
+                            "Actual Rows": 5800,
+                            "Actual Loops": 1,
+                            "Actual Total Time": 3.02,
+                            "Shared Hit Blocks": 273,
+                            "Shared Read Blocks": 0,
+                            "Temp Read Blocks": 0,
+                            "Temp Written Blocks": 0,
+                            "Shared I/O Read Time": 0
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "Node Type": "Hash",
+                    "Actual Rows": 1000,
+                    "Actual Loops": 1,
+                    "Actual Total Time": 0.312,
+                    "Shared Hit Blocks": 53,
+                    "Shared Read Blocks": 0,
+                    "Temp Read Blocks": 0,
+                    "Temp Written Blocks": 0,
+                    "Shared I/O Read Time": 0,
+                    "plans": [
+                      {
+                        "Node Type": "Seq Scan",
+                        "Relation Name": "documents",
+                        "Actual Rows": 1000,
+                        "Actual Loops": 1,
+                        "Actual Total Time": 0.175,
+                        "Shared Hit Blocks": 53,
+                        "Shared Read Blocks": 0,
+                        "Temp Read Blocks": 0,
+                        "Temp Written Blocks": 0,
+                        "Shared I/O Read Time": 0
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "query": 2,
+      "ms": 36.896,
+      "plan": {
+        "Node Type": "Limit",
+        "Actual Rows": 20,
+        "Actual Loops": 1,
+        "Actual Total Time": 36.845,
+        "Shared Hit Blocks": 3373,
+        "Shared Read Blocks": 0,
+        "Temp Read Blocks": 0,
+        "Temp Written Blocks": 0,
+        "Shared I/O Read Time": 0,
+        "plans": [
+          {
+            "Node Type": "Sort",
+            "Actual Rows": 20,
+            "Actual Loops": 1,
+            "Actual Total Time": 36.84,
+            "Shared Hit Blocks": 3373,
+            "Shared Read Blocks": 0,
+            "Temp Read Blocks": 0,
+            "Temp Written Blocks": 0,
+            "Shared I/O Read Time": 0,
+            "plans": [
+              {
+                "Node Type": "Hash Join",
+                "Actual Rows": 2980,
+                "Actual Loops": 1,
+                "Actual Total Time": 35.001,
+                "Shared Hit Blocks": 3373,
+                "Shared Read Blocks": 0,
+                "Temp Read Blocks": 0,
+                "Temp Written Blocks": 0,
+                "Shared I/O Read Time": 0,
+                "plans": [
+                  {
+                    "Node Type": "Bitmap Heap Scan",
+                    "Relation Name": "source_blocks",
+                    "Actual Rows": 2980,
+                    "Actual Loops": 1,
+                    "Actual Total Time": 19.494,
+                    "Rows Removed by Filter": 0,
+                    "Shared Hit Blocks": 3320,
+                    "Shared Read Blocks": 0,
+                    "Temp Read Blocks": 0,
+                    "Temp Written Blocks": 0,
+                    "Shared I/O Read Time": 0,
+                    "plans": [
+                      {
+                        "Node Type": "BitmapOr",
+                        "Actual Rows": 0,
+                        "Actual Loops": 1,
+                        "Actual Total Time": 13.374,
+                        "Shared Hit Blocks": 1122,
+                        "Shared Read Blocks": 0,
+                        "Temp Read Blocks": 0,
+                        "Temp Written Blocks": 0,
+                        "Shared I/O Read Time": 0,
+                        "plans": [
+                          {
+                            "Node Type": "Bitmap Index Scan",
+                            "Index Name": "source_blocks_cjk",
+                            "Actual Rows": 2980,
+                            "Actual Loops": 1,
+                            "Actual Total Time": 8.901,
+                            "Shared Hit Blocks": 793,
+                            "Shared Read Blocks": 0,
+                            "Temp Read Blocks": 0,
+                            "Temp Written Blocks": 0,
+                            "Shared I/O Read Time": 0
+                          },
+                          {
+                            "Node Type": "Bitmap Index Scan",
+                            "Index Name": "source_blocks_fts",
+                            "Actual Rows": 2980,
+                            "Actual Loops": 1,
+                            "Actual Total Time": 4.47,
+                            "Shared Hit Blocks": 329,
+                            "Shared Read Blocks": 0,
+                            "Temp Read Blocks": 0,
+                            "Temp Written Blocks": 0,
+                            "Shared I/O Read Time": 0
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "Node Type": "Hash",
+                    "Actual Rows": 1000,
+                    "Actual Loops": 1,
+                    "Actual Total Time": 0.286,
+                    "Shared Hit Blocks": 53,
+                    "Shared Read Blocks": 0,
+                    "Temp Read Blocks": 0,
+                    "Temp Written Blocks": 0,
+                    "Shared I/O Read Time": 0,
+                    "plans": [
+                      {
+                        "Node Type": "Seq Scan",
+                        "Relation Name": "documents",
+                        "Actual Rows": 1000,
+                        "Actual Loops": 1,
+                        "Actual Total Time": 0.156,
+                        "Shared Hit Blocks": 53,
+                        "Shared Read Blocks": 0,
+                        "Temp Read Blocks": 0,
+                        "Temp Written Blocks": 0,
+                        "Shared I/O Read Time": 0
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

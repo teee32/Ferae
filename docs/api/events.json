@@ -1,0 +1,246 @@
+{
+  "format": 1,
+  "encoding": "utf-8",
+  "ferae": {
+    "contract": "../openapi.json",
+    "version": "2.1.0",
+    "channels": {
+      "GET /api/v1/jobs/{id}/events": {
+        "operationId": "get_jobs__id_events",
+        "mode": "snapshot",
+        "resume": {
+          "header": "Last-Event-ID",
+          "query": "cursor",
+          "precedence": "header",
+          "type": "decimal_string"
+        },
+        "id_field": "event_cursor",
+        "replay_terminal": true,
+        "events": {
+          "job": {
+            "$ref": "../openapi.json#/components/schemas/Job"
+          },
+          "complete": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "status": {
+                "type": "string",
+                "enum": [
+                  "succeeded",
+                  "failed",
+                  "cancelled"
+                ]
+              }
+            },
+            "required": [
+              "id",
+              "status"
+            ],
+            "additionalProperties": true
+          },
+          "error": {
+            "type": "object",
+            "properties": {
+              "code": {
+                "type": "string"
+              },
+              "message": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "code",
+              "message"
+            ],
+            "additionalProperties": true
+          }
+        }
+      },
+      "GET /api/v1/runs/{id}/events": {
+        "operationId": "get_runs__id_events",
+        "mode": "snapshot",
+        "resume": {
+          "header": "Last-Event-ID",
+          "query": "cursor",
+          "precedence": "header",
+          "type": "decimal_string"
+        },
+        "id_field": "event_cursor",
+        "replay_terminal": true,
+        "events": {
+          "run": {
+            "$ref": "../openapi.json#/paths/~1api~1v1~1runs~1{id}/get/responses/200/content/application~1json/schema"
+          },
+          "complete": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "status": {
+                "type": "string",
+                "enum": [
+                  "succeeded",
+                  "failed",
+                  "cancelled"
+                ]
+              }
+            },
+            "required": [
+              "id",
+              "status"
+            ],
+            "additionalProperties": true
+          },
+          "error": {
+            "type": "object",
+            "properties": {
+              "code": {
+                "type": "string"
+              },
+              "message": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "code",
+              "message"
+            ],
+            "additionalProperties": true
+          }
+        }
+      },
+      "POST /api/v1/conversations/stream": {
+        "operationId": "post_conversations_stream",
+        "mode": "live",
+        "resume": null,
+        "replay_terminal": false,
+        "events": {
+          "progress": {
+            "type": "object",
+            "properties": {
+              "stage": {
+                "type": "string",
+                "enum": [
+                  "retrieving",
+                  "generating",
+                  "validating"
+                ]
+              }
+            },
+            "required": [
+              "stage"
+            ],
+            "additionalProperties": true
+          },
+          "complete": {
+            "$ref": "../openapi.json#/components/schemas/Conversation"
+          },
+          "error": {
+            "type": "object",
+            "properties": {
+              "code": {
+                "type": "string"
+              },
+              "message": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "code",
+              "message"
+            ],
+            "additionalProperties": true
+          }
+        }
+      },
+      "POST /api/v1/external/mcp": {
+        "operationId": "post_external_mcp",
+        "mode": "mcp",
+        "resume": null,
+        "protocol": "MCP Streamable HTTP",
+        "transport": "stateless",
+        "response_mode": "json",
+        "subscriptions": false
+      },
+      "GET /api/v1/agent-groups/{id}/events": {
+        "operationId": "get_agent_groups__id_events",
+        "mode": "ordered",
+        "resume": {
+          "header": "Last-Event-ID",
+          "query": "cursor",
+          "precedence": "header",
+          "type": "decimal_string"
+        },
+        "id_field": "cursor",
+        "page_size": 200,
+        "replay_terminal": true,
+        "events": {
+          "agent": {
+            "$ref": "../openapi.json#/paths/~1api~1v1~1agent-groups~1{id}~1history/get/responses/200/content/application~1json/schema/properties/items/items"
+          },
+          "complete": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "status": {
+                "type": "string",
+                "enum": [
+                  "succeeded",
+                  "partial",
+                  "failed",
+                  "cancelled"
+                ]
+              }
+            },
+            "required": [
+              "id",
+              "status"
+            ],
+            "additionalProperties": true
+          },
+          "error": {
+            "type": "object",
+            "properties": {
+              "code": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "code"
+            ],
+            "additionalProperties": true
+          }
+        }
+      }
+    }
+  },
+  "workbench": {
+    "contract": "../../workbench/openapi.json",
+    "version": "1.0.0",
+    "channels": {
+      "GET /api/v1/workspaces/{space}/tasks/{id}/events": {
+        "operationId": "events",
+        "mode": "ordered",
+        "resume": {
+          "header": "Last-Event-ID",
+          "query": "after",
+          "precedence": "header",
+          "type": "integer"
+        },
+        "id_field": "seq",
+        "replay_terminal": false,
+        "events": {
+          "message": {
+            "$ref": "../../workbench/openapi.json#/components/schemas/Event"
+          }
+        }
+      }
+    }
+  }
+}

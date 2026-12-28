@@ -1,0 +1,10 @@
+# docker compose -f compose.yaml -f deploy/compose.pdf-external.yaml up -d
+# A reachable isolated service and token file are required; no local PDF engine starts.
+services:
+  app: &worker_pdf_external
+    environment:
+      FERAE_PDF_PROFILE: external-pdf
+      PDF_SERVICE_URL: ${PDF_SERVICE_URL:?Configure the external PDF service URL}
+  worker: *worker_pdf_external
+  pdf:
+    profiles: [local-pdf-disabled]

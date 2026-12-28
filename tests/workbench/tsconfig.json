@@ -1,0 +1,11 @@
+{
+  "extends": "../../tsconfig.server.json",
+  "compilerOptions": {
+    "target": "ES2024",
+    "noEmit": true,
+    "allowJs": true,
+    "rootDir": "../.."
+  },
+  "include": ["*.ts", "../../scripts/workbench-api.ts"],
+  "exclude": []
+}

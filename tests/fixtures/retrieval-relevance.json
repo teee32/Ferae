@@ -1,0 +1,29 @@
+{
+  "description": "Authored synthetic bilingual relevance fixtures; not a real-library or model-quality benchmark.",
+  "documents": [
+    { "key": "cooling", "text": "# Blade cooling\nBlade cooling protects turbine materials and reduces metal temperature. 燃气轮机叶片冷却提高热效率。" },
+    { "key": "coating", "text": "# Thermal coating\nCeramic coatings insulate turbine blades against high temperature. 陶瓷涂层保护叶片材料。" },
+    { "key": "pressure", "text": "# Pressure ratio\nCompressor pressure ratios affect the thermal efficiency of the Brayton cycle. 压气机压比影响布雷顿循环效率。" },
+    { "key": "galaxy", "text": "# Astronomy\nGalaxies contain stars and planets. Astronomers measure stellar temperatures. 星系包含恒星和行星。" },
+    { "key": "botany", "text": "# Plant leaves\nLeaves absorb sunlight for photosynthesis. 叶片吸收阳光进行光合作用。" },
+    { "key": "database", "text": "# Database transactions\nDatabase transactions protect persistent records from incomplete updates. 数据库事务保证记录一致性。" }
+  ],
+  "queries": [
+    { "q": "blade cooling", "relevant": ["cooling"] },
+    { "q": "How does blade cooling protect turbine materials?", "relevant": ["cooling"] },
+    { "q": "ceramic coatings", "relevant": ["coating"] },
+    { "q": "How do ceramic coatings insulate turbine blades?", "relevant": ["coating"] },
+    { "q": "compressor pressure ratios", "relevant": ["pressure"] },
+    { "q": "How do compressor pressure ratios affect thermal efficiency?", "relevant": ["pressure"] },
+    { "q": "galaxies", "relevant": ["galaxy"] },
+    { "q": "Why do leaves absorb sunlight?", "relevant": ["botany"] },
+    { "q": "database transactions", "relevant": ["database"] },
+    { "q": "How do database transactions protect persistent records?", "relevant": ["database"] },
+    { "q": "燃气轮机叶片冷却", "relevant": ["cooling"] },
+    { "q": "陶瓷涂层", "relevant": ["coating"] },
+    { "q": "压气机压比", "relevant": ["pressure"] },
+    { "q": "光合作用", "relevant": ["botany"] },
+    { "q": "数据库事务", "relevant": ["database"] },
+    { "q": "blended unicorn teleportation", "relevant": [] }
+  ]
+}

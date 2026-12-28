@@ -1,0 +1,24 @@
+{
+  "schema": 1,
+  "mode": "workspace",
+  "modules": [
+    {
+      "name": "jupyterlab",
+      "version": "4.4.10",
+      "install": "python -m pip install --no-compile jupyterlab==$VERSION nbclient==0.10.2",
+      "verify": "jupyter lab --version | grep -Fx $VERSION"
+    },
+    {
+      "name": "gmsh",
+      "version": "4.13.1",
+      "install": "python -m pip install --no-compile gmsh==$VERSION numpy==2.2.6; if ! python -c \"import gmsh\" 2>/dev/null; then mkdir -p \"$TOOLS/gl/partial\"; cd \"$TOOLS/gl\"; if test -d \"$HOME/.cache/vibe-gl\"; then cp \"$HOME\"/.cache/vibe-gl/*.deb .; else apt-get -o Debug::NoLocking=true -o Dir::Cache::archives=\"$PWD\" --no-install-recommends -y --download-only install libgl1 libglu1-mesa libxcursor1 libxft2 libxinerama1 libgomp1; fi; for f in *.deb; do dpkg-deb -x \"$f\" \"$TOOLS\"; done; fi",
+      "verify": "python -c 'import gmsh; print(gmsh.__version__)' | grep -Fx $VERSION"
+    },
+    {
+      "name": "calculix",
+      "version": "2.20",
+      "install": "if ! command -v ccx; then mkdir -p \"$TOOLS/debs/partial\"; if test -d /opt/debs; then cp /opt/debs/*.deb \"$TOOLS/debs/\"; else apt-get -o Debug::NoLocking=true -o Dir::Cache::archives=\"$TOOLS/debs\" --no-install-recommends -y --download-only install calculix-ccx=$VERSION-1; fi; for f in \"$TOOLS\"/debs/*.deb; do dpkg-deb -x \"$f\" \"$TOOLS\"; done; fi",
+      "verify": "ccx -v 2>&1 | grep -F \"Version $VERSION\""
+    }
+  ]
+}

@@ -1,0 +1,5 @@
+{
+  "jupyterlab": ["Jupyter", "notebook"],
+  "matplotlib": ["绘图", "画图", "plotting"],
+  "calculix": ["ccx"]
+}

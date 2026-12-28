@@ -1,0 +1,14 @@
+{
+  "name": "ferae-consumer-acceptance",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node serve.mjs",
+    "test": "node qa.mjs"
+  },
+  "dependencies": {
+    "@ferae/client": "file:ferae-client.tgz",
+    "playwright": "1.66.1"
+  }
+}

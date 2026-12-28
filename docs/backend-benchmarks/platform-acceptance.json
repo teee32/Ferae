@@ -1,0 +1,240 @@
+{
+  "main": "c1a9360752fca8a096d10a9dcf28b7240635b0e2",
+  "integration": "f2b715de54ef38e04163fe37f5ead8b7c1896f77",
+  "backend": {
+    "sha": "7bcbca3f16ad2da8bc9b75c093d02d80a0c76ce5",
+    "docs_and_checker": "f84bdc97831bd77dda534028ef612ed7005ca560",
+    "api_paths": 149,
+    "unit": {
+      "tests": 18,
+      "pass": 18,
+      "fail": 0,
+      "skipped": 0
+    },
+    "v2": {
+      "tests": 274,
+      "pass": 241,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 33
+    },
+    "pg": {
+      "tests": {
+        "tests": 464,
+        "pass": 464,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 0
+      },
+      "local_ngspice": [
+        {
+          "c": 1,
+          "measured": 158.489319,
+          "expected": 159.15494309189535,
+          "points": 501,
+          "sha256": "77a7d9c07adbb73744a2db868c1a0a00a03759815a544b213a1f5c372beb5045",
+          "bytes": 16533,
+          "queue_ms": 260,
+          "execution_ms": 71,
+          "publication_ms": 8
+        },
+        {
+          "c": 2,
+          "measured": 79.4328235,
+          "expected": 79.57747154594767,
+          "points": 501,
+          "sha256": "731ceaed5301527f7899752b8c4bcac0a4ae7619682aa66aa60b611ef79297fe",
+          "bytes": 16533,
+          "queue_ms": 80,
+          "execution_ms": 38,
+          "publication_ms": 9
+        }
+      ],
+      "chart": {
+        "queue_ms": 187,
+        "publication_ms": 7,
+        "bytes": 74
+      },
+      "cancelled_to_next_admission_ms": 557.7791519999992
+    },
+    "local": {
+      "tests": 15,
+      "pass": 14,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 1
+    },
+    "browser_passed": 29
+  },
+  "trial": {
+    "sha": "2edc0ec24c92c29b87aa7e7b2b3052b314d5841e",
+    "tree": "f85b645e5162c7fdea3041722680ae16117c4d27",
+    "api_paths": 189,
+    "client": {
+      "native_reconnect": true,
+      "restored_run": true,
+      "revoked_observers": 1,
+      "charts": 2,
+      "first_reservations": 1,
+      "second_reservations": 1
+    },
+    "clean_handoff": {
+      "database": {
+        "tests": 22,
+        "pass": 22,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 0
+      },
+      "browser": [
+        7,
+        1
+      ],
+      "observer": [
+        {
+          "native_reconnect": true,
+          "restored_run": true,
+          "revoked_observers": 1,
+          "charts": 2,
+          "first_reservations": 1,
+          "second_reservations": 1
+        }
+      ]
+    }
+  },
+  "platform": {
+    "sha": "40386d0cbdc3c3198da5d77331480ac140c21386",
+    "tree": "4121b8efec4bf62a04bd745d42937e7b0dd3b998",
+    "api_paths": 208,
+    "merged_platform": "40130a4d91ecdd4b692df582c8fcdf6ac1e3d74b",
+    "local_pg": {
+      "tests": {
+        "tests": 136,
+        "pass": 136,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 0
+      },
+      "local_ngspice": [
+        {
+          "c": 1,
+          "measured": 158.489319,
+          "expected": 159.15494309189535,
+          "points": 501,
+          "sha256": "77a7d9c07adbb73744a2db868c1a0a00a03759815a544b213a1f5c372beb5045",
+          "bytes": 16533,
+          "queue_ms": 568,
+          "execution_ms": 382,
+          "publication_ms": 12
+        },
+        {
+          "c": 2,
+          "measured": 79.4328235,
+          "expected": 79.57747154594767,
+          "points": 501,
+          "sha256": "731ceaed5301527f7899752b8c4bcac0a4ae7619682aa66aa60b611ef79297fe",
+          "bytes": 16533,
+          "queue_ms": 571,
+          "execution_ms": 157,
+          "publication_ms": 86
+        }
+      ],
+      "chart": {
+        "queue_ms": 216,
+        "publication_ms": 26,
+        "bytes": 74
+      },
+      "cancelled_to_next_admission_ms": 509.95920599999954
+    },
+    "workbench": {
+      "tests": 22,
+      "pass": 22,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0
+    },
+    "client": {
+      "native_reconnect": true,
+      "restored_run": true,
+      "revoked_observers": 1,
+      "charts": 2,
+      "first_reservations": 1,
+      "second_reservations": 1
+    },
+    "upgrade": [
+      {
+        "sha": "c1a9360752fca8a096d10a9dcf28b7240635b0e2",
+        "migrations": 21,
+        "vector": "0.8.0",
+        "repeat": "unchanged"
+      },
+      {
+        "sha": "f2b715de54ef38e04163fe37f5ead8b7c1896f77",
+        "migrations": 26,
+        "vector": "0.8.0",
+        "repeat": "unchanged"
+      },
+      {
+        "sha": "40386d0cbdc3c3198da5d77331480ac140c21386",
+        "migrations": 34,
+        "vector": "0.8.0",
+        "repeat": "unchanged"
+      }
+    ],
+    "ssh_loopback_ngspice": [
+      {
+        "c": 1,
+        "measured": 158.489319,
+        "expected": 159.15494309189535,
+        "points": 501,
+        "sha256": "77a7d9c07adbb73744a2db868c1a0a00a03759815a544b213a1f5c372beb5045",
+        "bytes": 16533,
+        "queue_ms": 97,
+        "execution_ms": null,
+        "publication_ms": 20
+      },
+      {
+        "c": 2,
+        "measured": 79.4328235,
+        "expected": 79.57747154594767,
+        "points": 501,
+        "sha256": "731ceaed5301527f7899752b8c4bcac0a4ae7619682aa66aa60b611ef79297fe",
+        "bytes": 16533,
+        "queue_ms": 115,
+        "execution_ms": null,
+        "publication_ms": 16
+      }
+    ],
+    "ssh_count": {
+      "tests": 1,
+      "pass": 1,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0
+    },
+    "ssh_patch_sha256": "9f909472d4dd983896c5d5551eaa025d17b0ee2d5af18a937dbd76ad26349a0d",
+    "clean_handoff": {
+      "database": {
+        "tests": 22,
+        "pass": 22,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 0
+      },
+      "browser": [
+        7,
+        1
+      ],
+      "observer": [
+        {
+          "native_reconnect": true,
+          "restored_run": true,
+          "revoked_observers": 1,
+          "charts": 2,
+          "first_reservations": 1,
+          "second_reservations": 1
+        }
+      ]
+    }
+  }
+}

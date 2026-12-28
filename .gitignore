@@ -1,0 +1,34 @@
+node_modules/
+dist/
+dist-server/
+data/
+work/
+playwright-report/
+test-results/
+target/
+.DS_Store
+*.log
+claude-run.log
+.env
+.env.*
+!.env.example
+
+# Exported backups and relocated test state can sit outside deploy/ and work/.
+backups/
+secrets/
+deployment.env
+*.dump
+*.tar
+files.tar.gz
+*.sqlite
+*.sqlite3
+*.db
+*.key
+*.pem
+owner-passkeys.json
+owner-state.json
+
+# Local Python test state and independent SDK archives
+__pycache__/
+*.py[cod]
+*.tgz

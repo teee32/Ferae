@@ -1,0 +1,24 @@
+* { box-sizing: border-box; }
+body { margin: 0; padding: 18px; font: 14px/1.55 var(--sans); color: var(--ink); background: var(--paper); }
+main { display: flex; flex-direction: column; gap: 12px; }
+h2, p, pre { margin: 0; overflow-wrap: anywhere; white-space: pre-wrap; }
+h2 { font: 600 21px/1.35 var(--serif); }
+pre, textarea { font: 13px/1.6 var(--mono); }
+pre, div[role="region"] { overflow: auto; max-height: 22rem; }
+[role="status"] { color: var(--secondary); font-size: 13px; }
+label { display: flex; flex-direction: column; font-weight: 500; gap: 5px; overflow-wrap: anywhere; }
+input, select, textarea, button {
+  appearance: auto; font-family: inherit; font-size: inherit;
+  border-radius: 8px; border: 1px solid var(--line); color: inherit; background: var(--paper); padding: 8px 12px;
+}
+textarea { font-family: var(--mono); resize: vertical; width: 100%; }
+button { cursor: pointer; font-weight: 550; max-width: 100%; overflow-wrap: anywhere; }
+button.primary { color: var(--paper); background: var(--ink); border-color: var(--ink); }
+button:hover:not(:disabled) { border-color: var(--ink); }
+:disabled { opacity: .6; cursor: default; }
+:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.buttons { display: flex; flex-wrap: wrap; gap: 8px; }
+table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+th, td { text-align: start; padding: 6px 10px; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
+img { display: block; max-width: 100%; max-height: 26rem; margin: auto; }
+@media (max-width: 380px) { body { padding: 12px; } button { width: 100%; } }

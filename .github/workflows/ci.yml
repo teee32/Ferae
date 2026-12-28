@@ -1,0 +1,260 @@
+name: Ferae
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  # Deleting a ref has no code to build. GitHub can otherwise test the
+  # default branch again for each deletion. Keep every new commit and PR.
+  rust:
+    if: github.event_name != 'push' || github.event.deleted != true
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, macos-15, windows-2022]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@1.91.1
+        with:
+          components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@v2
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - run: npm ci
+      - run: npm run check:rust
+      - run: npm run test:rust
+      - run: npm run build:rust
+      - name: Install Linux PDF compatibility fixtures
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends poppler-utils
+      - name: Install verified Poppler ahead of the bundled Xpdf executable
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $archive = Join-Path $env:RUNNER_TEMP 'poppler.zip'
+          $root = Join-Path $env:RUNNER_TEMP 'poppler'
+          Invoke-WebRequest -Uri 'https://github.com/oschwartz10612/poppler-windows/releases/download/v26.09.0-0/Release-26.09.0-0.zip' -OutFile $archive
+          if ((Get-FileHash $archive -Algorithm SHA256).Hash -ne '7a6f256a0ddf7536182246a5733331bf4677cbcc34f4663774947ad34556c8d0') {
+            throw 'Poppler archive checksum mismatch'
+          }
+          Expand-Archive -Path $archive -DestinationPath $root
+          $bin = Join-Path $root 'poppler-26.09.0/Library/bin'
+          & (Join-Path $bin 'pdftotext.exe') -v
+          if ($LASTEXITCODE -ne 0) { throw 'Poppler failed to start' }
+          $bin | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+      - name: Native worker compatibility, cancellation and crash recovery
+        env:
+          VIBE_RUST_TESTS: '1'
+        run: node --input-type=module -e "import {spawnSync} from 'node:child_process';import {resolve} from 'node:path';const binary=resolve('work/rust/'+process.platform+'-'+process.arch+'/vibe-processing-worker'+(process.platform==='win32'?'.exe':''));const r=spawnSync(process.execPath,['--import','./scripts/env-test.mjs','--import','tsx','--test','--test-concurrency=1','tests/v2/processing-worker.test.ts','tests/v2/processing-protocol.test.ts','tests/v2/processing-pdf.test.ts','tests/v2/processing-source.test.ts','tests/v2/processing-artifacts.test.ts','tests/v2/processing-structure.test.ts'],{stdio:'inherit',env:{...process.env,VIBE_PROCESSING_WORKER:binary}});process.exit(r.status??1)"
+
+      - name: Real Linux PDF protocol and process recovery
+        if: runner.os == 'Linux'
+        run: |
+          VIBE_RUST_PDF_TESTS=1 VIBE_RUST_PDF_BINARY=target/release/vibe-pdf-service node --test tests/v2/rust-pdf-service.test.mjs
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Rust-${{ runner.os }}-${{ runner.arch }}
+          path: work/rust/
+          retention-days: 7
+
+  verify:
+    if: github.event_name != 'push' || github.event.deleted != true
+    name: Server, public API and SDK
+    runs-on: ubuntu-24.04
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: ./.github/actions/prepare
+        with:
+          clients: 'true'
+      - name: Install native test tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends poppler-utils util-linux bubblewrap ngspice jq vim-nox python3-venv
+      - name: Check document and plugin isolation
+        run: bash .github/ci/check-bubblewrap.sh "${{ runner.environment }}"
+      - run: npm run check:boundaries
+      - run: npm run typecheck && npm run typecheck:domain && npm run lint
+      - run: npm run api:verify
+      - name: Check the first public release and the change base
+        env:
+          FERAE_API_BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: npm run api:check:history
+      - run: npm test
+      - run: python3 -B -m unittest discover -s execution -v
+      - run: npm run test:sdk
+      - name: Export a client project outside the checkout
+        run: |
+          node examples/export.mjs "$RUNNER_TEMP/examples"
+          cd "$RUNNER_TEMP/examples"
+          npm install --ignore-scripts --no-audit --no-fund
+          npm run typecheck
+          npm test
+          npm run build:beam
+      - name: Verify generated documentation and independent distribution
+        run: |
+          npm run docs:check
+          npm run client:kit -- "$RUNNER_TEMP/ferae-client-kit"
+          (cd "$RUNNER_TEMP/ferae-client-kit" && sha256sum -c SHA256SUMS)
+          git diff --exit-code
+          test -z "$(git status --porcelain)"
+      - name: Build a backend release without any product frontend
+        run: |
+          npm run build
+          npm run release:verify
+          node -e "const r=require('./dist-server/release.json'); if(r.git_sha!==process.env.GITHUB_SHA||r.dirty!==false) process.exit(1)"
+      - name: Install and verify the standalone Linux runtime outside the checkout
+        run: |
+          bash scripts/test-runtime-package.sh "$RUNNER_TEMP/ferae-linux-x64.tar.gz"
+          cd "$RUNNER_TEMP"
+          digest="$(sha256sum ferae-linux-x64.tar.gz)"
+          printf '### Linux runtime SHA-256\n\n    %s\n' "$digest" >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ferae-linux-x64
+          if-no-files-found: error
+          path: ${{ runner.temp }}/ferae-linux-x64.tar.gz
+          retention-days: 7
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ferae-contract-and-release
+          if-no-files-found: error
+          path: |
+            dist-server/openapi.json
+            dist-server/release.json
+            workbench/openapi.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ferae-client-kit
+          if-no-files-found: error
+          include-hidden-files: true
+          path: ${{ runner.temp }}/ferae-client-kit
+          retention-days: 7
+
+  integration:
+    if: github.event_name != 'push' || github.event.deleted != true
+    name: PostgreSQL 17, upgrades, jobs and Linux
+    runs-on: ubuntu-24.04
+    timeout-minutes: 105
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: ./.github/actions/prepare
+        with:
+          clients: 'true'
+      - name: Install isolated execution and upgrade prerequisites
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends poppler-utils util-linux bubblewrap ngspice jq python3-venv vim-nox openssh-server postgresql-common libreoffice-writer tesseract-ocr tesseract-ocr-eng fonts-dejavu-core
+          if ! apt-cache show postgresql-client-17 >/dev/null 2>&1; then
+            sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
+          fi
+          sudo apt-get install -y --no-install-recommends postgresql-client-17
+          echo "/usr/lib/postgresql/17/bin" >> "$GITHUB_PATH"
+      - name: Check document and plugin isolation
+        run: bash .github/ci/check-bubblewrap.sh "${{ runner.environment }}"
+      - run: npm run build && npm run release:verify && npm run client:build
+      - name: Test resumable runs, migrations, restore, SSH and delegated execution
+        run: |
+          docker build -t ferae-linux:local execution
+          npm run test:integration -- --full --document-tools
+      - run: npm run test:sandbox -- --release
+
+  consumer:
+    if: github.event_name != 'push' || github.event.deleted != true
+    name: Independent Chromium clients, plugins and WebAuthn
+    runs-on: ubuntu-24.04
+    timeout-minutes: 55
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/prepare
+        with:
+          clients: 'true'
+          chromium: 'true'
+      - run: sudo apt-get install -y --no-install-recommends poppler-utils ngspice bubblewrap jq python3-venv vim-nox
+      - name: Check document and plugin isolation
+        run: bash .github/ci/check-bubblewrap.sh "${{ runner.environment }}"
+      - run: npm run build && npm run release:verify
+      - run: npm run test:browser --prefix sdk/client && npm run build --prefix sdk/extension-host
+      - run: npm run test:browser-examples -- --release
+      - run: npm run test:consumer -- --release
+      - name: Native document handoff, platform extensions and reconnection
+        run: |
+          python3 -m venv "$RUNNER_TEMP/editors"
+          "$RUNNER_TEMP/editors/bin/python" -m pip install --only-binary=:all: jupyterlab==4.7.0 ipykernel==7.4.0
+          PATH="$RUNNER_TEMP/editors/bin:$PATH" npm run test:integration -- --browser --editors
+      - run: node --import tsx tests/workbench/browser.ts
+      - run: node --import tsx scripts/platform-ui-kit/build.mjs --verify
+
+  self-hosted:
+    if: github.event_name != 'push' || github.event.deleted != true
+    name: Docker release, compilation and backup restore
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          package-manager-cache: false
+      - run: node scripts/check-compose.mjs
+      - name: Check reverse proxy routing, streaming, cache policy and client isolation
+        run: |
+          sudo apt-get update
+          proxy=$(mktemp -d)
+          (cd "$proxy" && apt-get download caddy && dpkg-deb --extract caddy_*.deb .)
+          CADDY="$proxy/usr/bin/caddy" node scripts/test-client-proxy.mjs
+      - name: Package only the deployable checkout
+        run: |
+          git archive HEAD -- .dockerignore Cargo.toml Cargo.lock rust-toolchain.toml crates Dockerfile tsconfig.server.json package.json package-lock.json server scripts docs/openapi.json |
+            docker build --build-arg FERAE_REVISION="$GITHUB_SHA" -t ferae:local -
+          docker run --rm --network none --read-only --cap-drop ALL --security-opt no-new-privileges -e EXPECT="$GITHUB_SHA" --entrypoint node ferae:local \
+            -e "const r=require('./dist-server/release.json'); if (r.git_sha !== process.env.EXPECT || r.product !== 'Ferae' || r.processing.binaries.length !== 2) process.exit(1)"
+          docker build -t ferae-compiler:local deploy/compiler
+          docker build -t ferae-backup:local deploy/backup
+      - run: node scripts/test-compiler.mjs
+      - run: node scripts/test-backup-restore.mjs --worker
+
+  pdf:
+    if: github.event_name != 'push' || github.event.deleted != true
+    name: Isolated PDF processing and engine materials
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: node --test tests/v2/pdf-engine-inventory.test.mjs
+      - name: Build the two PDF services from the same revision
+        run: |
+          git archive HEAD -- .dockerignore Cargo.toml Cargo.lock rust-toolchain.toml crates scripts/collect-rust-licenses.mjs deploy/pdf |
+            docker build --build-arg FERAE_APPLICATION_SHA="$GITHUB_SHA" -f deploy/pdf/Dockerfile -t ferae-pdf:rust -
+          git archive HEAD -- .dockerignore deploy/pdf |
+            docker build -f deploy/pdf/Dockerfile.legacy -t ferae-pdf:local -
+      - name: Check matching page output, cache cleanup and isolated runtime
+        run: |
+          node scripts/test-large-pdf.mjs --output "$RUNNER_TEMP/sample.pdf" --bytes 16777216 --seed 20261228
+          node scripts/test-rust-pdf-container.mjs --file "$RUNNER_TEMP/sample.pdf" --legacy --report "$RUNNER_TEMP/legacy.json"
+          node scripts/test-rust-pdf-container.mjs --file "$RUNNER_TEMP/sample.pdf" --report "$RUNNER_TEMP/rust.json" --compare "$RUNNER_TEMP/legacy.json"

@@ -1,0 +1,16 @@
+{
+  "name": "highlight-python",
+  "python": "3.13",
+  "distribution": "Pygments",
+  "command": "pygmentize",
+  "target": "pygments.cmdline:main",
+  "inputs": ["snippet.py"],
+  "outputs": ["highlight.html"],
+  "args": ["-l", "python", "-f", "html", "-o", "/output/highlight.html", "/input/snippet.py"],
+  "wheels": [{
+    "name": "Pygments",
+    "version": "2.19.2",
+    "file": "pygments-2.19.2-py3-none-any.whl",
+    "sha256": "86540386c03d588bb81d44bc3928634ff26449851e99741617ecb9037ee5ec0b"
+  }]
+}

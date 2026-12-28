@@ -1,0 +1,17 @@
+# Optional same-origin static client. Only Caddy sees the public build.
+# docker compose -f compose.yaml -f deploy/compose.client.yaml --profile https up -d
+services:
+  caddy:
+    volumes:
+      - type: bind
+        source: ./deploy/Caddyfile.client
+        target: /etc/caddy/Caddyfile
+        read_only: true
+        bind:
+          create_host_path: false
+      - type: bind
+        source: ${FERAE_CLIENT_ROOT:-/srv/ferae-client/public}
+        target: /srv/client
+        read_only: true
+        bind:
+          create_host_path: false

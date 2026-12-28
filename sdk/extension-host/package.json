@@ -1,0 +1,28 @@
+{
+  "name": "@ferae/extension-host",
+  "version": "1.0.0",
+  "description": "Optional browser host for Ferae protocol v1, isolated frontend workers and explicit user approval",
+  "private": true,
+  "type": "module",
+  "files": ["dist/"],
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": { "types": "./dist/index.d.ts", "import": "./dist/index.js" }
+  },
+  "peerDependencies": {
+    "@ferae/client": "^1.0.0"
+  },
+  "dependencies": {
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@ferae/client": "file:../client",
+    "esbuild": "0.28.2",
+    "typescript": "~5.9.3"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "build": "tsc -p tsconfig.json && node build.mjs",
+    "prepack": "npm run build"
+  }
+}

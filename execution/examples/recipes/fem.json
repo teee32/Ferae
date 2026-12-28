@@ -1,0 +1,7 @@
+{
+  "label": "有限元模板",
+  "modules": ["jupyterlab", "gmsh", "calculix"],
+  "exampleLabel": "运行轴向拉杆算例",
+  "command": "python bar.py",
+  "files": ["bar.py"]
+}

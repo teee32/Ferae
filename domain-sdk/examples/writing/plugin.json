@@ -1,0 +1,17 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "writing",
+  "version": "1.0.0",
+  "description": "Markdown 章节编辑、修订历史与文本统计",
+  "extensions": {
+    "vibe-domain": {
+      "schema_version": 1,
+      "api_versions": [1],
+      "inputs": ["text/markdown"],
+      "outputs": ["application/json"],
+      "tools": [{ "name": "text_stats", "required": true }],
+      "capabilities": [{ "name": "text.revisions", "required": true }],
+      "frontend": "ui/index.html"
+    }
+  }
+}

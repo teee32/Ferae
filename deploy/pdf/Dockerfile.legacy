@@ -1,0 +1,40 @@
+# syntax=docker/dockerfile:1.7
+FROM node:24-bookworm-slim@sha256:57701ab7c5e907b8a28c043c4ae5dad66156fc2016bc05602f07d688cf2c0202
+WORKDIR /opt/pdf
+# Match engine.lock.json and the Rust service at build time. Node's bundled
+# trust roots also work when the slim image lacks a system CA store.
+RUN --mount=type=bind,source=deploy/pdf/service.mjs,target=/build/service.mjs \
+    --mount=type=secret,id=proxy_ca,mode=0444 \
+    set -eu; \
+    ca=/run/secrets/proxy_ca; \
+    if [ ! -f "$ca" ]; then \
+      ca=/tmp/ferae-build-ca.crt; \
+      node -p 'require("node:tls").rootCertificates.join("\n")' > "$ca"; \
+    fi; \
+    printf 'Acquire::https::CaInfo "%s";\n' "$ca" > /etc/apt/apt.conf.d/99-ferae-build-ca; \
+    rm -f /etc/apt/sources.list /etc/apt/sources.list.d/*.sources \
+    && printf '%s\n' \
+      'deb [check-valid-until=no] https://snapshot.debian.org/archive/debian/20261115T000000Z bookworm main' \
+      'deb [check-valid-until=no] https://snapshot.debian.org/archive/debian-security/20261115T000000Z bookworm-security main' > /etc/apt/sources.list \
+    && apt-get -o APT::Update::Error-Mode=any update \
+    && apt-get install -y --no-install-recommends util-linux poppler-utils=22.12.0-2+deb12u3 fonts-noto-core=20201225-1 fonts-noto-cjk=1:20220127+repack1-1 \
+    && dpkg-query -W > /opt/pdf/package-versions.txt \
+    && sha256sum /usr/bin/pdfinfo /usr/bin/pdftotext /usr/bin/pdftoppm > /opt/pdf/engine-files.sha256 \
+    && ldd /usr/bin/pdfinfo /usr/bin/pdftotext /usr/bin/pdftoppm | awk '/=> \// { print $3 }' | sort -u | xargs -r sha256sum >> /opt/pdf/engine-files.sha256 \
+    && find /usr/share/fonts/truetype/noto /usr/share/fonts/opentype/noto -type f -print0 | LC_ALL=C sort -z | xargs -0 sha256sum >> /opt/pdf/engine-files.sha256 \
+    && cat /opt/pdf/package-versions.txt /opt/pdf/engine-files.sha256 | sha256sum | cut -d' ' -f1 > /opt/pdf/engine-build-id.txt \
+    && install -m 0644 /build/service.mjs /opt/pdf/service.mjs \
+    && node --version > /opt/pdf/node-version.txt \
+    && mkdir -p /opt/pdf/licenses /var/lib/vibe-pdf \
+    && cp /usr/share/doc/poppler-utils/copyright /opt/pdf/licenses/poppler-utils.txt \
+    && cp /usr/share/doc/fonts-noto-core/copyright /opt/pdf/licenses/fonts-noto-core.txt \
+    && cp /usr/share/doc/fonts-noto-cjk/copyright /opt/pdf/licenses/fonts-noto-cjk.txt \
+    && chown node:node /var/lib/vibe-pdf \
+    && chmod 700 /var/lib/vibe-pdf \
+    && rm -rf /var/lib/apt/lists/* /etc/apt/apt.conf.d/99-ferae-build-ca /tmp/ferae-build-ca.crt
+ENV PORT=8082 PDF_DATA_DIR=/var/lib/vibe-pdf PDF_ENGINE_BUILD_ID_FILE=/opt/pdf/engine-build-id.txt
+USER node
+EXPOSE 8082
+HEALTHCHECK --interval=20s --timeout=5s --start-period=15s --retries=3 \
+  CMD node -e "fetch('http://127.0.0.1:8082/health').then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))"
+CMD ["node", "/opt/pdf/service.mjs"]

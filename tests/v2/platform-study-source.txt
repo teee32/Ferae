@@ -1,0 +1,15 @@
+## Qwen 实际工具调用
+
+基于 Reading 宿主 `74ebf85093e31e0850f51a970657f968800f2311`，通过 `tests/v2/platform-acceptance-tools.mjs` 运行。环境与上述双模型验收相同，使用逻辑核 4、单计算线程、`nice -n 17`。Qwen 通过 OpenAI 兼容接口使用本地 llama.cpp b13726 的[原生 Qwen 2.5 工具调用支持](https://github.com/ggml-org/llama.cpp/blob/5ddea817bd72a4963cc769c8c81ca11a7e0a6b40/docs/function-calling.md)。模型、程序与数据库都在本机运行。测试夹具隔离数据库并创建临时用户和会话，转发层只做认证、路由限制和观测。
+
+1. 通过 Reading HTTP API 创建私有项目、个人保险箱和临时执行授权。按模型修订确认工具能力前，Reading 拒绝派发并返回 `tools_capability_required`，推理计数为零。测试随后通过 `PUT /api/v1/providers/{id}/capabilities` 显式确认该版本支持工具。该操作模拟用户依据已核对的模板主动确认，没有借助模型名称自动推断能力。
+2. 用户只授权 `model_tools: ["csv.stats"]` 和一份固定 CSV，行中带随机私有标记，数值列为 31 和 43。首轮问题为 `What is the mean of the value column? Use csv_stats once with no arguments. After receiving the result, report the mean.` 发往服务的 HTTP 消息中没有原始行、答案或示范调用，未设置强制函数选择。测试不修改模型请求和应答，断言首轮由模型返回一个原生函数调用 `csv_stats({})`。
+3. 宿主按选定版本执行统计，工具回执携带版本 ID 和列统计。第二次请求包含原函数调用 ID 和对应的真实工具回执。两次请求均检查私有行标记和无关文件未被发送。模型回答 `The mean of the value column is 37.`，与下载的 Markdown 文件逐字一致，SHA-256 为 `3d1760ef7ab201709115807dcc53b5ba52eac11a9ede50284f7e327a1ea23432`。
+4. 验证 `model.agent → Qwen → csv.stats → Qwen` 四条步骤记录，核对原生计量、模型修订、实际授权、用户、项目、两条 `model_usage` 和单一封存版本。非成员访问步骤得到 404。重发幂等键、关闭工具能力及撤销授权均未增加推理、账单或封存版本。
+
+| 轮次 | 首次输入 / 生成 | 首次账本延迟 | 读取工具后输入 / 生成 | 第二次账本延迟 | 原生计量合计 | 测试总耗时 |
+| --- | --- | --- | --- | --- | --- | --- |
+| 首轮独立验证 | 254 / 16 | 16,150 ms | 366 / 12 | 16,509 ms | 620 / 28 | 73.886 秒 |
+| 干净提交复测 | 254 / 16 | 10,149 ms | 361 / 12 | 10,954 ms | 615 / 28 | 43.887 秒 |
+
+首次执行和干净提交 `b5254add23bbb32dc071446935c7d5a8a2b5472c` 的复测共计 2 通过、0 失败、0 跳过。每轮执行两次真实推理和一次本地统计，第二次推理请求包含每轮生成的版本和调用 ID，观测到的输入 token 数有变化。两次运行都使用同一组合成数值。只提供了一个只读函数，指令明确要求使用该函数，未验证多工具选择准确率。每个模型回合都检查 `timings`、`usage` 和步骤计数，整轮对账时再读取 llama.cpp 的 `/metrics`。总耗时包含冷启动和数据库建表清理。测试期间云环境有其他任务并行运行，延迟仅作过程记录。结束时随机 schema 数为零，两项服务端口已释放，临时权重链接已移除。

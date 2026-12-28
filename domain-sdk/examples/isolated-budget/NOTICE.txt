@@ -1,0 +1,15 @@
+The five category identifiers, labels and default percentages in ui/main.js
+are adapted from @modelcontextprotocol/server-budget-allocator 2.2.0.
+Copyright (c) 2024-2025 Model Context Protocol a Series of LF Projects, LLC.
+
+Source revision 7ddbd2d16feb3ed9150b58e02dbc19bb36f069b0
+https://github.com/modelcontextprotocol/ext-apps/tree/7ddbd2d16feb3ed9150b58e02dbc19bb36f069b0/examples/budget-allocator-server
+Published archive
+https://registry.npmjs.org/@modelcontextprotocol/server-budget-allocator/-/server-budget-allocator-2.2.0.tgz
+SHA-256 9aa41ea254e04ac5a24c1a8b09207d34167fa34b686737df106bc4892dfbdcc6
+
+The npm package declares MIT. The upstream repository's full notice and
+license terms are retained in UPSTREAM-LICENSE.txt. This is an independent
+Reading adaptation. The worker, allocation calculations, CSV round trip and
+host integration are new. No upstream JavaScript, HTML, CSS, backend, charts,
+synthetic history or benchmark data are included.

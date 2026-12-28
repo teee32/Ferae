@@ -1,0 +1,97 @@
+{
+  "name": "@ferae/client",
+  "version": "1.0.0",
+  "description": "Ferae v1 HTTP client, browser authentication, local vaults, uploads and streaming",
+  "private": true,
+  "type": "module",
+  "files": [
+    "dist/",
+    "examples/check.mjs"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./vault": {
+      "types": "./dist/crypto/vault.d.ts",
+      "import": "./dist/crypto/vault.js"
+    },
+    "./direct-provider": {
+      "types": "./dist/crypto/direct-provider.d.ts",
+      "import": "./dist/crypto/direct-provider.js"
+    },
+    "./browser": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/browser.js"
+    },
+    "./client": {
+      "types": "./dist/domain/client.d.ts",
+      "import": "./dist/domain/client.js"
+    },
+    "./reading": {
+      "types": "./dist/domain/reading.d.ts",
+      "import": "./dist/domain/reading.js"
+    },
+    "./agents": {
+      "types": "./dist/domain/agents.d.ts",
+      "import": "./dist/domain/agents.js"
+    },
+    "./agent-types": {
+      "types": "./dist/domain/agent-types.d.ts",
+      "import": "./dist/domain/agent-types.js"
+    },
+    "./plugin-admin": {
+      "types": "./dist/domain/plugin-admin.d.ts",
+      "import": "./dist/domain/plugin-admin.js"
+    },
+    "./harness": {
+      "types": "./dist/domain/harness.d.ts",
+      "import": "./dist/domain/harness.js"
+    },
+    "./workflow-approval": {
+      "types": "./dist/domain/workflow-approval.d.ts",
+      "import": "./dist/domain/workflow-approval.js"
+    },
+    "./engineering": {
+      "types": "./dist/domain/engineering.d.ts",
+      "import": "./dist/domain/engineering.js"
+    },
+    "./platform": {
+      "types": "./dist/domain/platform/index.d.ts",
+      "import": "./dist/domain/platform/index.js"
+    },
+    "./protocol": {
+      "types": "./dist/protocol/index.d.ts",
+      "import": "./dist/protocol/index.js"
+    },
+    "./protocol/*": {
+      "types": "./dist/protocol/*.d.ts",
+      "import": "./dist/protocol/*.js"
+    }
+  },
+  "types": "./dist/index.d.ts",
+  "scripts": {
+    "build": "tsc -p tsconfig.json && node scripts/bundle.mjs",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "npm run build && tsc -p tsconfig.tests.json && tsx --test --test-concurrency=1 tests/*.test.ts && node --test tests/package.test.mjs",
+    "prepack": "npm run build",
+    "prebuild": "node --input-type=module -e \"import { rm } from 'node:fs/promises'; await rm('dist', { recursive: true, force: true })\"",
+    "test:browser": "npm run build && node --test tests/browser.test.mjs"
+  },
+  "dependencies": {
+    "@simplewebauthn/browser": "14.0.0",
+    "eventsource-parser": "3.1.2",
+    "hash-wasm": "4.13.0",
+    "openapi-fetch": "0.17.0",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@simplewebauthn/server": "14.1.0",
+    "@types/node": "24.12.2",
+    "esbuild": "0.28.2",
+    "playwright": "1.65.0",
+    "tsx": "4.23.15",
+    "typescript": "~5.9.3"
+  }
+}

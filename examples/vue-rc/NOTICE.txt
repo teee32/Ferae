@@ -1,0 +1,9 @@
+Vue RC filter example for the Reading frontend protocol
+
+This package includes @vue/runtime-core, @vue/reactivity and @vue/shared, all
+version 3.5.48, distributed under the MIT license in UPSTREAM-LICENSE.txt.
+Upstream source: https://github.com/vuejs/core/tree/v3.5.48
+Copyright (c) 2018-present, Yuxi (Evan) You and Vue contributors
+
+The ideal transfer function is evaluated in the browser. The plugin contains
+no SPICE executable, simulation service, server credentials or install hook.

@@ -1,0 +1,228 @@
+{
+  "version": 1,
+  "generated_at": "2026-11-17T17:12:55.208Z",
+  "product_version": "0.3.0",
+  "runtime_git_sha": "5149d132e130004c81747ff0e5299f76ffa10d85",
+  "artifact_directory": "work/packages",
+  "distribution_status": "Draft candidates; not release acceptance",
+  "repository_dirty_at_release_build": false,
+  "worktree_status_at_verification": [
+    "M docs/processing-corpus-results.json"
+  ],
+  "delivered_node": {
+    "version": "22.23.5",
+    "sha256": "2f822d544601dfff107f57d945b649d15c5bf6302595735a6bd9cdc7ee9669bd"
+  },
+  "artifacts": [
+    {
+      "file": "VibeReading-0.3.0-linux-x64-full.tar.gz",
+      "size_bytes": 491624548,
+      "sha256": "6a448ed3c841d0f6d672cfc763357f60556cea54a72770f9c26c335b246fdc9a",
+      "profile": "full",
+      "git_sha": "5149d132e130004c81747ff0e5299f76ffa10d85",
+      "dirty": false,
+      "app_build_id": "d948c8b26bf02f048c078529d52f1bab46a3e9b1f038ea546c1e55b67ec9b280",
+      "build_id": "38b9200b745b4636995b768b9cc7f90c96709010ad5552fc4464aaa351b88054",
+      "schema_version": "019-pdf-processing-source.sql",
+      "release_sha256": "b08468b57bb704bfec7f70a5f69370b36e13089e7c02dc489899c4111befa4a8",
+      "distribution_sha256": "2280d4433bb78c66cbce5c54c64fef375d81ab47f49b492ec02e19b2fff74bad",
+      "native_manifest_sha256": "01ccd2d28342b545e398a35962fa56e5f0a59afbe8baf8361cb1d8017c652c7f",
+      "rust": [
+        {
+          "name": "vibe-processing-worker",
+          "file": "vibe-processing-worker",
+          "size": 3548096,
+          "sha256": "2f78104425db3ae5f4ebc5fe404147b665d25fbdd2ebbace92a03feb41817587"
+        },
+        {
+          "name": "vibe-pdf-service",
+          "file": "vibe-pdf-service",
+          "size": 2212256,
+          "sha256": "742eafb965e436d2ca94d4f4828fd574e1c0303ce0c09d400198d5404f458d20"
+        }
+      ],
+      "toolchain": "[toolchain]\nchannel = \"1.91.1\"\nprofile = \"minimal\"\ncomponents = [\"rustfmt\", \"clippy\"]",
+      "cargo_lock_sha256": "6c6febf0f96aa30aecef5f92aa58a7847febd8b80fa6c587f67c655549563d50",
+      "rust_license_inventory_sha256": "61fc7eb07f88f042eac94262cf4c58d64eb7020891cc6f716d1ee52868146017",
+      "rust_license_packages": 90,
+      "rust_license_files": 181,
+      "pdf_engine_manifest_sha256": "08db172449a748da24b960248d1d77f77513738ed80749c8496fa095701ca6ba",
+      "pdf_engine": {
+        "engine_version": "22.12.0",
+        "component_version": "22.12.0-2_deb12u3",
+        "files": 533
+      },
+      "runtime_versions_sha256": "f10af8dac68526708f16a5b45aa5e437ce13266b809183047f329b9a57b7cfc6",
+      "worktree_status_at_verification": [
+        "M docs/processing-corpus-results.json"
+      ],
+      "smoke": {
+        "status": "failed",
+        "log": "work/local-build/linux-x64/smoke-full-5149d132.log",
+        "scope": "Real Rust protocol/UTF-16/Chinese/spaced/over-260-character input; Chinese/spaced PostgreSQL data root and Web API startup. PDF service availability assertion failed; native sandbox unavailable.",
+        "pdf_configuration": "local engine present; service failed isolation startup"
+      }
+    },
+    {
+      "file": "VibeReading-0.3.0-linux-x64-modular.tar.gz",
+      "size_bytes": 168140868,
+      "sha256": "13f98b9cf0a2a8e5ffdf3ece41aa450336178c8f5949c549077ce704beec50af",
+      "profile": "modular",
+      "git_sha": "5149d132e130004c81747ff0e5299f76ffa10d85",
+      "dirty": false,
+      "app_build_id": "d948c8b26bf02f048c078529d52f1bab46a3e9b1f038ea546c1e55b67ec9b280",
+      "build_id": "77f57d275785d2818976a3f9a2af051759add38644388646197ee10ccbb12eea",
+      "schema_version": "019-pdf-processing-source.sql",
+      "release_sha256": "cf8c33d60dbdd46edae9801d92e311d8bc6860b19ace46f37b0497ebfcec92a1",
+      "distribution_sha256": "11a43f0c143b525caf94c4a988e469bbc6773e138a31d131174c4766942aba7f",
+      "native_manifest_sha256": "01ccd2d28342b545e398a35962fa56e5f0a59afbe8baf8361cb1d8017c652c7f",
+      "rust": [
+        {
+          "name": "vibe-processing-worker",
+          "file": "vibe-processing-worker",
+          "size": 3548096,
+          "sha256": "2f78104425db3ae5f4ebc5fe404147b665d25fbdd2ebbace92a03feb41817587"
+        },
+        {
+          "name": "vibe-pdf-service",
+          "file": "vibe-pdf-service",
+          "size": 2212256,
+          "sha256": "742eafb965e436d2ca94d4f4828fd574e1c0303ce0c09d400198d5404f458d20"
+        }
+      ],
+      "toolchain": "[toolchain]\nchannel = \"1.91.1\"\nprofile = \"minimal\"\ncomponents = [\"rustfmt\", \"clippy\"]",
+      "cargo_lock_sha256": "6c6febf0f96aa30aecef5f92aa58a7847febd8b80fa6c587f67c655549563d50",
+      "rust_license_inventory_sha256": "61fc7eb07f88f042eac94262cf4c58d64eb7020891cc6f716d1ee52868146017",
+      "rust_license_packages": 90,
+      "rust_license_files": 181,
+      "pdf_engine_manifest_sha256": null,
+      "pdf_engine": null,
+      "runtime_versions_sha256": "f10af8dac68526708f16a5b45aa5e437ce13266b809183047f329b9a57b7cfc6",
+      "worktree_status_at_verification": [
+        "M docs/processing-corpus-results.json"
+      ],
+      "smoke": {
+        "status": "passed",
+        "log": "work/local-build/linux-x64/smoke-modular-5149d132.log",
+        "scope": "Real Rust protocol/UTF-16/Chinese/spaced/over-260-character input; Chinese/spaced PostgreSQL data root and Web API startup. Control authentication, duplicate launch, persistent restart, owned database recovery and enrichment.",
+        "pdf_configuration": "engine not installed"
+      }
+    },
+    {
+      "file": "VibeReading-0.3.0-linux-x64-external-pdf.tar.gz",
+      "size_bytes": 168140811,
+      "sha256": "9848a7d10807eb13aa3827b1f6afba8e61c778fe09a04e1de5bd2d2122635045",
+      "profile": "external-pdf",
+      "git_sha": "5149d132e130004c81747ff0e5299f76ffa10d85",
+      "dirty": false,
+      "app_build_id": "d948c8b26bf02f048c078529d52f1bab46a3e9b1f038ea546c1e55b67ec9b280",
+      "build_id": "89c71a5bc62098a1103374f6d400e7237de8ef829bb5a60fc08fa100da8290c7",
+      "schema_version": "019-pdf-processing-source.sql",
+      "release_sha256": "a591cf10effd9b82f85b244767d708cce7fa98def4292ed0ec639006ce7a12d6",
+      "distribution_sha256": "36d9a39f73e1847e420b3ed2151af19222a6baba0e38fe2edd23ec5a9b996fe7",
+      "native_manifest_sha256": "01ccd2d28342b545e398a35962fa56e5f0a59afbe8baf8361cb1d8017c652c7f",
+      "rust": [
+        {
+          "name": "vibe-processing-worker",
+          "file": "vibe-processing-worker",
+          "size": 3548096,
+          "sha256": "2f78104425db3ae5f4ebc5fe404147b665d25fbdd2ebbace92a03feb41817587"
+        },
+        {
+          "name": "vibe-pdf-service",
+          "file": "vibe-pdf-service",
+          "size": 2212256,
+          "sha256": "742eafb965e436d2ca94d4f4828fd574e1c0303ce0c09d400198d5404f458d20"
+        }
+      ],
+      "toolchain": "[toolchain]\nchannel = \"1.91.1\"\nprofile = \"minimal\"\ncomponents = [\"rustfmt\", \"clippy\"]",
+      "cargo_lock_sha256": "6c6febf0f96aa30aecef5f92aa58a7847febd8b80fa6c587f67c655549563d50",
+      "rust_license_inventory_sha256": "61fc7eb07f88f042eac94262cf4c58d64eb7020891cc6f716d1ee52868146017",
+      "rust_license_packages": 90,
+      "rust_license_files": 181,
+      "pdf_engine_manifest_sha256": null,
+      "pdf_engine": null,
+      "runtime_versions_sha256": "f10af8dac68526708f16a5b45aa5e437ce13266b809183047f329b9a57b7cfc6",
+      "worktree_status_at_verification": [
+        "M docs/processing-corpus-results.json"
+      ],
+      "smoke": {
+        "status": "passed",
+        "log": "work/local-build/linux-x64/smoke-external-pdf-5149d132.log",
+        "scope": "Real Rust protocol/UTF-16/Chinese/spaced/over-260-character input; Chinese/spaced PostgreSQL data root and Web API startup. Control authentication, duplicate launch, persistent restart, owned database recovery and enrichment.",
+        "pdf_configuration": "remote service not configured in basic bundle smoke; separately verified with real external service"
+      },
+      "additional_integration": {
+        "status": "passed",
+        "scope": "Same-host packaged external-pdf application connected over real HTTP to a separate isolated Rust PDF container through a byte-transparent fixed-target TCP relay; not physical remote-host/network/OS acceptance.",
+        "report": "work/packages/external-service-5149d132.json"
+      }
+    }
+  ],
+  "external_pdf_connection": {
+    "status": "passed",
+    "scope": "Same-host packaged external-pdf application connected over real HTTP to a separate isolated Rust PDF container through a byte-transparent fixed-target TCP relay; not physical remote-host/network/OS acceptance.",
+    "runtime_git_sha": "5149d132e130004c81747ff0e5299f76ffa10d85",
+    "application_build_id": "89c71a5bc62098a1103374f6d400e7237de8ef829bb5a60fc08fa100da8290c7",
+    "profile": "external-pdf",
+    "pdf_image_id": "sha256:f226ee2b44f506264c80d9ffad95719706389d588c32a4a55664751afc708f07",
+    "tcp_relay_image_id": "sha256:b914adb432478f5f8b9ffb1e7498c5500fa1bf8f05ad34bd05ebc25e29c38964",
+    "engine": {
+      "engine": "poppler",
+      "engine_build_id": "6e42229548ef601a9c7e4bf034f0d22ce0ef213b77eb19f8b2dfd6eddd119925",
+      "engine_version": "22.12.0",
+      "status": "ok"
+    },
+    "fixture": {
+      "sha256": "c93d1c62b958825319b53a1aada99fe4e6804ffd90687bf292b329478564949d",
+      "bytes": 666,
+      "pages": 1,
+      "words": 9,
+      "image_bytes": 66208
+    },
+    "checks": {
+      "internal_auth_required": true,
+      "private_network": true,
+      "read_only_root": true,
+      "capabilities_dropped": true,
+      "non_root": true,
+      "business_service_available": true,
+      "business_text_and_image": true,
+      "private_cache_headers": true,
+      "unauthenticated_and_unrelated_admin_denied": true,
+      "engine_build_identity_pinned": true,
+      "no_model_jobs": true,
+      "application_does_not_stop_external_service": true,
+      "cached_page_survives_application_restart": true,
+      "outage_reported_without_stopping_business_api": true,
+      "resources_cleaned": true
+    },
+    "aggregate_cgroup_enforcement_verified": false,
+    "elapsed_ms": 40400,
+    "report": "work/packages/external-service-5149d132.json",
+    "report_sha256": "d9d7fbaf88858d891bb0b43dfc88f8b72396c11735a9a984b4bf5c795cd25d6d",
+    "harness": "work/packages/external-service-harness-5149d132.mjs",
+    "harness_sha256": "5f988b6e1a941dfc34fbfb8c00424e0ef9bc765e124e89e1f06e058584207fe3"
+  },
+  "native_ci": {
+    "final_revision_status": "not_run",
+    "reason": "CI and Local installers were manually disabled; user instructed to keep them disabled and mark unverified.",
+    "prior_run": null,
+    "prior_revision": "5e9a0519338ea3916a44b7729dc4c9937683ead7",
+    "prior_result": "All six Linux/Windows/macOS modular/external native package and bundle smoke jobs passed. Full assets explicitly blocked.",
+    "final_revision": "5149d132e130004c81747ff0e5299f76ffa10d85"
+  },
+  "earlier_frozen_evidence": {
+    "runtime_git_sha": "50cf425492aa04f323254e9be5562cfd310815a6",
+    "report": "work/packages/verification-50cf4254.json",
+    "archive_directory": "work/packages/50cf4254",
+    "note": "Earlier package and benchmark evidence remains tied to its original source/binary identity; it is not relabeled as this transport-fix build."
+  },
+  "unverified": [
+    "Final Windows UTF-8 PostgreSQL manifest and new long-path smoke on Windows/macOS; final target-native builds",
+    "Windows/macOS reviewed full Poppler dependency bundles",
+    "Linux local bubblewrap execution and container cgroup enforcement on this host",
+    "OS installer UI, upgrade, trust prompts, and comprehensive file-lock/long-path scenarios",
+    "Full transitive notices of pre-existing native canvas npm dependency; its shipped license/SBOM are preserved but not a completed full dependency audit"
+  ]
+}

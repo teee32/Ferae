@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ferae · API v1 接入示例</title>
+  <link rel="stylesheet" href="/app.css">
+  <script type="module" src="/app.js"></script>
+</head>
+<body>
+<main>
+  <header>
+    <p class="brand">Ferae <span>API v1</span></p>
+    <h1>浏览器接入示例</h1>
+    <p id="service">正在检查服务…</p>
+    <details><summary>服务能力</summary><pre id="capabilities"></pre></details>
+  </header>
+  <div class="notice">
+    <output id="status" role="status" aria-live="polite">准备连接</output>
+    <button id="stop" class="quiet" disabled>停止等待</button>
+  </div>
+
+  <section>
+    <h2>1 · 账号和会话</h2>
+    <p id="identity">等待身份检查</p>
+    <fieldset id="signIn" disabled>
+      <legend>使用 Passkey</legend>
+      <div class="row">
+        <button id="login">登录</button>
+        <label>新账号显示名<input id="name" maxlength="80" autocomplete="off"></label>
+        <label><span id="tokenLabel">注册凭据</span>
+          <input id="token" type="password" autocomplete="off"></label>
+        <button id="register" class="quiet">注册</button>
+      </div>
+    </fieldset>
+    <div class="row">
+      <button id="restore" class="quiet">重新检查会话</button>
+      <button id="logout" class="quiet" disabled>退出登录</button>
+    </div>
+  </section>
+
+  <fieldset id="account" disabled>
+    <legend>登录后的操作</legend>
+    <section>
+      <h2>2 · 项目和资料</h2>
+      <div class="row">
+        <label>项目名称<input id="title" placeholder="例如，燃气轮机实验" maxlength="120"></label>
+        <button id="createProject">新建项目</button>
+        <label>当前项目<select id="projects"></select></label>
+        <button id="useProject" class="quiet">打开项目</button>
+      </div>
+      <p id="scope">新建或选择一个项目。</p>
+      <fieldset id="library" disabled>
+        <legend>上传及浏览</legend>
+        <div class="row">
+          <label>本地文件<input id="file" type="file"></label>
+          <button id="upload">分片上传</button>
+          <button id="sample" class="quiet">上传示例 Markdown</button>
+        </div>
+        <div class="row">
+          <label>本地校验<progress id="checked" value="0" max="1"></progress></label>
+          <label>服务端接收<progress id="received" value="0" max="1"></progress></label>
+        </div>
+        <p id="transfer">还没有上传。</p>
+        <div class="row">
+          <label>可恢复的上传<select id="pending"></select></label>
+          <button id="resume" class="quiet">继续上传</button>
+          <button id="cancelUpload" class="quiet">取消上传</button>
+        </div>
+        <p>传输时可点击“停止等待”暂停。页面刷新后请重新选取同一文件。</p>
+        <p id="parse"></p>
+        <div class="row">
+          <label>资料<select id="documents"></select></label>
+          <button id="open">读取原文</button>
+          <button id="list" class="quiet">刷新列表</button>
+          <button id="prevDocs" class="quiet">上页资料</button>
+          <button id="nextDocs" class="quiet">下页资料</button>
+        </div>
+      </fieldset>
+    </section>
+
+    <section>
+      <h2>3 · 原文、位置和笔记</h2>
+      <p id="source">请先读取一份已解析资料。</p>
+      <fieldset id="reader" disabled>
+        <legend>当前修订</legend>
+        <div class="row">
+          <label>原文块<select id="blocks"></select></label>
+          <button id="prev" class="quiet">上页原文</button>
+          <button id="next" class="quiet">下页原文</button>
+          <button id="original" class="quiet">下载原件</button>
+        </div>
+        <pre id="excerpt"></pre>
+        <div class="row">
+          <label>当前位置（%）<input id="progress" type="number" min="0" max="100" step="0.01"></label>
+          <button id="savePosition">保存阅读位置</button>
+          <span id="position"></span>
+        </div>
+        <label>针对所选原文块的笔记<textarea id="note" rows="2" maxlength="2000"></textarea></label>
+        <div class="row">
+          <button id="saveNote">添加笔记</button>
+          <button id="highlight" class="quiet">标注所选块</button>
+        </div>
+        <ul id="annotations"></ul>
+        <div class="row">
+          <label>文内全文检索<input id="query" type="search" value="turbine"></label>
+          <button id="find">检索</button>
+        </div>
+        <ol id="hits"></ol>
+      </fieldset>
+    </section>
+
+    <section>
+      <h2>4 · Agent、审批与工作流</h2>
+      <p>以下操作会写入当前项目。内置工具先统计两行测量值，确认后生成报告。工作流发布需要再次审批。</p>
+      <fieldset id="automation" disabled>
+        <legend>项目内的确定性工具</legend>
+        <details><summary>查看示例 CSV</summary><pre id="csv"></pre></details>
+        <div class="row">
+          <button id="prepare">保存示例 CSV</button>
+          <button id="startGroup">启动 Agent</button>
+          <label>任务组 ID<input id="groupId" autocomplete="off"></label>
+          <button id="refreshGroup" class="quiet">查看任务组</button>
+        </div>
+        <p id="inputVersion"></p>
+        <p id="group"></p>
+        <pre id="statistics" aria-label="即将提供给报告节点的统计结果"></pre>
+        <details><summary>任务组和输入版本</summary><pre id="groupReview"></pre></details>
+        <div class="row">
+          <button id="approveGroup">同意生成报告</button>
+          <button id="cancelGroup" class="quiet">取消任务组</button>
+          <button id="report" class="quiet">下载 Agent 报告</button>
+        </div>
+        <hr>
+        <div class="row">
+          <button id="startWorkflow">运行发布工作流</button>
+          <label>工作流任务 ID<input id="jobId" autocomplete="off"></label>
+          <button id="refreshWorkflow" class="quiet">查看工作流</button>
+        </div>
+        <p id="job"></p>
+        <pre id="publication" aria-label="将向项目发布的报告"></pre>
+        <details><summary>本次操作、输入和审批摘要</summary><pre id="review"></pre></details>
+        <div class="row">
+          <button id="approveWorkflow">同意发布到项目</button>
+          <button id="cancelWorkflow" class="quiet">取消服务器任务</button>
+          <button id="published" class="quiet">下载已发布产物</button>
+        </div>
+      </fieldset>
+    </section>
+
+    <section>
+      <h2>5 · 模型与流式提问 <small>可选</small></h2>
+      <p>问题和检索到的资料片段会发给选定的模型服务，可能产生费用。使用已有授权可跳过新建配置。</p>
+      <fieldset id="dialogue" disabled>
+        <legend>对当前项目中已打开的资料提问</legend>
+        <details id="setup">
+          <summary>创建个人保险箱和 OpenAI 兼容配置</summary>
+          <div class="row">
+            <label>新保险箱密码，至少 12 个字符<input id="password" type="password" autocomplete="new-password"></label>
+            <button id="newVault">创建个人保险箱</button>
+          </div>
+          <p id="vault"></p>
+          <div class="row">
+            <label>模型基础地址<input type="url" id="endpoint" placeholder="https://model.example.org/v1"></label>
+            <label>模型 ID<input id="model"></label>
+            <label>模型密钥<input id="secret" type="password" autocomplete="off"></label>
+            <button id="newProvider">加密保存配置</button>
+          </div>
+          <p>仅保存客户端密文。提问时会另行确认是否允许服务器短期执行。</p>
+        </details>
+        <div class="row">
+          <label>聊天模型<select id="providers"></select></label>
+          <button id="refreshProviders" class="quiet">刷新模型</button>
+          <button id="lock" class="quiet">锁定本地保险箱</button>
+        </div>
+        <label>问题<textarea id="question" rows="2">What affects gas turbine efficiency?</textarea></label>
+        <div class="row">
+          <button id="ask">用现有授权提问</button>
+          <button id="temporary" class="quiet">确认短期授权并提问</button>
+        </div>
+        <p id="grant"></p>
+        <p id="stages"></p>
+        <pre id="answer"></pre>
+        <ol id="citations"></ol>
+      </fieldset>
+      <button id="history" class="quiet" disabled>查看本项目问答</button>
+      <ol id="past"></ol>
+    </section>
+  </fieldset>
+  <footer>Ferae · 独立示例。所有写操作均提交给上方显示的服务。</footer>
+</main>
+<dialog id="confirm" aria-labelledby="promptTitle">
+  <h2 id="promptTitle"></h2>
+  <pre id="promptText"></pre>
+  <div class="row"><button id="reject" class="quiet">返回</button><button id="accept">确认</button></div>
+</dialog>
+</body>
+</html>

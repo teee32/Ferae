@@ -1,0 +1,31 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "isolated-statistics",
+  "version": "1.0.1",
+  "description": "从选定的 CSV 版本离线计算描述性统计，生成可在写作工作台继续编辑的 Markdown 报告。",
+  "extensions": {
+    "vibe-domain": {
+      "schema_version": 1,
+      "api_versions": [1],
+      "inputs": ["text/csv", "text/markdown"],
+      "outputs": ["text/csv", "text/markdown"],
+      "tools": [{ "name": "csv_summary", "required": false }],
+      "capabilities": [],
+      "frontend": "ui/main.js"
+    },
+    "vibe-execution": {
+      "schema_version": 1,
+      "network": "none",
+      "tools": [
+        {
+          "name": "csv_summary",
+          "runtime": "python",
+          "entry": "scripts/csv_summary.py",
+          "inputs": ["observations.csv"],
+          "outputs": ["summary.markdown"],
+          "timeout_ms": 10000
+        }
+      ]
+    }
+  }
+}

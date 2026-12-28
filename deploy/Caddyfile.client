@@ -1,0 +1,69 @@
+{
+	admin off
+}
+
+# Optional same-origin deployment. Mount only the independent client's public
+# build output at /srv/client (read-only). Keep index.html and scripts separate.
+{$PUBLIC_HOSTNAME} {
+	header -Server
+
+	@backend path /api /api/* /health
+	handle @backend {
+		# Preserve Ferae's private file revalidation and SSE no-transform policy.
+		header ?Cache-Control "private, no-store"
+		header {
+			defer
+			CDN-Cache-Control no-store
+			Cloudflare-CDN-Cache-Control no-store
+		}
+		request_body {
+			# Default 256 MiB multipart + 1 MiB overhead. Large files use chunks.
+			max_size 269484032
+		}
+		# Keep the original URI, Origin, authentication and range headers.
+		# Caddy flushes text/event-stream immediately and propagates disconnects.
+		reverse_proxy {$FERAE_UPSTREAM:app:3000} {
+			transport http {
+				compression off
+				read_timeout 10m
+			}
+		}
+	}
+
+	handle {
+		root * "{$FERAE_CLIENT_ROOT:/srv/client}"
+		header {
+			Cache-Control no-cache
+			X-Content-Type-Options nosniff
+			Referrer-Policy no-referrer
+		}
+		# Keep hash-worker.js next to browser.js. Adjust the matcher if bundling.
+		@worker path */hash-worker.js
+		header @worker Content-Security-Policy "default-src 'none'; script-src 'self' 'wasm-unsafe-eval'"
+		@page not path */hash-worker.js
+		header @page Content-Security-Policy "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'"
+
+		# Only extensionless HTML navigations fall back to the SPA entry point.
+		@navigation {
+			method GET HEAD
+			header Accept *text/html*
+			path_regexp route /[^./]*$
+			not file {path} {path}/
+		}
+		rewrite @navigation /index.html
+		file_server {
+			hide .*
+		}
+	}
+
+	handle_errors {
+		header {
+			-Server
+			Cache-Control "private, no-store"
+			CDN-Cache-Control no-store
+			Cloudflare-CDN-Cache-Control no-store
+			Content-Type "text/plain; charset=utf-8"
+		}
+		respond "{http.error.status_code} {http.error.status_text}" {http.error.status_code}
+	}
+}

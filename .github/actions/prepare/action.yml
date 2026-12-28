@@ -1,0 +1,41 @@
+name: Prepare Ferae
+description: Install the backend and optional independent consumers from their lockfiles
+inputs:
+  clients:
+    description: Also prepare the SDK and consumer packages
+    default: 'false'
+  chromium:
+    description: Install the locked Chromium with Linux browser dependencies
+    default: 'false'
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@v5
+      with:
+        node-version: 24
+        cache: npm
+        cache-dependency-path: |
+          package-lock.json
+          server/workbench/package-lock.json
+          sdk/client/package-lock.json
+          sdk/extension-host/package-lock.json
+          examples/acceptance/package-lock.json
+          examples/vue-rc/package-lock.json
+    - uses: dtolnay/rust-toolchain@1.91.1
+      with:
+        components: rustfmt, clippy
+    - uses: Swatinem/rust-cache@v2
+    - shell: bash
+      run: npm ci
+    - shell: bash
+      if: inputs.clients == 'true'
+      run: |
+        npm ci --prefix server/workbench
+        npm ci --prefix sdk/client
+        npm ci --prefix sdk/extension-host
+        npm ci --prefix examples/vue-rc
+    - shell: bash
+      if: inputs.chromium == 'true'
+      run: |
+        npx --no-install playwright install --with-deps chromium
+        echo "PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH=$(node -p "require('playwright').chromium.executablePath()")" >> "$GITHUB_ENV"

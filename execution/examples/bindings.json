@@ -1,0 +1,50 @@
+{
+  "credentials": {
+    "research-key": "/run/credentials/vibe-execution.service/research-key"
+  },
+  "hosts": {
+    "local": {"access": "local"},
+    "vps": {
+      "access": "ssh",
+      "host": "compute.example.org",
+      "port": 22,
+      "user": "scientist",
+      "credential": "research-key",
+      "knownHosts": "/etc/vibe-execution/compute.known_hosts",
+      "fingerprint": "SHA256:REPLACE_WITH_VERIFIED_FINGERPRINT"
+    },
+    "guest": {
+      "access": "ssh",
+      "host": "127.0.0.1",
+      "port": 22022,
+      "user": "scientist",
+      "credential": "research-key",
+      "knownHosts": "/etc/vibe-execution/guest.known_hosts",
+      "fingerprint": "SHA256:REPLACE_WITH_VERIFIED_FINGERPRINT"
+    }
+  },
+  "targets": {
+    "desktop": {
+      "owner": "11111111-1111-4111-8111-111111111111",
+      "host": "local",
+      "label": "实验室主机",
+      "modes": {
+        "container": {"image": "vibe-linux:1"},
+        "vm": {
+          "control": ["python3", "/opt/vibe-execution/qemu.py", "/etc/vibe-execution/qemu.json"],
+          "guest": "guest",
+          "base": "~/research"
+        }
+      }
+    },
+    "personal": {
+      "owner": "11111111-1111-4111-8111-111111111111",
+      "host": "vps",
+      "label": "个人 Linux",
+      "modes": {
+        "workspace": {"base": "~/research"},
+        "container": {"engine": "docker", "image": "vibe-linux:1"}
+      }
+    }
+  }
+}

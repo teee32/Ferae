@@ -1,0 +1,46 @@
+/* 在宿主页面沿用 Reading 的主题变量，独立部署时使用系统配色。 */
+:root {
+  color-scheme: light dark;
+  --paper: var(--vr-paper, Canvas);
+  --ink: var(--vr-ink, CanvasText);
+  --muted: var(--vr-ink-secondary, color-mix(in srgb, var(--ink) 72%, var(--paper)));
+  --line: var(--vr-line, color-mix(in srgb, var(--ink) 23%, var(--paper)));
+  --accent: var(--vr-information, LinkText);
+}
+* { box-sizing: border-box; }
+body { background: var(--paper); color: var(--ink); font: 1rem/1.65 var(--vr-font-sans, system-ui, sans-serif); margin: 0; }
+main { max-width: 52rem; padding: 1.5rem clamp(1rem, 4vw, 2rem); margin: auto; }
+header, .heading { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; }
+header { padding-bottom: 1rem; border-bottom: 1px solid var(--line); font-size: .9rem; }
+header strong { text-overflow: ellipsis; overflow: hidden; white-space: nowrap; }
+a, .text { color: var(--accent); white-space: nowrap; }
+h1, h2 { font-family: var(--vr-font-serif, serif); line-height: 1.3; }
+h1 { font-size: clamp(1.7rem, 5vw, 2.4rem); margin: 1.7rem 0 .5rem; }
+h2 { font-size: 1.25rem; margin: 0; }
+p { margin: .5rem 0 1rem; color: var(--muted); }
+.model {
+  display: grid; grid-template-columns: 1fr 1fr; align-items: center; gap: 1.8rem;
+  padding: 1rem 1.25rem; border: 1px solid var(--line); border-radius: var(--vr-radius, .5rem);
+}
+svg { display: block; width: 100%; max-width: 23rem; margin: auto; font-size: 14px; }
+.load { stroke: var(--accent); }
+form { display: grid; grid-template-columns: 1fr 1fr; gap: .4rem .75rem; }
+label { grid-column: 1 / -1; font-weight: 600; }
+button, select { min-height: 2.75rem; font: inherit; cursor: pointer; border-radius: .35rem; }
+select { padding: 0 .65rem; background: var(--paper); color: var(--ink); border: 1px solid var(--muted); }
+button { background: var(--ink); color: var(--paper); border: 0; padding: 0 .7rem; }
+:disabled { cursor: default; opacity: .55; }
+.text { background: transparent; padding: 0; text-decoration: underline; text-underline-offset: .2rem; }
+#status { min-height: 1.65em; margin: 1rem 0; }
+#status[data-error] { font-weight: bold; color: var(--vr-danger, var(--ink)); }
+#delta { color: var(--ink); margin: 0 0 .75rem; }
+table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+td, th { padding: .6rem .25rem; text-align: right; border-top: 1px solid var(--line); }
+th:first-child { text-align: left; color: var(--muted); font-weight: normal; }
+td:nth-child(2) { font-weight: 600; }
+footer { margin-top: 1.5rem; border-top: 1px solid var(--line); padding-top: 1rem; color: var(--muted); font-size: .875rem; }
+@media (max-width: 40rem) {
+  .model { grid-template-columns: 1fr; gap: .5rem; padding: .8rem; }
+  table { font-size: .85rem; }
+  td, th { padding-inline: .125rem; }
+}

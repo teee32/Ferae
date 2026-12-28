@@ -1,0 +1,469 @@
+{
+  "localTrial": "02d7381ff3b64a902d6b36f08bfa1bd812ff478c",
+  "tree": "3b639ba14e818c8354d9a972f2298a06d7301d9d",
+  "candidates": {
+    "main": "c1a9360752fca8a096d10a9dcf28b7240635b0e2",
+    "integration/agent-workbench-v1": "9993b8594b5943684335b1df6dab5989495e7e74",
+    "feat/linux-research-execution": "17e627f1ab7684568d18f85b26305160375dbb5a",
+    "feat/domain-extension-sdk": "74c1966bec1f1ba1f5ab53cf85069f2585f351af",
+    "feat/agent-framework": "2882364a6f424be8d4de18ccf823a0d13876e58b",
+    "feat/backend-performance-foundation": "f65638c2f5943d41bd92cde31617e1130d40290b",
+    "feat/workflow-templates": "83bdb35c8a6cc6debc1b4e9aafe3757e68c65ef8"
+  },
+  "templateSha256": "a59612a7687ae5bfa553b94fbb9cf09f7f36b586942f1719d151f79eeb351946",
+  "notebookResult": {
+    "nodes": 44,
+    "elements": 10,
+    "analytical_mm": 0.5,
+    "tip_mm": {
+      "5": 0.5,
+      "6": 0.5,
+      "7": 0.5,
+      "8": 0.5
+    },
+    "numerical_mm": 0.5,
+    "relative_error": 0.0
+  },
+  "results": {
+    "local-container": {
+      "environment": "aff8027d-59da-4caa-9b39-ac59cb322d5d",
+      "task": "b665c9b9-78f1-4b49-b69a-e1399728c186",
+      "config": "f8010fa9-19f8-48fe-9c20-a3f73306e710",
+      "installed": true,
+      "labHttp": 200,
+      "attempts": 1,
+      "recovered": true,
+      "reportSha256": "c70a934e93e2d6f1a79feae0dbb00c6599bd7d6b867c96e2a30eff87a1b258a7",
+      "resultSha256": "17f74113c4aae2c4bab0cf46663478b5de977e5485ba6e51743efb9cd4b2b8f8",
+      "notebookSha256": "a7894935e49b2443799e3e3ee30f90a26a5b3e33a6cb8f07acfec197abd60d10",
+      "relativeError": 0.0,
+      "publication": {
+        "task_id": "b665c9b9-78f1-4b49-b69a-e1399728c186",
+        "name": "result.json",
+        "sha256": "17f74113c4aae2c4bab0cf46663478b5de977e5485ba6e51743efb9cd4b2b8f8"
+      }
+    },
+    "ssh-disconnect": {
+      "environment": "8a510d17-88b3-4464-8f9b-a3bc8ae2bf36",
+      "task": "3b3625c9-85e6-4284-ab2d-da563c403e7c",
+      "config": "125f6231-f429-4bfa-b501-2b089b6ee660",
+      "installed": true,
+      "labHttp": 200,
+      "attempts": 1,
+      "recovered": true,
+      "reportSha256": "2e4f4d1f3c4b1f5a94f04ad7aa888b5e297714624362dfade147e36a57fbbbc6",
+      "resultSha256": "17f74113c4aae2c4bab0cf46663478b5de977e5485ba6e51743efb9cd4b2b8f8",
+      "notebookSha256": "64850a4a3f891c2d4ebd1299e8199f361486a775b09311899b4f20937b5dd245",
+      "relativeError": 0.0,
+      "disconnect": {
+        "before": "running",
+        "ssh_interrupted": true,
+        "service_restarted": true,
+        "after": "running"
+      }
+    },
+    "ssh-project": {
+      "environment": "8ed1de7e-c13b-4d9a-9e23-f05ad778ae7d",
+      "task": "453f8488-f1b9-4848-aef1-9fe5b2386210",
+      "config": "d4fe6898-ebb2-4eb3-b444-f259b02f40ff",
+      "installed": true,
+      "labHttp": 200,
+      "attempts": 1,
+      "recovered": true,
+      "reportSha256": "226b8ead7e77f5360d4a799cb496b3fa59cc4da4e498ccd018b46b612bdaa072",
+      "resultSha256": "17f74113c4aae2c4bab0cf46663478b5de977e5485ba6e51743efb9cd4b2b8f8",
+      "notebookSha256": "325d6ae5f4a5a495ff0f7537b8ab6c753ce3913189806c0c75f9d2733ecc9434",
+      "relativeError": 0.0,
+      "publication": {
+        "task_id": "453f8488-f1b9-4848-aef1-9fe5b2386210",
+        "name": "result.json",
+        "sha256": "17f74113c4aae2c4bab0cf46663478b5de977e5485ba6e51743efb9cd4b2b8f8"
+      }
+    },
+    "qemu": {
+      "environment": "3d79590c-49b1-4294-ab87-283557e9bc63",
+      "task": "ab618fef-1a74-4e95-b6a5-87a647aabb5b",
+      "config": "97f20bf8-82e6-4114-8e48-93b42252ecef",
+      "installed": false,
+      "labHttp": 200,
+      "attempts": 1,
+      "recovered": true,
+      "reportSha256": "c2038432a2e9e985460c90b286219915df6d1ecc619620af2029f6ad9524f8cc",
+      "resultSha256": "17f74113c4aae2c4bab0cf46663478b5de977e5485ba6e51743efb9cd4b2b8f8",
+      "notebookSha256": "e2dd36bfe54679808619afcff85146596bdf161cdff11bb3ae7edeedca6dfe65",
+      "relativeError": 0.0,
+      "power": [
+        {
+          "action": "attach",
+          "state": "running"
+        },
+        {
+          "action": "stop",
+          "state": "paused"
+        },
+        {
+          "action": "stop",
+          "state": "paused"
+        },
+        {
+          "action": "attach",
+          "state": "running"
+        },
+        {
+          "action": "release",
+          "state": "off"
+        },
+        {
+          "action": "release",
+          "state": "off"
+        },
+        {
+          "action": "attach",
+          "state": "running"
+        },
+        {
+          "action": "release",
+          "state": "off"
+        }
+      ]
+    },
+    "ssh-container": {
+      "environment": "84513f19-1e6e-44b6-83e0-0fd07851b650",
+      "task": "4fb6ac66-f57f-44a9-8175-f49cb81f2a4e",
+      "config": "5b0f5646-7d6b-4049-ace4-99ce81d9591b",
+      "installed": true,
+      "labHttp": 200,
+      "attempts": 1,
+      "recovered": true,
+      "reportSha256": "80cbd6b2a7cc5d09e2a65c2586e1f2ccdd45accf392ba12d7b772e33209b2cbd",
+      "resultSha256": "17f74113c4aae2c4bab0cf46663478b5de977e5485ba6e51743efb9cd4b2b8f8",
+      "notebookSha256": "5b9322fd65a43b8b04cbc925f57937c1347b6ddc4f48cfc0e08a8d909c0d6ab8",
+      "relativeError": 0.0
+    }
+  },
+  "checks": {
+    "npm_ci": true,
+    "api_generate_diff_bytes": 0,
+    "typecheck": true,
+    "compatibilityTypes": true,
+    "lint": true,
+    "build": true,
+    "python": 10,
+    "unit": 18,
+    "test:v2": {
+      "tests": 286,
+      "suites": 0,
+      "pass": 247,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 39,
+      "todo": 0
+    },
+    "test:workbench": {
+      "tests": 13,
+      "suites": 0,
+      "pass": 13,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "todo": 0
+    },
+    "postgres": {
+      "tests": 470,
+      "suites": 0,
+      "pass": 470,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "todo": 0
+    },
+    "contracts": {
+      "tests": 2,
+      "suites": 0,
+      "pass": 2,
+      "fail": 0,
+      "cancelled": 0,
+      "skipped": 0,
+      "todo": 0
+    },
+    "rust": 15,
+    "browser": 11
+  },
+  "additionalTrial": {
+    "localTrial": "42adfb1c53c32cea6cbd292eb78c3452fcaba4dd",
+    "tree": "5e9cbe21f793b0a50a0fbbeead59922bac67fa5b",
+    "candidates": {
+      "integration/agent-workbench-v1": "9993b8594b5943684335b1df6dab5989495e7e74",
+      "feat/linux-research-execution": "17e627f1ab7684568d18f85b26305160375dbb5a",
+      "feat/backend-performance-foundation": "f65638c2f5943d41bd92cde31617e1130d40290b",
+      "feat/agent-framework": "bbffc53fd17d35ba3ab8808e8fc2f30602b0bda8",
+      "feat/domain-extension-sdk": "2498e2f4a22a0940137b8263bb1cee45ba47352c",
+      "feat/workflow-templates": "091ce7d0ff13297b1c3b884acc013c671bd0de50",
+      "feat/native-editor-roundtrip": "4e0e1181bd1ebdb487d8dee63641f0779223510f",
+      "feat/agent-edit-boundaries": "bbf8d36af2f6d067b9b29248d921533270982a35"
+    },
+    "adapterPatches": [
+      "docs/integration/artifact-edits.patch",
+      "docs/integration/workbench-edits.patch",
+      "docs/integration/native-editor-edits.patch"
+    ],
+    "migrationCount": 31,
+    "migrationIds": [
+      "001",
+      "002",
+      "003",
+      "004",
+      "005",
+      "006",
+      "007",
+      "008",
+      "009",
+      "010",
+      "011",
+      "012",
+      "013",
+      "014",
+      "015",
+      "016",
+      "017",
+      "018",
+      "019",
+      "020",
+      "021",
+      "022",
+      "023",
+      "024",
+      "028",
+      "029",
+      "032",
+      "033",
+      "034",
+      "036",
+      "041"
+    ],
+    "apiPaths": 189,
+    "checks": {
+      "npm_ci": true,
+      "workbench_npm_ci": true,
+      "api_workbench_sdk_diff_bytes": 0,
+      "typecheck": true,
+      "lint": true,
+      "build": true,
+      "python": 10,
+      "unit": 18,
+      "rust": 15,
+      "browserTargeted": 17,
+      "test:v2": {
+        "tests": 299,
+        "suites": 0,
+        "pass": 256,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 43,
+        "todo": 0
+      },
+      "test:workbench": {
+        "tests": 20,
+        "suites": 0,
+        "pass": 20,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 0,
+        "todo": 0
+      },
+      "postgres": {
+        "tests": 498,
+        "suites": 0,
+        "pass": 498,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 0,
+        "todo": 0
+      },
+      "contracts": {
+        "tests": 2,
+        "suites": 0,
+        "pass": 2,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 0,
+        "todo": 0
+      },
+      "resume": {
+        "tests": 1,
+        "suites": 0,
+        "pass": 1,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 0,
+        "todo": 0
+      },
+      "sdk": {
+        "tests": 4,
+        "suites": 0,
+        "pass": 4,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 0,
+        "todo": 0
+      },
+      "browserSuite": {
+        "passed": 96,
+        "skipped": 1,
+        "failed": 0,
+        "tourAndSetupPassed": 2,
+        "note": "七分支组合还运行了完整 Chromium 套件，96 项通过，默认关闭的截图巡检跳过。另用 VIBE_VISUAL_TOUR=1 在新测试库单跑登录和截图巡检，两项通过。测试使用 Chromium 和虚拟认证器，没有使用实体移动设备。"
+      }
+    },
+    "container": {
+      "environment": "d61fe09b-a30f-4895-89ea-c95c990f3124",
+      "task": "b075e632-5e87-4220-84d8-62bf999adf0d",
+      "config": "17e12ddc-76e8-438f-b08b-26d6ecd9f09c",
+      "labHttp": 200,
+      "installed": true,
+      "recovered": true,
+      "attempts": 1,
+      "relativeError": 0.0,
+      "reportSha256": "2529599adf452c1cbb59c5e85ebaf73c0ac7961009beb027d6c3826fa801859a",
+      "resultSha256": "17f74113c4aae2c4bab0cf46663478b5de977e5485ba6e51743efb9cd4b2b8f8",
+      "notebookSha256": "57b036d4631b860e28cd8f8d8f015bd0e345a4718ede82adc9f19d66a2749814",
+      "publication": {
+        "task_id": "b075e632-5e87-4220-84d8-62bf999adf0d",
+        "name": "result.json",
+        "sha256": "17f74113c4aae2c4bab0cf46663478b5de977e5485ba6e51743efb9cd4b2b8f8"
+      }
+    }
+  },
+  "updatedTrial": {
+    "localTrial": "f1b3e9a330dd2c993acd719564f8d7cc51ee47da",
+    "tree": "1e8a684f2f8c46d576150bdb70c2a4aba4d6c75d",
+    "candidates": {
+      "main": "c1a9360752fca8a096d10a9dcf28b7240635b0e2",
+      "integration/agent-workbench-v1": "f2b715de54ef38e04163fe37f5ead8b7c1896f77",
+      "feat/linux-research-execution": "16091120fe25e444c37433754d9b9e4242e14db3",
+      "feat/agent-framework": "bbffc53fd17d35ba3ab8808e8fc2f30602b0bda8",
+      "feat/backend-performance-foundation": "f65638c2f5943d41bd92cde31617e1130d40290b",
+      "feat/workflow-templates": "091ce7d0ff13297b1c3b884acc013c671bd0de50",
+      "feat/domain-extension-sdk": "91ca01ea85da34c9a82d452467850381ea8d8f5e"
+    },
+    "checks": {
+      "npm_ci": true,
+      "workbench_npm_ci": true,
+      "api_workbench_sdk_diff_bytes": 0,
+      "typecheck": true,
+      "compatibilityTypes": true,
+      "lint": true,
+      "build": true,
+      "unit": 18,
+      "python": 10,
+      "projectHandoff": {
+        "tests": 48,
+        "suites": 0,
+        "pass": 47,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 1,
+        "todo": 0
+      },
+      "browser": [
+        16,
+        1
+      ],
+      "test:workbench": {
+        "tests": 20,
+        "suites": 0,
+        "pass": 20,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 0,
+        "todo": 0
+      },
+      "bridge": {
+        "tests": 6,
+        "suites": 0,
+        "pass": 6,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 0,
+        "todo": 0
+      },
+      "separateSSH": {
+        "tests": 1,
+        "suites": 0,
+        "pass": 1,
+        "fail": 0,
+        "cancelled": 0,
+        "skipped": 0,
+        "todo": 0
+      }
+    },
+    "apiPaths": 170,
+    "container": {
+      "environment": "9374bc28-57b1-4af3-8822-c0638a7b65a0",
+      "task": "29cdb1e0-52ac-454c-a7b3-5ec91d03e64c",
+      "config": "44defd3a-ac2c-4b83-9317-b9bfe911693b",
+      "installed": true,
+      "recovered": true,
+      "attempts": 1,
+      "labHttp": 200,
+      "reportSha256": "df601acd6d3e16cc9eb1b9fe7654b116bb2659ab77691e967b60fda7b8f38243",
+      "resultSha256": "17f74113c4aae2c4bab0cf46663478b5de977e5485ba6e51743efb9cd4b2b8f8",
+      "relativeError": 0.0
+    },
+    "sweep": {
+      "verification": [
+        {
+          "force_N": 0,
+          "analytical_mm": 0.0,
+          "numerical_mm": 0.0,
+          "max_absolute_error_mm": 0.0
+        },
+        {
+          "force_N": 2500,
+          "analytical_mm": 0.125,
+          "numerical_mm": 0.125,
+          "max_absolute_error_mm": 0.0
+        },
+        {
+          "force_N": 5000,
+          "analytical_mm": 0.25,
+          "numerical_mm": 0.25,
+          "max_absolute_error_mm": 0.0
+        },
+        {
+          "force_N": 7500,
+          "analytical_mm": 0.375,
+          "numerical_mm": 0.375,
+          "max_absolute_error_mm": 0.0
+        },
+        {
+          "force_N": 10000,
+          "analytical_mm": 0.5,
+          "numerical_mm": 0.5,
+          "max_absolute_error_mm": 0.0
+        }
+      ],
+      "sourceTask": "29cdb1e0-52ac-454c-a7b3-5ec91d03e64c",
+      "inputSha256": "631394c3e43f90959b393fc7e4611f62d6b32dfdac46010af7ed5760d9ffd82a",
+      "configuration": "dac60ddf-011d-4fd0-aed9-aedbd41b1d5c",
+      "task": "c4c6f413-4076-49b0-8315-18c6939d80cc",
+      "csvSha256": "00827d0c4cf5e48bbd18c1896562ffd58139e1117f947a23af9f217a66eace68",
+      "plotSha256": "db2cb8d90a1928109f734d5fcb341d88512c019fc414354f6c95250593329637",
+      "manifestSha256": "ede0c084f77513eb8caa1f46c1b60938cc72ff88d60f292b5a31c4161db0e850"
+    },
+    "tunnel": {
+      "task": "3b3625c9-85e6-4284-ab2d-da563c403e7c",
+      "environment": "8a510d17-88b3-4464-8f9b-a3bc8ae2bf36",
+      "originalResultSha256": "17f74113c4aae2c4bab0cf46663478b5de977e5485ba6e51743efb9cd4b2b8f8",
+      "notebookHttp": 200,
+      "executedCells": 3,
+      "anonymousHttp": 403,
+      "kernelHttp": 201,
+      "websocketExecution": "ok",
+      "kernelSha256": "17f74113c4aae2c4bab0cf46663478b5de977e5485ba6e51743efb9cd4b2b8f8",
+      "numerical_mm": 0.5,
+      "kernelStoppedHttp": 204,
+      "labStopped": true
+    }
+  }
+}

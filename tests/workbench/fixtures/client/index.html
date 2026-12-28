@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Agent Workbench</title>
+    <link rel="stylesheet" href="/style.css" />
+    <script type="module" src="/app.js"></script>
+  </head>
+  <body>
+    <header>
+      <strong><span class="mark">W</span>Agent Workbench</strong>
+      <div class="row" id="account" hidden>
+        <select id="space" aria-label="工作区"></select
+        ><button id="newSpace">新建工作区</button> <button id="exit">退出</button>
+      </div>
+    </header>
+    <div role="alert" id="error" hidden></div>
+    <form id="login" class="card">
+      <small>AGENT WORKBENCH &nbsp; / &nbsp; 01</small>
+      <h1>打开工作台</h1>
+      <p>输入本机服务启动时指定的访问令牌。令牌只在当前页面中使用。</p>
+      <label>访问令牌<input type="password" autocomplete="off" id="token" required /></label>
+      <button class="primary">连接工作区</button>
+    </form>
+    <main hidden>
+      <div class="row top">
+        <nav aria-label="领域"></nav>
+        <div class="row">
+          <select aria-label="当前会话" id="session"></select
+          ><button id="newSession">新会话</button>
+        </div>
+      </div>
+      <div class="layout">
+        <section>
+          <article id="circuit" hidden>
+            <small>01 &nbsp; / &nbsp; RC LOW-PASS</small>
+            <h1>一阶低通滤波器</h1>
+            <div class="row">
+              <input id="spec" aria-label="设计要求" value="设计一个截止频率约 1 kHz 的低通滤波器" /><button
+                class="primary"
+                id="design"
+              >
+                生成电路
+              </button>
+            </div>
+            <div id="schematic" hidden>
+              <div class="board">
+                <svg viewBox="0 0 580 195" role="img" aria-label="RC 低通原理图">
+                  <g stroke="currentColor" fill="none" stroke-width="2.5" stroke-linejoin="round">
+                    <path
+                      d="M62 110V59H170l8 -12 16 24 16 -24 16 24 16 -24 16 24 8 -12H510M385 59V104M359 104H411M359 114H411M385 114V163H62V134M368 163H402M375 170H395M382 177H388"
+                    />
+                    <circle cx="62" cy="122" r="22" fill="white" />
+                    <path d="M47 122q8 -19 15 0t15 0" />
+                    <circle cx="385" cy="59" r="4" fill="currentColor" />
+                    <circle cx="515" cy="59" r="5" />
+                  </g>
+                  <g font-size="15" fill="currentColor" font-family="monospace">
+                    <text x="30" y="39">VIN</text>
+                    <text x="483" y="39">VOUT</text>
+                    <text x="150" y="29" id="rLabel"></text>
+                    <text x="422" y="114" id="cLabel"></text>
+                  </g>
+                </svg>
+              </div>
+              <div class="values">
+                <label>目标频率 · Hz<input type="number" step="any" id="targetHz" /></label>
+                <label>电阻 R · Ω<input type="number" step="any" id="resistanceOhm" /></label>
+                <label>电容 C · nF<input type="number" step="any" id="capacitanceNF" /></label>
+              </div>
+              <div class="row">
+                <button id="saveCircuit">保存参数</button><button id="simulate">仅仿真</button
+                ><button class="primary" id="retune">重选电阻并仿真</button>
+              </div>
+              <p id="solver"></p>
+              <div id="response" hidden>
+                <h2>频率响应</h2>
+                <p id="measurement"></p>
+                <img id="bode" alt="ngspice 实测幅频和相频响应" />
+                <div id="exports" class="row"></div>
+              </div>
+            </div>
+          </article>
+          <article id="writing" hidden>
+            <small>02 &nbsp; / &nbsp; MANUSCRIPT</small>
+            <h1>章节编辑器</h1>
+            <details>
+              <summary>人物卡</summary>
+              <textarea
+                id="cast"
+                aria-label="人物卡"
+                rows="4"
+                placeholder="主角是谁？有什么不愿说出的秘密？"
+              ></textarea>
+            </details>
+            <textarea
+              id="body"
+              aria-label="章节正文"
+              rows="12"
+              placeholder="在这里写下第一段，或导入 Markdown 文件。"
+            ></textarea>
+            <div class="row">
+              <button id="saveWriting">保存手稿</button><button id="exportWriting">导出 Markdown</button>
+              <label class="upload">导入正文<input type="file" accept=".md,.txt" id="importWriting" /></label>
+            </div>
+            <h2>续写与审阅</h2>
+            <div class="row">
+              <input id="instruction" aria-label="作者要求" value="保留我的对白，写两个不同的结尾" />
+              <button id="draft">根据人物卡起草</button
+              ><button id="endings" class="primary">生成两个结尾</button
+              ><button id="outline">离线结构练习</button>
+            </div>
+            <p id="model"></p>
+          </article>
+          <article id="environment" hidden>
+            <small>03 &nbsp; / &nbsp; ENVIRONMENT</small>
+            <h1>环境清单</h1>
+            <div class="row">
+              <input id="packages" aria-label="配置要求" value="加上 JupyterLab、ngspice 和绘图工具" /><button
+                id="configure"
+                class="primary"
+              >
+                生成清单建议
+              </button>
+            </div>
+            <p>清单用于记录与验证已有软件，可填写精确版本号。此处不安装软件。验证命令由服务端固定。</p>
+            <textarea id="manifest" aria-label="环境清单" rows="14"></textarea>
+            <div class="row">
+              <button id="saveEnvironment">保存清单</button
+              ><button id="verify" class="primary">执行验证</button
+              ><button id="exportEnvironment">导出清单</button
+              ><button id="exportLock" hidden>导出实测版本</button>
+              <label class="upload"
+                >导入清单<input type="file" id="importEnvironment" accept=".json"
+              /></label>
+            </div>
+            <pre id="checks"></pre>
+          </article>
+          <article id="files" hidden>
+            <small>04 &nbsp; / &nbsp; FILES</small>
+            <h1>项目文件</h1>
+            <div class="row">
+              <label class="upload">导入文件<input type="file" id="upload" /></label
+              ><button id="syntax">检查 main.mjs 语法</button>
+            </div>
+            <div id="library"></div>
+          </article>
+          <div id="review"></div>
+        </section>
+        <aside>
+          <div class="row"><strong>任务记录</strong><button id="refresh">刷新</button></div>
+          <div id="status" role="status"></div>
+          <button id="cancel" hidden>取消运行</button>
+          <div id="runs"></div>
+          <h2>版本历史</h2>
+          <select id="historyFile" aria-label="文件历史"></select>
+          <div id="history"></div>
+        </aside>
+      </div>
+    </main>
+    <dialog id="version">
+      <div class="row"><strong id="fileName"></strong><button id="close">关闭</button></div>
+      <p id="meta"></p>
+      <img id="historyChart" alt="此版本的实测波特图" hidden />
+      <pre id="content"></pre>
+      <div id="actions" class="row"></div>
+      <div id="protections"></div>
+      <p id="versionError" role="alert" hidden></p>
+    </dialog>
+  </body>
+</html>

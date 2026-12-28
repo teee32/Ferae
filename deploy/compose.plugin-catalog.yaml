@@ -1,0 +1,17 @@
+# Optional read-only catalog. PLUGINS_ENABLED must still be explicitly enabled.
+# Only put catalog.json and approved archives in this directory.
+services:
+  app: &worker_plugin_catalog
+    environment:
+      FERAE_PLUGIN_CATALOG_FILE: /opt/vibe-plugin-catalog/catalog.json
+    volumes:
+      - type: bind
+        # An empty bind expands to the checkout. Never use it as a catalog.
+        # On Linux /dev/null cannot contain a directory. Missing configuration
+        # therefore fails before startup without creating a host path.
+        source: ${FERAE_PLUGIN_CATALOG_DIR:-${VIBE_PLUGIN_CATALOG_DIR:-/dev/null/ferae-missing-plugin-catalog}}
+        target: /opt/vibe-plugin-catalog
+        read_only: true
+        bind:
+          create_host_path: false
+  worker: *worker_plugin_catalog

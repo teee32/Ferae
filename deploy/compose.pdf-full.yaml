@@ -1,0 +1,21 @@
+# Explicit Rust candidate; legacy compose default remains until performance acceptance.
+# docker compose -f compose.yaml -f deploy/compose.pdf-full.yaml up -d
+services:
+  app: &worker_pdf_full
+    environment:
+      FERAE_PDF_PROFILE: external-pdf
+      PDF_SERVICE_URL: http://pdf:8082
+    depends_on:
+      pdf:
+        condition: service_healthy
+  worker: *worker_pdf_full
+  pdf:
+    image: ferae-pdf:rust
+    build:
+      context: .
+      dockerfile: deploy/pdf/Dockerfile
+      args:
+        FERAE_APPLICATION_SHA: ${FERAE_REVISION:-${VIBE_REVISION:-unknown}}
+    healthcheck:
+      test: [CMD, curl, --fail, --silent, http://127.0.0.1:8082/health]
+    profiles: !reset []

@@ -1,0 +1,41 @@
+{
+  "status": "passed",
+  "scope": "Same-host packaged external-pdf application connected over real HTTP to a separate isolated Rust PDF container through a byte-transparent fixed-target TCP relay; not physical remote-host/network/OS acceptance.",
+  "runtime_git_sha": "50cf425492aa04f323254e9be5562cfd310815a6",
+  "application_build_id": "12d37a7df5b2befa1c3385e3efdf381a63ed317b16b2ec6383b17f2184d402af",
+  "profile": "external-pdf",
+  "pdf_image_id": "sha256:f226ee2b44f506264c80d9ffad95719706389d588c32a4a55664751afc708f07",
+  "tcp_relay_image_id": "sha256:b914adb432478f5f8b9ffb1e7498c5500fa1bf8f05ad34bd05ebc25e29c38964",
+  "engine": {
+    "engine": "poppler",
+    "engine_build_id": "6e42229548ef601a9c7e4bf034f0d22ce0ef213b77eb19f8b2dfd6eddd119925",
+    "engine_version": "22.12.0",
+    "status": "ok"
+  },
+  "fixture": {
+    "sha256": "c93d1c62b958825319b53a1aada99fe4e6804ffd90687bf292b329478564949d",
+    "bytes": 666,
+    "pages": 1,
+    "words": 9,
+    "image_bytes": 66208
+  },
+  "checks": {
+    "internal_auth_required": true,
+    "private_network": true,
+    "read_only_root": true,
+    "capabilities_dropped": true,
+    "non_root": true,
+    "business_service_available": true,
+    "business_text_and_image": true,
+    "private_cache_headers": true,
+    "unauthenticated_and_unrelated_admin_denied": true,
+    "engine_build_identity_pinned": true,
+    "no_model_jobs": true,
+    "application_does_not_stop_external_service": true,
+    "cached_page_survives_application_restart": true,
+    "outage_reported_without_stopping_business_api": true,
+    "resources_cleaned": true
+  },
+  "aggregate_cgroup_enforcement_verified": false,
+  "elapsed_ms": 52417
+}

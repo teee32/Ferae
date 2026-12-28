@@ -1,0 +1,35 @@
+{
+	admin off
+}
+
+{$PUBLIC_HOSTNAME} {
+	@api path /api /api/* /health
+	# Forward API bytes unchanged, including PDF ranges and event streams.
+	header -Server
+	header @api ?Cache-Control "private, no-store"
+	header @api {
+		defer
+		CDN-Cache-Control no-store
+		Cloudflare-CDN-Cache-Control no-store
+	}
+	request_body {
+		# Legacy 256 MiB multipart + 1 MiB overhead; chunks are limited by the API.
+		max_size 269484032
+	}
+	# Caddy flushes text/event-stream immediately and propagates disconnects.
+	reverse_proxy app:3000 {
+		transport http {
+			compression off
+			read_timeout 10m
+		}
+	}
+	handle_errors {
+		@privateError path /api /api/* /health
+		header @privateError {
+			Cache-Control "private, no-store"
+			CDN-Cache-Control no-store
+			Cloudflare-CDN-Cache-Control no-store
+		}
+		respond "{http.error.status_code} {http.error.status_text}" {http.error.status_code}
+	}
+}

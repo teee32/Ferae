@@ -1,0 +1,24 @@
+/** Stateless helpers and per-session controllers. No view, storage or framework dependencies. */
+export * from './reader/types.js';
+export * from './reader/reader-annotations.js';
+export * from './reader/reading-activity.js';
+export * from './reader/reading-position.js';
+export * from './reader/reader-search.js';
+export * from './reader/citation-location.js';
+export * from './reader/resume.js';
+export * from './reader/large-pdf.js';
+export * from './components/citation.js';
+export * from './pages/recent-reading.js';
+export * from './workspace/book-summary.js';
+export * from './workspace/execution-editor.js';
+export * as pdfGeometry from './reader/pdf/geometry.js';
+export * as agentDraft from './platform/agents/draft.js';
+export * as agentTiming from './platform/agents/timing.js';
+export * as workflow from './workflows/visual/types.js';
+export * as review from './workflows/visual/review.js';
+export * as evidence from './science/compare-evidence.js';
+export * as plugins from './plugins/task-choices.js';
+export * as provenance from './provenance/lineage.js';
+export * from './provenance/replay.js';
+export * from './provenance/receipt.js';
+export * from './threads/index.js';

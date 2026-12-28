@@ -1,0 +1,17 @@
+# Start application normally; activate its installed PDF component using --profile pdf.
+# docker compose -f compose.yaml -f deploy/compose.pdf-modular.yaml --profile pdf up -d
+services:
+  app: &worker_pdf_modular
+    environment:
+      FERAE_PDF_PROFILE: external-pdf
+      PDF_SERVICE_URL: http://pdf:8082
+  worker: *worker_pdf_modular
+  pdf:
+    image: ferae-pdf:rust
+    build:
+      context: .
+      dockerfile: deploy/pdf/Dockerfile
+      args:
+        FERAE_APPLICATION_SHA: ${FERAE_REVISION:-${VIBE_REVISION:-unknown}}
+    healthcheck:
+      test: [CMD, curl, --fail, --silent, http://127.0.0.1:8082/health]

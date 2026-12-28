@@ -1,0 +1,17 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "isolated-scenario",
+  "version": "1.0.0",
+  "description": "在隔离工作台复用 MCP Apps Scenario Modeler 的 12 个月计算模型，保存参数并导出固定来源的 CSV。",
+  "extensions": {
+    "vibe-domain": {
+      "schema_version": 1,
+      "api_versions": [1],
+      "inputs": ["application/json"],
+      "outputs": ["application/json", "text/csv"],
+      "tools": [],
+      "capabilities": [],
+      "frontend": "ui/main.js"
+    }
+  }
+}

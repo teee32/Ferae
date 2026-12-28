@@ -1,0 +1,17 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "isolated-csv",
+  "version": "1.0.1",
+  "description": "在隔离工作台编辑 CSV，调用项目授权的 plot_csv，查看固定版本图表。",
+  "extensions": {
+    "vibe-domain": {
+      "schema_version": 1,
+      "api_versions": [1],
+      "inputs": ["text/csv", "image/svg+xml"],
+      "outputs": ["text/csv", "image/svg+xml"],
+      "tools": [{ "name": "plot_csv", "required": false }],
+      "capabilities": [],
+      "frontend": "ui/main.js"
+    }
+  }
+}

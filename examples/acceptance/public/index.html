@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>观测簿 · Ferae 阅读实验室</title>
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="./app.css" />
+    <script type="module" src="./main.js"></script>
+  </head>
+  <body>
+    <header>
+      <strong>观测簿</strong><span id="service">连接中…</span><span id="identity"></span
+      ><button id="exit" hidden>退出</button>
+    </header>
+    <div id="error" role="alert"></div>
+    <main>
+      <section id="login" hidden>
+        <h1>开始阅读</h1>
+        <p id="registration"></p>
+        <div class="bar">
+          <input id="name" aria-label="显示名" placeholder="显示名" autocomplete="off" /><input
+            type="password"
+            id="token"
+            aria-label="注册凭据"
+            autocomplete="off"
+          /><button id="register">注册通行密钥</button>
+        </div>
+        <button id="enter">使用已有通行密钥登录</button>
+      </section>
+      <div id="shelf" hidden>
+        <section>
+          <h2>我的项目</h2>
+          <button id="spec">核对部署契约</button>
+          <div class="bar">
+            <select id="projects" aria-label="项目列表"></select
+            ><button id="open">打开项目</button><button id="refresh">更新列表</button>
+          </div>
+          <div id="createPanel" class="bar">
+            <input id="title" placeholder="新项目名称" aria-label="新项目名称" /><button id="create">
+              新建私有项目
+            </button>
+          </div>
+          <div id="invitePanel" class="bar" hidden>
+            <button id="invite">邀请空间成员</button
+            ><input hidden id="invitation" type="password" readonly aria-label="一次性邀请" /><button
+              hidden
+              id="hideInvite"
+            >
+              收起并清除
+            </button>
+          </div>
+        </section>
+        <section id="project" hidden>
+          <h2 id="heading"></h2>
+          <p id="rights"></p>
+          <div id="editPanel" class="bar">
+            <input id="draft" aria-label="修改标题" /><button id="rename">保存新标题</button>
+          </div>
+          <p id="conflict" role="status"></p>
+          <div id="sharing" hidden>
+            <div class="bar">
+              <button id="listMembers">查看成员</button
+              ><select id="member" aria-label="协作者"></select
+              ><button id="editor">设为编辑</button><button id="viewer">设为只读</button
+              ><button id="remove">移出项目</button>
+            </div>
+            <p id="role"></p>
+          </div>
+        </section>
+      </div>
+      <div id="space" hidden>
+        <section>
+          <h2>资料库</h2>
+          <div id="library" class="bar"></div>
+          <div id="uploader">
+            <input type="file" id="file" accept=".md,.pdf" aria-label="原文件" />
+            <div class="bar">
+              <button id="upload">保存并解析</button><button id="revise" hidden>添加修订</button
+              ><button id="first">仅上传首片</button><button id="resume" hidden>从缺片继续</button>
+            </div>
+            <p id="transfer" role="status"></p>
+            <p id="parse"></p>
+            <div class="bar">
+              <input type="file" id="batchFiles" multiple aria-label="批次文件" /><button id="batch">
+                批量导入</button
+              ><button id="batchRefresh">查看批次</button>
+            </div>
+            <p id="batchState"></p>
+          </div>
+        </section>
+        <section id="reading" hidden>
+          <h2 id="docTitle"></h2>
+          <p id="revision"></p>
+          <p id="index"></p>
+          <div class="bar">
+            <button id="download">核验并下载原件</button><button id="reloadDocument">重读资料</button
+            ><span id="binary"></span>
+          </div>
+          <article id="blocks"></article>
+          <p id="pointer"></p>
+          <div class="bar">
+            <input id="progress" type="number" min="0" max="100" aria-label="阅读百分比" /><button
+              id="savePosition"
+            >
+              保存位置</button
+            ><span id="saved"></span>
+          </div>
+          <div class="bar">
+            <input id="note" aria-label="私人笔记" placeholder="为选中的原文块写一条私人笔记" /><button
+              id="annotate"
+            >
+              写笔记
+            </button>
+          </div>
+          <div id="notes"></div>
+          <span id="tombstone"></span>
+          <div class="bar">
+            <input id="query" aria-label="全文搜索" placeholder="检索文档当前版" /><button id="search">
+              全文搜索
+            </button>
+          </div>
+          <div id="hits"></div>
+          <div id="evidence"></div>
+        </section>
+        <section id="model" hidden>
+          <h2>资料问答</h2>
+          <p>仅使用本地协议夹具，本页不会评估模型能力。新建私有保险箱后应离线保存恢复材料。</p>
+          <div class="bar">
+            <input
+              type="password"
+              id="password"
+              aria-label="保险箱密码"
+              placeholder="新密码，至少 12 个字符"
+              autocomplete="off"
+            /><button id="vault">创建保险箱</button>
+          </div>
+          <div class="bar" hidden id="backup">
+            <input type="password" id="recovery" aria-label="恢复材料" readonly /><button id="backedUp">
+              已离线保存，清除显示
+            </button>
+          </div>
+          <div class="bar">
+            <input id="endpoint" aria-label="协议夹具地址" placeholder="夹具地址" /><input
+              id="modelId"
+              aria-label="模型名"
+              value="fixture-chat"
+            /><input
+              type="password"
+              id="key"
+              aria-label="测试密钥"
+              placeholder="测试密钥"
+              autocomplete="off"
+            /><button id="provider" disabled>加密保存配置</button>
+          </div>
+          <p id="profile"></p>
+          <div class="bar">
+            <input id="question" aria-label="问题" placeholder="就当前资料提问" /><button id="check" disabled>
+              检查现有许可</button
+            ><button id="ask" disabled>审阅临时授权</button><button id="history">查看问答历史</button>
+          </div>
+          <p id="consent"></p>
+          <p id="stages"></p>
+          <p id="revoke"></p>
+          <div id="answers"></div>
+        </section>
+        <section id="automation" hidden>
+          <h2>观测数据报告</h2>
+          <p>输入 CSV，调用内置统计工具。确认后由报告工具读取统计结果。</p>
+          <textarea id="csv" rows="3" aria-label="观测值">
+day,reading
+1,2
+2,4</textarea
+          >
+          <div class="bar">
+            <button id="start">运行 Agent</button><button id="replay" hidden>重试相同请求</button
+            ><button id="status" hidden>读取组状态</button><button id="stop" hidden>断开订阅</button
+            ><button id="watch" hidden>恢复订阅</button>
+          </div>
+          <p id="group"></p>
+          <p id="events"></p>
+          <pre id="tasks"></pre>
+          <div class="bar">
+            <button id="approve" hidden>同意生成报告</button
+            ><button id="artifact" hidden>下载并核验报告</button>
+          </div>
+          <p id="proof"></p>
+          <pre id="report"></pre>
+          <div class="bar">
+            <button id="publish" hidden>启动发布工作流</button><button id="cancel" hidden>取消发布</button
+            ><button id="accept" hidden>确认发布项目报告</button
+            ><button id="published" hidden>下载公开版本</button>
+          </div>
+          <p id="workflow"></p>
+          <pre id="preview"></pre>
+        </section>
+      </div>
+    </main>
+  </body>
+</html>

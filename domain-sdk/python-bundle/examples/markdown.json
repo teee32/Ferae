@@ -1,0 +1,16 @@
+{
+  "name": "render-markdown",
+  "python": "3.13",
+  "distribution": "Markdown",
+  "command": "markdown_py",
+  "target": "markdown.__main__:run",
+  "inputs": ["article.md"],
+  "outputs": ["article.html"],
+  "args": ["-f", "/output/article.html", "/input/article.md"],
+  "wheels": [{
+    "name": "Markdown",
+    "version": "3.9",
+    "file": "markdown-3.9-py3-none-any.whl",
+    "sha256": "9f4d91ed810864ea88a6f32c07ba8bee1346c0cc1f6b1f9f6c822f2a9667d280"
+  }]
+}

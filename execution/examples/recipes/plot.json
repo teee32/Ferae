@@ -1,0 +1,7 @@
+{
+  "label": "数据绘图模板",
+  "modules": ["jupyterlab", "pandas", "matplotlib"],
+  "exampleLabel": "运行 CSV 绘图示例",
+  "command": "MPLBACKEND=Agg python plot.py",
+  "files": ["plot.py", "points.csv"]
+}

@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta name="ferae-origin" content="">
+  <title>悬臂梁宽度对比 · Ferae</title>
+  <link rel="stylesheet" href="./beam.css">
+  <script type="module" src="./app.ts"></script>
+</head>
+<body>
+  <main>
+    <header>
+      <span>Ferae</span>
+      <button id="login" type="button" hidden>通行密钥登录</button>
+      <strong id="project">正在读取项目</strong>
+    </header>
+    <h1>悬臂梁宽度对比</h1>
+    <p>固定材料、梁长和试验质量，观察截面宽度对挠度、应力和梁质量的影响。</p>
+    <section class="model" aria-label="计算条件">
+      <svg viewBox="0 0 330 138" role="img" aria-label="左端固定的矩形梁，右端施加向下的静力">
+        <g fill="none" stroke="currentColor" stroke-width="1.4">
+          <path d="M23 20v75 M23 24l-12 12m12 0L11 48m12 0L11 60m12 0L11 72m12 0L11 84m12 0L11 96"/>
+          <rect x="23" y="48" width="269" height="24"/>
+          <path d="M23 102v14m0-7h269m0-7v14M302 48h10m-5 0v24m-5 0h10"/>
+        </g>
+        <path class="load" d="M292 8v35m-7-8 7 8 7-8" fill="none" stroke-width="2.5"/>
+        <g text-anchor="middle" fill="currentColor">
+          <text x="158" y="130">500 mm</text>
+          <text x="158" y="65">6061-T6</text>
+          <text x="245" y="24">5 kg</text>
+          <text x="294" y="90">50 mm</text>
+        </g>
+      </svg>
+      <div>
+        <p>矩形截面高 50 mm，梁长 500 mm。自由端挂 5 kg 试验质量。</p>
+        <form id="form">
+          <label for="width">截面宽度</label>
+          <select id="width" disabled>
+            <option value="36">36 mm</option>
+            <option value="40" selected>40 mm</option>
+            <option value="42">42 mm</option>
+            <option value="44">44 mm</option>
+            <option value="46">46 mm</option>
+            <option value="48">48 mm</option>
+          </select>
+          <button id="solve" disabled>开始计算</button>
+        </form>
+      </div>
+    </section>
+    <p role="status" id="status">正在连接项目…</p>
+    <section id="results" hidden>
+      <div class="heading">
+        <h2>已保存的结果</h2>
+        <button class="text" id="reset" type="button">另起一组</button>
+      </div>
+      <p id="delta"></p>
+      <table aria-label="计算结果对比">
+        <thead><tr><th scope="col">指标</th><th scope="col" id="current"></th><th scope="col" id="prior"></th></tr></thead>
+        <tbody id="values"></tbody>
+      </table>
+    </section>
+    <footer>教学算例采用 16 个 Euler–Bernoulli 梁单元和小挠度假设，忽略自重与剪切变形。结果不能证明安全承载能力。</footer>
+  </main>
+</body>
+</html>

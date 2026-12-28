@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>章节手稿</title>
+<style>
+:root{color-scheme:light dark;font:16px system-ui;--line:color-mix(in srgb,CanvasText 20%,Canvas)}
+body{max-width:54rem;margin:6vh auto;padding:0 5%}header,footer{display:flex;align-items:center;gap:1rem;flex-wrap:wrap}
+header{border-bottom:1px solid var(--line);padding-bottom:1rem}h1{font:600 1.6rem serif;margin:0 auto 0 0}
+textarea{display:block;background:Canvas;color:CanvasText;border:0;resize:vertical;width:100%;box-sizing:border-box;min-height:48vh;font:1.2rem/2 serif;padding:1.5rem .25rem}
+button,select{font:inherit;padding:.5rem .85rem;border-radius:.4rem;border:1px solid var(--line);cursor:pointer}
+#save{background:CanvasText;color:Canvas}button:disabled{opacity:.5;cursor:default}small{display:block;margin:1rem 0;color:GrayText}
+footer{border-top:1px solid var(--line);padding-top:1rem}output{font-variant-numeric:tabular-nums}
+</style>
+<main>
+<header><h1>章节手稿</h1><label>查看版本 <select id="versions"></select></label></header>
+<small id="file"></small>
+<textarea aria-label="Markdown 章节" id="editor" disabled></textarea>
+<footer><button id="save" disabled>保存新版本</button><button id="stats" disabled>统计此版本</button><output id="status" aria-live="polite"></output></footer>
+</main>
+<script type="module" src="./main.js"></script></html>

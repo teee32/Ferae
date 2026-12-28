@@ -1,0 +1,4181 @@
+{
+  "protocol": "cancel-1",
+  "baseline": "c1a9360752fca8a096d10a9dcf28b7240635b0e2",
+  "harness": {
+    "benchmark-limited.mjs": "9ec9b1481b6be83680e9ab4a69bca275b16d1fe511b33b8608213846caaecdcb",
+    "benchmark-project-fairness.mjs": "a3d7628c94fd2fcdf7b3420d094f8429819ad1981fd3ab569abc6b5db622126c",
+    "benchmark-reading-profile.mjs": "57f0bf4ae115074663399bb66979a5a11c5041e51acfe772911e8ec2702acf7a",
+    "benchmark-upload-profile.mjs": "6194ed4ec378169c462b765f49f56a4ce40e8cd5d0540a96d00637f72b834700"
+  },
+  "pg_connections": 12,
+  "pool": 2,
+  "processing_slots": 1,
+  "groups": [
+    {
+      "candidate": "e4bd25614a9a013a5d0c48898f6bea5d72dbc915",
+      "pairs": 1,
+      "rows": [
+        {
+          "cancel_http_ms": 223.46,
+          "cancel_to_next_ms": 221.67,
+          "checksum": "e7d4d11fd405f33377f0988e2852321e904666b3f2e29edc735c3602a950a3eb",
+          "elapsed_ms": 17147.8,
+          "jobs": 64,
+          "label": "a1",
+          "loop_p95_ms": 16.59,
+          "published": 63,
+          "resources": {
+            "affinity": 0,
+            "application": 374747136,
+            "database": 149078016,
+            "node_data_limit_mib": 4096,
+            "observed_app_data": 1974108160,
+            "observed_pg_data": 24838144,
+            "old_space_mib": 256,
+            "postgres_data_limit_mib": 192,
+            "samples": 179,
+            "sum_peak": 500523008,
+            "verified_samples": 17
+          },
+          "sha": "c1a9360752fca8a096d10a9dcf28b7240635b0e2",
+          "trace": {
+            "calls": [
+              {
+                "acquired": 30493,
+                "end": 35790,
+                "idle": 1,
+                "kind": "auth",
+                "start": 30387,
+                "waiting": 0
+              },
+              {
+                "acquired": 36315,
+                "end": 38064,
+                "idle": 1,
+                "kind": "touch",
+                "start": 36139,
+                "waiting": 0
+              },
+              {
+                "acquired": 42286,
+                "end": 45620,
+                "idle": 1,
+                "kind": "job",
+                "start": 40474,
+                "waiting": 0
+              },
+              {
+                "acquired": 45824,
+                "end": 50973,
+                "idle": 1,
+                "kind": "doc",
+                "start": 45785,
+                "waiting": 0
+              },
+              {
+                "acquired": 51124,
+                "end": 54286,
+                "idle": 1,
+                "kind": "revision",
+                "start": 51097,
+                "waiting": 0
+              },
+              {
+                "acquired": 54433,
+                "end": 81849,
+                "idle": 0,
+                "kind": "write",
+                "start": 54326,
+                "waiting": 0
+              },
+              {
+                "acquired": 91534,
+                "end": 102335,
+                "idle": 0,
+                "kind": "job",
+                "start": 84910,
+                "waiting": 0
+              },
+              {
+                "acquired": 136580,
+                "end": 157434,
+                "idle": 0,
+                "kind": "doc",
+                "start": 102393,
+                "waiting": 1
+              },
+              {
+                "acquired": 175910,
+                "end": 197890,
+                "idle": 0,
+                "kind": "revision",
+                "start": 157574,
+                "waiting": 0
+              }
+            ],
+            "cpu_us": 196575,
+            "marks": {
+              "end": 223455,
+              "finish": 198549,
+              "handler": 38348,
+              "receive": 29530
+            },
+            "ticks": [
+              16155,
+              28062,
+              37491,
+              42649,
+              50658,
+              56966,
+              78870,
+              91399,
+              100277,
+              112213,
+              135995,
+              156505,
+              175790,
+              196503,
+              203048
+            ]
+          }
+        },
+        {
+          "cancel_http_ms": 176.51,
+          "cancel_to_next_ms": 62.47,
+          "checksum": "e7d4d11fd405f33377f0988e2852321e904666b3f2e29edc735c3602a950a3eb",
+          "elapsed_ms": 14097.83,
+          "jobs": 64,
+          "label": "n1",
+          "loop_p95_ms": 14.49,
+          "published": 63,
+          "resources": {
+            "affinity": 0,
+            "application": 389402624,
+            "database": 168042496,
+            "node_data_limit_mib": 4096,
+            "observed_app_data": 1979924480,
+            "observed_pg_data": 26173440,
+            "old_space_mib": 256,
+            "postgres_data_limit_mib": 192,
+            "samples": 163,
+            "sum_peak": 537018368,
+            "verified_samples": 16
+          },
+          "sha": "e4bd25614a9a013a5d0c48898f6bea5d72dbc915",
+          "trace": {
+            "calls": [
+              {
+                "acquired": 33463,
+                "end": 41440,
+                "idle": 1,
+                "kind": "auth",
+                "start": 33362,
+                "waiting": 0
+              },
+              {
+                "acquired": 44615,
+                "end": 51521,
+                "idle": 1,
+                "kind": "job",
+                "start": 44524,
+                "waiting": 0
+              },
+              {
+                "acquired": 51734,
+                "end": 62879,
+                "idle": 1,
+                "kind": "doc",
+                "start": 51696,
+                "waiting": 0
+              },
+              {
+                "acquired": 63085,
+                "end": 72523,
+                "idle": 1,
+                "kind": "revision",
+                "start": 63045,
+                "waiting": 0
+              },
+              {
+                "acquired": 75944,
+                "end": 92647,
+                "idle": 0,
+                "kind": "write",
+                "start": 72559,
+                "waiting": 0
+              },
+              {
+                "acquired": 117660,
+                "end": 120916,
+                "idle": 0,
+                "kind": "job",
+                "start": 92683,
+                "waiting": 0
+              },
+              {
+                "acquired": 132221,
+                "end": 133637,
+                "idle": 0,
+                "kind": "doc",
+                "start": 120956,
+                "waiting": 2
+              },
+              {
+                "acquired": 136126,
+                "end": 143878,
+                "idle": 0,
+                "kind": "revision",
+                "start": 133748,
+                "waiting": 1
+              }
+            ],
+            "cpu_us": 137603,
+            "marks": {
+              "end": 176506,
+              "finish": 144412,
+              "handler": 41708,
+              "receive": 32638
+            },
+            "ticks": [
+              19710,
+              31683,
+              41048,
+              51260,
+              62689,
+              72236,
+              83029,
+              92364,
+              110140,
+              115468,
+              120242,
+              128209,
+              133782,
+              138744,
+              144489
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "candidate": "e4bd25614a9a013a5d0c48898f6bea5d72dbc915",
+      "pairs": 6,
+      "rows": [
+        {
+          "cancel_http_ms": 216.23,
+          "cancel_to_next_ms": 204.07,
+          "checksum": "e7d4d11fd405f33377f0988e2852321e904666b3f2e29edc735c3602a950a3eb",
+          "elapsed_ms": 19046.42,
+          "jobs": 64,
+          "label": "a1",
+          "loop_p95_ms": 17.81,
+          "published": 63,
+          "resources": {
+            "affinity": 0,
+            "application": 386805760,
+            "database": 147714048,
+            "node_data_limit_mib": 4096,
+            "observed_app_data": 1974853632,
+            "observed_pg_data": 27570176,
+            "old_space_mib": 256,
+            "postgres_data_limit_mib": 192,
+            "samples": 162,
+            "sum_peak": 511864832,
+            "verified_samples": 16
+          },
+          "sha": "c1a9360752fca8a096d10a9dcf28b7240635b0e2",
+          "trace": {
+            "calls": [
+              {
+                "acquired": 28292,
+                "end": 30528,
+                "idle": 2,
+                "kind": "auth",
+                "start": 28195,
+                "waiting": 0
+              },
+              {
+                "acquired": 33176,
+                "end": 35056,
+                "idle": 2,
+                "kind": "touch",
+                "start": 33097,
+                "waiting": 0
+              },
+              {
+                "acquired": 40391,
+                "end": 41700,
+                "idle": 2,
+                "kind": "job",
+                "start": 40326,
+                "waiting": 0
+              },
+              {
+                "acquired": 41905,
+                "end": 45242,
+                "idle": 2,
+                "kind": "doc",
+                "start": 41835,
+                "waiting": 0
+              },
+              {
+                "acquired": 46306,
+                "end": 48173,
+                "idle": 0,
+                "kind": "revision",
+                "start": 45360,
+                "waiting": 0
+              },
+              {
+                "acquired": 65509,
+                "end": 80309,
+                "idle": 0,
+                "kind": "write",
+                "start": 48205,
+                "waiting": 0
+              },
+              {
+                "acquired": 89184,
+                "end": 112897,
+                "idle": 0,
+                "kind": "job",
+                "start": 80346,
+                "waiting": 0
+              },
+              {
+                "acquired": 132389,
+                "end": 156664,
+                "idle": 0,
+                "kind": "doc",
+                "start": 112994,
+                "waiting": 0
+              },
+              {
+                "acquired": 171437,
+                "end": 176391,
+                "idle": 0,
+                "kind": "revision",
+                "start": 156831,
+                "waiting": 0
+              }
+            ],
+            "cpu_us": 193158,
+            "marks": {
+              "end": 216230,
+              "finish": 179403,
+              "handler": 38158,
+              "receive": 27418
+            },
+            "ticks": [
+              12346,
+              25178,
+              29937,
+              34873,
+              41242,
+              46685,
+              52054,
+              65389,
+              73290,
+              79923,
+              88976,
+              109316,
+              132105,
+              156154,
+              171302,
+              183587
+            ]
+          }
+        },
+        {
+          "cancel_http_ms": 292.32,
+          "cancel_to_next_ms": 53.77,
+          "checksum": "e7d4d11fd405f33377f0988e2852321e904666b3f2e29edc735c3602a950a3eb",
+          "elapsed_ms": 19018.4,
+          "jobs": 64,
+          "label": "n1",
+          "loop_p95_ms": 16.65,
+          "published": 63,
+          "resources": {
+            "affinity": 0,
+            "application": 338432000,
+            "database": 166338560,
+            "node_data_limit_mib": 4096,
+            "observed_app_data": 1977180160,
+            "observed_pg_data": 26431488,
+            "old_space_mib": 256,
+            "postgres_data_limit_mib": 192,
+            "samples": 174,
+            "sum_peak": 476393472,
+            "verified_samples": 17
+          },
+          "sha": "e4bd25614a9a013a5d0c48898f6bea5d72dbc915",
+          "trace": {
+            "calls": [
+              {
+                "acquired": 48566,
+                "end": 55908,
+                "idle": 1,
+                "kind": "auth",
+                "start": 48461,
+                "waiting": 0
+              },
+              {
+                "acquired": 59856,
+                "end": 80677,
+                "idle": 1,
+                "kind": "job",
+                "start": 59787,
+                "waiting": 0
+              },
+              {
+                "acquired": 80890,
+                "end": 86568,
+                "idle": 1,
+                "kind": "doc",
+                "start": 80852,
+                "waiting": 0
+              },
+              {
+                "acquired": 110276,
+                "end": 116734,
+                "idle": 0,
+                "kind": "revision",
+                "start": 86698,
+                "waiting": 0
+              },
+              {
+                "acquired": 191865,
+                "end": 215193,
+                "idle": 0,
+                "kind": "write",
+                "start": 116773,
+                "waiting": 1
+              },
+              {
+                "acquired": 226128,
+                "end": 235204,
+                "idle": 0,
+                "kind": "job",
+                "start": 215238,
+                "waiting": 2
+              },
+              {
+                "acquired": 235392,
+                "end": 245277,
+                "idle": 0,
+                "kind": "doc",
+                "start": 235256,
+                "waiting": 0
+              },
+              {
+                "acquired": 245472,
+                "end": 250145,
+                "idle": 0,
+                "kind": "revision",
+                "start": 245379,
+                "waiting": 0
+              }
+            ],
+            "cpu_us": 217792,
+            "marks": {
+              "end": 292323,
+              "finish": 251574,
+              "handler": 56124,
+              "receive": 47646
+            },
+            "ticks": [
+              23809,
+              38835,
+              48960,
+              54891,
+              63529,
+              69047,
+              81042,
+              86724,
+              110056,
+              116531,
+              123002,
+              133307,
+              138794,
+              153445,
+              158117,
+              171500,
+              180932,
+              191695,
+              211742,
+              218268,
+              223361,
+              229728,
+              235579,
+              242263,
+              251649
+            ]
+          }
+        },
+        {
+          "cancel_http_ms": 120.67,
+          "cancel_to_next_ms": 163.35,
+          "checksum": "e7d4d11fd405f33377f0988e2852321e904666b3f2e29edc735c3602a950a3eb",
+          "elapsed_ms": 14793.35,
+          "jobs": 64,
+          "label": "n2",
+          "loop_p95_ms": 14.63,
+          "published": 63,
+          "resources": {
+            "affinity": 0,
+            "application": 382816256,
+            "database": 182747136,
+            "node_data_limit_mib": 4096,
+            "observed_app_data": 1980252160,
+            "observed_pg_data": 28426240,
+            "old_space_mib": 256,
+            "postgres_data_limit_mib": 192,
+            "samples": 167,
+            "sum_peak": 551243776,
+            "verified_samples": 16
+          },
+          "sha": "e4bd25614a9a013a5d0c48898f6bea5d72dbc915",
+          "trace": {
+            "calls": [
+              {
+                "acquired": 24284,
+                "end": 25512,
+                "idle": 2,
+                "kind": "auth",
+                "start": 24200,
+                "waiting": 0
+              },
+              {
+                "acquired": 31573,
+                "end": 33304,
+                "idle": 2,
+                "kind": "job",
+                "start": 31491,
+                "waiting": 0
+              },
+              {
+                "acquired": 33658,
+                "end": 36269,
+                "idle": 2,
+                "kind": "doc",
+                "start": 33612,
+                "waiting": 0
+              },
+              {
+                "acquired": 39642,
+                "end": 40460,
+                "idle": 1,
+                "kind": "revision",
+                "start": 39580,
+                "waiting": 0
+              },
+              {
+                "acquired": 40525,
+                "end": 44824,
+                "idle": 1,
+                "kind": "write",
+                "start": 40492,
+                "waiting": 0
+              },
+              {
+                "acquired": 54266,
+                "end": 61133,
+                "idle": 0,
+                "kind": "job",
+                "start": 44851,
+                "waiting": 0
+              },
+              {
+                "acquired": 70870,
+                "end": 78583,
+                "idle": 0,
+                "kind": "doc",
+                "start": 61178,
+                "waiting": 0
+              },
+              {
+                "acquired": 82882,
+                "end": 89294,
+                "idle": 0,
+                "kind": "revision",
+                "start": 78690,
+                "waiting": 0
+              }
+            ],
+            "cpu_us": 98298,
+            "marks": {
+              "end": 120674,
+              "finish": 92232,
+              "handler": 25743,
+              "receive": 23596
+            },
+            "ticks": [
+              15058,
+              22846,
+              32582,
+              39949,
+              44880,
+              52105,
+              61219,
+              70756,
+              76918,
+              82692,
+              89184,
+              96344
+            ]
+          }
+        },
+        {
+          "cancel_http_ms": 384.71,
+          "cancel_to_next_ms": 379.22,
+          "checksum": "e7d4d11fd405f33377f0988e2852321e904666b3f2e29edc735c3602a950a3eb",
+          "elapsed_ms": 16521.77,
+          "jobs": 64,
+          "label": "a2",
+          "loop_p95_ms": 15.89,
+          "published": 63,
+          "resources": {
+            "affinity": 0,
+            "application": 395370496,
+            "database": 191516672,
+            "node_data_limit_mib": 4096,
+            "observed_app_data": 1975853056,
+            "observed_pg_data": 25960448,
+            "old_space_mib": 256,
+            "postgres_data_limit_mib": 192,
+            "samples": 174,
+            "sum_peak": 573849600,
+            "verified_samples": 17
+          },
+          "sha": "c1a9360752fca8a096d10a9dcf28b7240635b0e2",
+          "trace": {
+            "calls": [
+              {
+                "acquired": 43322,
+                "end": 48752,
+                "idle": 1,
+                "kind": "auth",
+                "start": 43216,
+                "waiting": 0
+              },
+              {
+                "acquired": 50119,
+                "end": 51356,
+                "idle": 1,
+                "kind": "touch",
+                "start": 50043,
+                "waiting": 0
+              },
+              {
+                "acquired": 56010,
+                "end": 59781,
+                "idle": 1,
+                "kind": "job",
+                "start": 55814,
+                "waiting": 0
+              },
+              {
+                "acquired": 59969,
+                "end": 65158,
+                "idle": 1,
+                "kind": "doc",
+                "start": 59934,
+                "waiting": 0
+              },
+              {
+                "acquired": 65315,
+                "end": 66796,
+                "idle": 1,
+                "kind": "revision",
+                "start": 65279,
+                "waiting": 0
+              },
+              {
+                "acquired": 66857,
+                "end": 90160,
+                "idle": 1,
+                "kind": "write",
+                "start": 66828,
+                "waiting": 0
+              },
+              {
+                "acquired": 98910,
+                "end": 118244,
+                "idle": 0,
+                "kind": "job",
+                "start": 90191,
+                "waiting": 1
+              },
+              {
+                "acquired": 151957,
+                "end": 244597,
+                "idle": 0,
+                "kind": "doc",
+                "start": 118292,
+                "waiting": 2
+              },
+              {
+                "acquired": 322749,
+                "end": 332875,
+                "idle": 0,
+                "kind": "revision",
+                "start": 244899,
+                "waiting": 1
+              }
+            ],
+            "cpu_us": 279690,
+            "marks": {
+              "end": 384710,
+              "finish": 333893,
+              "handler": 51491,
+              "receive": 40016
+            },
+            "ticks": [
+              22541,
+              38787,
+              43432,
+              48306,
+              56396,
+              63865,
+              71612,
+              76608,
+              81103,
+              89081,
+              98800,
+              117529,
+              129466,
+              138735,
+              151824,
+              176565,
+              264318,
+              272613,
+              300032,
+              311640,
+              322457,
+              332243
+            ]
+          }
+        },
+        {
+          "cancel_http_ms": 104.91,
+          "cancel_to_next_ms": 205.9,
+          "checksum": "e7d4d11fd405f33377f0988e2852321e904666b3f2e29edc735c3602a950a3eb",
+          "elapsed_ms": 15417.24,
+          "jobs": 64,
+          "label": "a3",
+          "loop_p95_ms": 14.2,
+          "published": 63,
+          "resources": {
+            "affinity": 0,
+            "application": 373256192,
+            "database": 186830848,
+            "node_data_limit_mib": 4096,
+            "observed_app_data": 1974542336,
+            "observed_pg_data": 27676672,
+            "old_space_mib": 256,
+            "postgres_data_limit_mib": 192,
+            "samples": 175,
+            "sum_peak": 542113792,
+            "verified_samples": 17
+          },
+          "sha": "c1a9360752fca8a096d10a9dcf28b7240635b0e2",
+          "trace": {
+            "calls": [
+              {
+                "acquired": 22899,
+                "end": 26808,
+                "idle": 1,
+                "kind": "auth",
+                "start": 22807,
+                "waiting": 0
+              },
+              {
+                "acquired": 27158,
+                "end": 29254,
+                "idle": 1,
+                "kind": "touch",
+                "start": 27115,
+                "waiting": 0
+              },
+              {
+                "acquired": 32361,
+                "end": 33891,
+                "idle": 1,
+                "kind": "job",
+                "start": 32135,
+                "waiting": 0
+              },
+              {
+                "acquired": 34069,
+                "end": 45074,
+                "idle": 1,
+                "kind": "doc",
+                "start": 34033,
+                "waiting": 0
+              },
+              {
+                "acquired": 48212,
+                "end": 54018,
+                "idle": 0,
+                "kind": "revision",
+                "start": 45395,
+                "waiting": 0
+              },
+              {
+                "acquired": 54079,
+                "end": 59115,
+                "idle": 1,
+                "kind": "write",
+                "start": 54049,
+                "waiting": 0
+              },
+              {
+                "acquired": 59203,
+                "end": 59739,
+                "idle": 1,
+                "kind": "job",
+                "start": 59164,
+                "waiting": 0
+              },
+              {
+                "acquired": 59802,
+                "end": 61577,
+                "idle": 1,
+                "kind": "doc",
+                "start": 59770,
+                "waiting": 0
+              },
+              {
+                "acquired": 61690,
+                "end": 76411,
+                "idle": 1,
+                "kind": "revision",
+                "start": 61656,
+                "waiting": 0
+              }
+            ],
+            "cpu_us": 83676,
+            "marks": {
+              "end": 104915,
+              "finish": 79921,
+              "handler": 29397,
+              "receive": 21959
+            },
+            "ticks": [
+              13761,
+              21359,
+              27739,
+              33110,
+              37766,
+              45457,
+              54164,
+              59277,
+              76245,
+              83663
+            ]
+          }
+        },
+        {
+          "cancel_http_ms": 144.98,
+          "cancel_to_next_ms": 272.34,
+          "checksum": "e7d4d11fd405f33377f0988e2852321e904666b3f2e29edc735c3602a950a3eb",
+          "elapsed_ms": 13822.99,
+          "jobs": 64,
+          "label": "n3",
+          "loop_p95_ms": 14.51,
+          "published": 63,
+          "resources": {
+            "affinity": 0,
+            "application": 390889472,
+            "database": 209973248,
+            "node_data_limit_mib": 4096,
+            "observed_app_data": 1977679872,
+            "observed_pg_data": 29265920,
+            "old_space_mib": 256,
+            "postgres_data_limit_mib": 192,
+            "samples": 162,
+            "sum_peak": 560177152,
+            "verified_samples": 16
+          },
+          "sha": "e4bd25614a9a013a5d0c48898f6bea5d72dbc915",
+          "trace": {
+            "calls": [
+              {
+                "acquired": 57563,
+                "end": 61282,
+                "idle": 0,
+                "kind": "auth",
+                "start": 51722,
+                "waiting": 1
+              },
+              {
+                "acquired": 66594,
+                "end": 68312,
+                "idle": 1,
+                "kind": "job",
+                "start": 66463,
+                "waiting": 0
+              },
+              {
+                "acquired": 69146,
+                "end": 77806,
+                "idle": 2,
+                "kind": "doc",
+                "start": 69084,
+                "waiting": 0
+              },
+              {
+                "acquired": 77964,
+                "end": 81099,
+                "idle": 2,
+                "kind": "revision",
+                "start": 77929,
+                "waiting": 0
+              },
+              {
+                "acquired": 81159,
+                "end": 87952,
+                "idle": 2,
+                "kind": "write",
+                "start": 81129,
+                "waiting": 0
+              },
+              {
+                "acquired": 88010,
+                "end": 88988,
+                "idle": 2,
+                "kind": "job",
+                "start": 87978,
+                "waiting": 0
+              },
+              {
+                "acquired": 89053,
+                "end": 106629,
+                "idle": 2,
+                "kind": "doc",
+                "start": 89021,
+                "waiting": 0
+              },
+              {
+                "acquired": 108597,
+                "end": 111630,
+                "idle": 0,
+                "kind": "revision",
+                "start": 106715,
+                "waiting": 1
+              }
+            ],
+            "cpu_us": 81515,
+            "marks": {
+              "end": 144983,
+              "finish": 112355,
+              "handler": 61598,
+              "receive": 50786
+            },
+            "ticks": [
+              35909,
+              47753,
+              60461,
+              67264,
+              77630,
+              84805,
+              95464,
+              102725,
+              107449,
+              112681
+            ]
+          }
+        },
+        {
+          "cancel_http_ms": 302.75,
+          "cancel_to_next_ms": 190.99,
+          "checksum": "e7d4d11fd405f33377f0988e2852321e904666b3f2e29edc735c3602a950a3eb",
+          "elapsed_ms": 14746.3,
+          "jobs": 64,
+          "label": "n4",
+          "loop_p95_ms": 15.03,
+          "published": 63,
+          "resources": {
+            "affinity": 0,
+            "application": 391401472,
+            "database": 198885376,
+            "node_data_limit_mib": 4096,
+            "observed_app_data": 1979555840,
+            "observed_pg_data": 28418048,
+            "old_space_mib": 256,
+            "postgres_data_limit_mib": 192,
+            "samples": 169,
+            "sum_peak": 568307712,
+            "verified_samples": 16
+          },
+          "sha": "e4bd25614a9a013a5d0c48898f6bea5d72dbc915",
+          "trace": {
+            "calls": [
+              {
+                "acquired": 80367,
+                "end": 94774,
+                "idle": 2,
+                "kind": "auth",
+                "start": 80261,
+                "waiting": 0
+              },
+              {
+                "acquired": 110252,
+                "end": 119398,
+                "idle": 2,
+                "kind": "job",
+                "start": 110165,
+                "waiting": 0
+              },
+              {
+                "acquired": 119623,
+                "end": 124830,
+                "idle": 2,
+                "kind": "doc",
+                "start": 119572,
+                "waiting": 0
+              },
+              {
+                "acquired": 125013,
+                "end": 130595,
+                "idle": 1,
+                "kind": "revision",
+                "start": 124974,
+                "waiting": 0
+              },
+              {
+                "acquired": 130658,
+                "end": 146908,
+                "idle": 1,
+                "kind": "write",
+                "start": 130628,
+                "waiting": 0
+              },
+              {
+                "acquired": 187824,
+                "end": 196306,
+                "idle": 0,
+                "kind": "job",
+                "start": 146978,
+                "waiting": 1
+              },
+              {
+                "acquired": 227643,
+                "end": 236438,
+                "idle": 0,
+                "kind": "doc",
+                "start": 196365,
+                "waiting": 1
+              },
+              {
+                "acquired": 252343,
+                "end": 258881,
+                "idle": 0,
+                "kind": "revision",
+                "start": 239243,
+                "waiting": 2
+              }
+            ],
+            "cpu_us": 171478,
+            "marks": {
+              "end": 302749,
+              "finish": 259368,
+              "handler": 95019,
+              "receive": 79535
+            },
+            "ticks": [
+              41040,
+              64354,
+              81769,
+              93468,
+              117601,
+              122568,
+              130344,
+              136948,
+              144727,
+              149821,
+              179149,
+              187677,
+              201043,
+              215459,
+              226211,
+              234813,
+              241684,
+              249053,
+              258265
+            ]
+          }
+        },
+        {
+          "cancel_http_ms": 354.61,
+          "cancel_to_next_ms": 73.14,
+          "checksum": "e7d4d11fd405f33377f0988e2852321e904666b3f2e29edc735c3602a950a3eb",
+          "elapsed_ms": 16554.74,
+          "jobs": 64,
+          "label": "a4",
+          "loop_p95_ms": 15.08,
+          "published": 63,
+          "resources": {
+            "affinity": 0,
+            "application": 403214336,
+            "database": 185171968,
+            "node_data_limit_mib": 4096,
+            "observed_app_data": 1970876416,
+            "observed_pg_data": 24854528,
+            "old_space_mib": 256,
+            "postgres_data_limit_mib": 192,
+            "samples": 179,
+            "sum_peak": 571682816,
+            "verified_samples": 17
+          },
+          "sha": "c1a9360752fca8a096d10a9dcf28b7240635b0e2",
+          "trace": {
+            "calls": [
+              {
+                "acquired": 161689,
+                "end": 171797,
+                "idle": 1,
+                "kind": "auth",
+                "start": 161545,
+                "waiting": 0
+              },
+              {
+                "acquired": 174667,
+                "end": 191848,
+                "idle": 1,
+                "kind": "touch",
+                "start": 174527,
+                "waiting": 0
+              },
+              {
+                "acquired": 201732,
+                "end": 223200,
+                "idle": 1,
+                "kind": "job",
+                "start": 201520,
+                "waiting": 0
+              },
+              {
+                "acquired": 235459,
+                "end": 244934,
+                "idle": 0,
+                "kind": "doc",
+                "start": 223644,
+                "waiting": 0
+              },
+              {
+                "acquired": 277591,
+                "end": 286394,
+                "idle": 0,
+                "kind": "revision",
+                "start": 245108,
+                "waiting": 1
+              },
+              {
+                "acquired": 292601,
+                "end": 306798,
+                "idle": 0,
+                "kind": "write",
+                "start": 286438,
+                "waiting": 0
+              },
+              {
+                "acquired": 314249,
+                "end": 319168,
+                "idle": 0,
+                "kind": "job",
+                "start": 306843,
+                "waiting": 1
+              },
+              {
+                "acquired": 319490,
+                "end": 327011,
+                "idle": 0,
+                "kind": "doc",
+                "start": 319224,
+                "waiting": 0
+              },
+              {
+                "acquired": 331121,
+                "end": 331455,
+                "idle": 0,
+                "kind": "revision",
+                "start": 327133,
+                "waiting": 2
+              }
+            ],
+            "cpu_us": 265697,
+            "marks": {
+              "end": 354615,
+              "finish": 332141,
+              "handler": 192773,
+              "receive": 159670
+            },
+            "ticks": [
+              49709,
+              157361,
+              171514,
+              191604,
+              219307,
+              235228,
+              242548,
+              255566,
+              277463,
+              286165,
+              292471,
+              306152,
+              314167,
+              319261,
+              324045,
+              330063
+            ]
+          }
+        },
+        {
+          "cancel_http_ms": 187.96,
+          "cancel_to_next_ms": 238.04,
+          "checksum": "e7d4d11fd405f33377f0988e2852321e904666b3f2e29edc735c3602a950a3eb",
+          "elapsed_ms": 15088.59,
+          "jobs": 64,
+          "label": "a5",
+          "loop_p95_ms": 16.13,
+          "published": 63,
+          "resources": {
+            "affinity": 0,
+            "application": 385138688,
+            "database": 208506880,
+            "node_data_limit_mib": 4096,
+            "observed_app_data": 1970716672,
+            "observed_pg_data": 27693056,
+            "old_space_mib": 256,
+            "postgres_data_limit_mib": 192,
+            "samples": 166,
+            "sum_peak": 560615424,
+            "verified_samples": 16
+          },
+          "sha": "c1a9360752fca8a096d10a9dcf28b7240635b0e2",
+          "trace": {
+            "calls": [
+              {
+                "acquired": 24093,
+                "end": 25523,
+                "idle": 2,
+                "kind": "auth",
+                "start": 24005,
+                "waiting": 0
+              },
+              {
+                "acquired": 26281,
+                "end": 27543,
+                "idle": 2,
+                "kind": "touch",
+                "start": 26203,
+                "waiting": 0
+              },
+              {
+                "acquired": 29957,
+                "end": 30883,
+                "idle": 2,
+                "kind": "job",
+                "start": 29891,
+                "waiting": 0
+              },
+              {
+                "acquired": 31041,
+                "end": 36315,
+                "idle": 2,
+                "kind": "doc",
+                "start": 31007,
+                "waiting": 0
+              },
+              {
+                "acquired": 36515,
+                "end": 37094,
+                "idle": 2,
+                "kind": "revision",
+                "start": 36477,
+                "waiting": 0
+              },
+              {
+                "acquired": 37207,
+                "end": 67153,
+                "idle": 2,
+                "kind": "write",
+                "start": 37177,
+                "waiting": 0
+              },
+              {
+                "acquired": 78731,
+                "end": 90551,
+                "idle": 0,
+                "kind": "job",
+                "start": 67195,
+                "waiting": 0
+              },
+              {
+                "acquired": 95008,
+                "end": 103979,
+                "idle": 0,
+                "kind": "doc",
+                "start": 90609,
+                "waiting": 0
+              },
+              {
+                "acquired": 104172,
+                "end": 123147,
+                "idle": 1,
+                "kind": "revision",
+                "start": 104082,
+                "waiting": 0
+              }
+            ],
+            "cpu_us": 169142,
+            "marks": {
+              "end": 187963,
+              "finish": 123870,
+              "handler": 27699,
+              "receive": 23294
+            },
+            "ticks": [
+              12905,
+              20057,
+              25288,
+              30690,
+              36102,
+              41149,
+              65972,
+              78568,
+              85823,
+              94904,
+              103717,
+              122942,
+              145342
+            ]
+          }
+        },
+        {
+          "cancel_http_ms": 109.12,
+          "cancel_to_next_ms": 594.35,
+          "checksum": "e7d4d11fd405f33377f0988e2852321e904666b3f2e29edc735c3602a950a3eb",
+          "elapsed_ms": 15802.64,
+          "jobs": 64,
+          "label": "n5",
+          "loop_p95_ms": 15.63,
+          "published": 63,
+          "resources": {
+            "affinity": 0,
+            "application": 402690048,
+            "database": 213733376,
+            "node_data_limit_mib": 4096,
+            "observed_app_data": 1976950784,
+            "observed_pg_data": 25485312,
+            "old_space_mib": 256,
+            "postgres_data_limit_mib": 192,
+            "samples": 171,
+            "sum_peak": 579035136,
+            "verified_samples": 17
+          },
+          "sha": "e4bd25614a9a013a5d0c48898f6bea5d72dbc915",
+          "trace": {
+            "calls": [
+              {
+                "acquired": 30186,
+                "end": 31240,
+                "idle": 2,
+                "kind": "auth",
+                "start": 30099,
+                "waiting": 0
+              },
+              {
+                "acquired": 37221,
+                "end": 38240,
+                "idle": 2,
+                "kind": "job",
+                "start": 37148,
+                "waiting": 0
+              },
+              {
+                "acquired": 38560,
+                "end": 47093,
+                "idle": 2,
+                "kind": "doc",
+                "start": 38515,
+                "waiting": 0
+              },
+              {
+                "acquired": 47249,
+                "end": 55413,
+                "idle": 2,
+                "kind": "revision",
+                "start": 47214,
+                "waiting": 0
+              },
+              {
+                "acquired": 55472,
+                "end": 67835,
+                "idle": 2,
+                "kind": "write",
+                "start": 55443,
+                "waiting": 0
+              },
+              {
+                "acquired": 67902,
+                "end": 68603,
+                "idle": 1,
+                "kind": "job",
+                "start": 67867,
+                "waiting": 0
+              },
+              {
+                "acquired": 68696,
+                "end": 70412,
+                "idle": 1,
+                "kind": "doc",
+                "start": 68663,
+                "waiting": 0
+              },
+              {
+                "acquired": 70531,
+                "end": 71847,
+                "idle": 1,
+                "kind": "revision",
+                "start": 70499,
+                "waiting": 0
+              }
+            ],
+            "cpu_us": 86241,
+            "marks": {
+              "end": 109119,
+              "finish": 72686,
+              "handler": 31443,
+              "receive": 29291
+            },
+            "ticks": [
+              14255,
+              27166,
+              38001,
+              44920,
+              55179,
+              59938,
+              67997,
+              72929
+            ]
+          }
+        },
+        {
+          "cancel_http_ms": 599.71,
+          "cancel_to_next_ms": 292.2,
+          "checksum": "e7d4d11fd405f33377f0988e2852321e904666b3f2e29edc735c3602a950a3eb",
+          "elapsed_ms": 15226.06,
+          "jobs": 64,
+          "label": "n6",
+          "loop_p95_ms": 15.87,
+          "published": 63,
+          "resources": {
+            "affinity": 0,
+            "application": 381837312,
+            "database": 199573504,
+            "node_data_limit_mib": 4096,
+            "observed_app_data": 1983004672,
+            "observed_pg_data": 26779648,
+            "old_space_mib": 256,
+            "postgres_data_limit_mib": 192,
+            "samples": 169,
+            "sum_peak": 556273664,
+            "verified_samples": 16
+          },
+          "sha": "e4bd25614a9a013a5d0c48898f6bea5d72dbc915",
+          "trace": {
+            "calls": [
+              {
+                "acquired": 170290,
+                "end": 185846,
+                "idle": 0,
+                "kind": "auth",
+                "start": 146787,
+                "waiting": 2
+              },
+              {
+                "acquired": 197999,
+                "end": 202648,
+                "idle": 0,
+                "kind": "job",
+                "start": 193379,
+                "waiting": 0
+              },
+              {
+                "acquired": 220388,
+                "end": 226792,
+                "idle": 0,
+                "kind": "doc",
+                "start": 202877,
+                "waiting": 0
+              },
+              {
+                "acquired": 264247,
+                "end": 270117,
+                "idle": 0,
+                "kind": "revision",
+                "start": 226950,
+                "waiting": 3
+              },
+              {
+                "acquired": 308854,
+                "end": 320327,
+                "idle": 0,
+                "kind": "write",
+                "start": 272080,
+                "waiting": 1
+              },
+              {
+                "acquired": 497996,
+                "end": 510445,
+                "idle": 0,
+                "kind": "job",
+                "start": 320378,
+                "waiting": 2
+              },
+              {
+                "acquired": 547807,
+                "end": 559227,
+                "idle": 0,
+                "kind": "doc",
+                "start": 510511,
+                "waiting": 2
+              },
+              {
+                "acquired": 563168,
+                "end": 568754,
+                "idle": 0,
+                "kind": "revision",
+                "start": 559356,
+                "waiting": 1
+              }
+            ],
+            "cpu_us": 372738,
+            "marks": {
+              "end": 599714,
+              "finish": 569257,
+              "handler": 186781,
+              "receive": 145650
+            },
+            "ticks": [
+              97305,
+              128734,
+              146872,
+              152652,
+              165124,
+              176204,
+              181353,
+              197074,
+              217721,
+              225379,
+              233170,
+              249866,
+              263741,
+              269748,
+              276122,
+              308021,
+              319397,
+              324535,
+              426409,
+              446303,
+              464166,
+              471222,
+              479470,
+              487471,
+              497757,
+              505270,
+              526398,
+              533655,
+              542634,
+              549245,
+              557125,
+              563118,
+              568537
+            ]
+          }
+        },
+        {
+          "cancel_http_ms": 439.76,
+          "cancel_to_next_ms": 531.62,
+          "checksum": "e7d4d11fd405f33377f0988e2852321e904666b3f2e29edc735c3602a950a3eb",
+          "elapsed_ms": 15152.41,
+          "jobs": 64,
+          "label": "a6",
+          "loop_p95_ms": 14.81,
+          "published": 63,
+          "resources": {
+            "affinity": 0,
+            "application": 381730816,
+            "database": 203255808,
+            "node_data_limit_mib": 4096,
+            "observed_app_data": 1970475008,
+            "observed_pg_data": 28557312,
+            "old_space_mib": 256,
+            "postgres_data_limit_mib": 192,
+            "samples": 172,
+            "sum_peak": 556449792,
+            "verified_samples": 17
+          },
+          "sha": "c1a9360752fca8a096d10a9dcf28b7240635b0e2",
+          "trace": {
+            "calls": [
+              {
+                "acquired": 25926,
+                "end": 30388,
+                "idle": 1,
+                "kind": "auth",
+                "start": 25064,
+                "waiting": 0
+              },
+              {
+                "acquired": 30843,
+                "end": 34834,
+                "idle": 1,
+                "kind": "touch",
+                "start": 30781,
+                "waiting": 0
+              },
+              {
+                "acquired": 37071,
+                "end": 44938,
+                "idle": 1,
+                "kind": "job",
+                "start": 37010,
+                "waiting": 0
+              },
+              {
+                "acquired": 45117,
+                "end": 51233,
+                "idle": 2,
+                "kind": "doc",
+                "start": 45082,
+                "waiting": 0
+              },
+              {
+                "acquired": 51398,
+                "end": 68632,
+                "idle": 1,
+                "kind": "revision",
+                "start": 51364,
+                "waiting": 0
+              },
+              {
+                "acquired": 68709,
+                "end": 80686,
+                "idle": 1,
+                "kind": "write",
+                "start": 68669,
+                "waiting": 0
+              },
+              {
+                "acquired": 80765,
+                "end": 87918,
+                "idle": 1,
+                "kind": "job",
+                "start": 80721,
+                "waiting": 0
+              },
+              {
+                "acquired": 88007,
+                "end": 164487,
+                "idle": 1,
+                "kind": "doc",
+                "start": 87964,
+                "waiting": 0
+              },
+              {
+                "acquired": 166205,
+                "end": 188511,
+                "idle": 1,
+                "kind": "revision",
+                "start": 164757,
+                "waiting": 0
+              }
+            ],
+            "cpu_us": 196314,
+            "marks": {
+              "end": 439764,
+              "finish": 191631,
+              "handler": 34976,
+              "receive": 23419
+            },
+            "ticks": [
+              15748,
+              22866,
+              27266,
+              42064,
+              50515,
+              68495,
+              78764,
+              87321,
+              161356,
+              187110,
+              215725
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "candidate": "50a38e1e4f1ae640b3bd6c09987e305f238d80fb",
+      "pairs": 6,
+      "rows": [
+        {
+          "cancel_http_ms": 250.3,
+          "cancel_to_next_ms": 440.65,
+          "checksum": "e7d4d11fd405f33377f0988e2852321e904666b3f2e29edc735c3602a950a3eb",
+          "elapsed_ms": 17656.04,
+          "jobs": 64,
+          "label": "a1",
+          "loop_p95_ms": 17.79,
+          "published": 63,
+          "resources": {
+            "affinity": 0,
+            "application": 380461056,
+            "database": 152637440,
+            "node_data_limit_mib": 4096,
+            "observed_app_data": 1978425344,
+            "observed_pg_data": 28446720,
+            "old_space_mib": 256,
+            "postgres_data_limit_mib": 192,
+            "samples": 180,
+            "sum_peak": 508719104,
+            "verified_samples": 17
+          },
+          "sha": "c1a9360752fca8a096d10a9dcf28b7240635b0e2",
+          "trace": {
+            "calls": [
+              {
+                "acquired": 32757,
+                "end": 39841,
+                "idle": 1,
+                "kind": "auth",
+                "start": 32637,
+                "waiting": 0
+              },
+              {
+                "acquired": 45817,
+                "end": 57020,
+                "idle": 1,
+                "kind": "touch",
+                "start": 45729,
+                "waiting": 0
+              },
+              {
+                "acquired": 62953,
+                "end": 72322,
+                "idle": 1,
+                "kind": "job",
+                "start": 62877,
+                "waiting": 0
+              },
+              {
+                "acquired": 87442,
+                "end": 104321,
+                "idle": 0,
+                "kind": "doc",
+                "start": 72481,
+                "waiting": 1
+              },
+              {
+                "acquired": 116032,
+                "end": 123844,
+                "idle": 0,
+                "kind": "revision",
+                "start": 104496,
+                "waiting": 1
+              },
+              {
+                "acquired": 130884,
+                "end": 142227,
+                "idle": 0,
+                "kind": "write",
+                "start": 123885,
+                "waiting": 0
+              },
+              {
+                "acquired": 142696,
+                "end": 143696,
+                "idle": 0,
+                "kind": "job",
+                "start": 142266,
+                "waiting": 0
+              },
+              {
+                "acquired": 170021,
+                "end": 174118,
+                "idle": 0,
+                "kind": "doc",
+                "start": 143735,
+                "waiting": 3
+              },
+              {
+                "acquired": 193287,
+                "end": 195029,
+                "idle": 0,
+                "kind": "revision",
+                "start": 174275,
+                "waiting": 1
+              }
+            ],
+            "cpu_us": 190107,
+            "marks": {
+              "end": 250295,
+              "finish": 196544,
+              "handler": 57876,
+              "receive": 30988
+            },
+            "ticks": [
+              17114,
+              30716,
+              39597,
+              56826,
+              71353,
+              77861,
+              87310,
+              103222,
+              111448,
+              122861,
+              130772,
+              137697,
+              142413,
+              169765,
+              174339,
+              182236,
+              190671,
+              199770
+            ]
+          }
+        },
+        {
+          "cancel_http_ms": 119.7,
+          "cancel_to_next_ms": 147.35,
+          "checksum": "e7d4d11fd405f33377f0988e2852321e904666b3f2e29edc735c3602a950a3eb",
+          "elapsed_ms": 14030.45,
+          "jobs": 64,
+          "label": "x1",
+          "loop_p95_ms": 14.46,
+          "published": 63,
+          "resources": {
+            "affinity": 0,
+            "application": 395616256,
+            "database": 168062976,
+            "node_data_limit_mib": 4096,
+            "observed_app_data": 1980764160,
+            "observed_pg_data": 28426240,
+            "old_space_mib": 256,
+            "postgres_data_limit_mib": 192,
+            "samples": 160,
+            "sum_peak": 540827648,
+            "verified_samples": 15
+          },
+          "sha": "50a38e1e4f1ae640b3bd6c09987e305f238d80fb",
+          "trace": {
+            "calls": [
+              {
+                "acquired": 38124,
+                "end": 52558,
+                "idle": 1,
+                "kind": "auth",
+                "start": 37988,
+                "waiting": 0
+              },
+              {
+                "acquired": 56848,
+                "end": 65491,
+                "idle": 1,
+                "kind": "job",
+                "start": 56749,
+                "waiting": 0
+              },
+              {
+                "acquired": 71587,
+                "end": 77370,
+                "idle": 0,
+                "kind": "write",
+                "start": 65540,
+                "waiting": 0
+              },
+              {
+                "acquired": 77527,
+                "end": 89608,
+                "idle": 1,
+                "kind": "job",
+                "start": 77489,
+                "waiting": 0
+              }
+            ],
+            "cpu_us": 101624,
+            "marks": {
+              "end": 119695,
+              "finish": 90205,
+              "handler": 52861,
+              "receive": 36954
+            },
+            "ticks": [
+              14074,
+              36567,
+              52185,
+              64540,
+              71448,
+              77203,
+              87306,
+              96004
+            ]
+          }
+        },
+        {
+          "cancel_http_ms": 140.81,
+          "cancel_to_next_ms": 279.07,
+          "checksum": "e7d4d11fd405f33377f0988e2852321e904666b3f2e29edc735c3602a950a3eb",
+          "elapsed_ms": 13726.2,
+          "jobs": 64,
+          "label": "x2",
+          "loop_p95_ms": 14.01,
+          "published": 63,
+          "resources": {
+            "affinity": 0,
+            "application": 408240128,
+            "database": 182157312,
+            "node_data_limit_mib": 4096,
+            "observed_app_data": 1980624896,
+            "observed_pg_data": 29310976,
+            "old_space_mib": 256,
+            "postgres_data_limit_mib": 192,
+            "samples": 162,
+            "sum_peak": 570462208,
+            "verified_samples": 16
+          },
+          "sha": "50a38e1e4f1ae640b3bd6c09987e305f238d80fb",
+          "trace": {
+            "calls": [
+              {
+                "acquired": 29111,
+                "end": 30956,
+                "idle": 2,
+                "kind": "auth",
+                "start": 29025,
+                "waiting": 0
+              },
+              {
+                "acquired": 35667,
+                "end": 39272,
+                "idle": 1,
+                "kind": "job",
+                "start": 35581,
+                "waiting": 0
+              },
+              {
+                "acquired": 39340,
+                "end": 61608,
+                "idle": 1,
+                "kind": "write",
+                "start": 39308,
+                "waiting": 0
+              },
+              {
+                "acquired": 99683,
+                "end": 112634,
+                "idle": 0,
+                "kind": "job",
+                "start": 61736,
+                "waiting": 0
+              }
+            ],
+            "cpu_us": 118714,
+            "marks": {
+              "end": 140808,
+              "finish": 113491,
+              "handler": 31230,
+              "receive": 28427
+            },
+            "ticks": [
+              16417,
+              23840,
+              30257,
+              38272,
+              44855,
+              50276,
+              61376,
+              75378,
+              83979,
+              92199,
+              99561,
+              106579,
+              118406
+            ]
+          }
+        },
+        {
+          "cancel_http_ms": 183.44,
+          "cancel_to_next_ms": 40.66,
+          "checksum": "e7d4d11fd405f33377f0988e2852321e904666b3f2e29edc735c3602a950a3eb",
+          "elapsed_ms": 15612.67,
+          "jobs": 64,
+          "label": "a2",
+          "loop_p95_ms": 13.74,
+          "published": 63,
+          "resources": {
+            "affinity": 0,
+            "application": 373354496,
+            "database": 201314304,
+            "node_data_limit_mib": 4096,
+            "observed_app_data": 1975287808,
+            "observed_pg_data": 27701248,
+            "old_space_mib": 256,
+            "postgres_data_limit_mib": 192,
+            "samples": 173,
+            "sum_peak": 534163456,
+            "verified_samples": 17
+          },
+          "sha": "c1a9360752fca8a096d10a9dcf28b7240635b0e2",
+          "trace": {
+            "calls": [
+              {
+                "acquired": 27935,
+                "end": 29931,
+                "idle": 0,
+                "kind": "auth",
+                "start": 26052,
+                "waiting": 1
+              },
+              {
+                "acquired": 37982,
+                "end": 58615,
+                "idle": 0,
+                "kind": "touch",
+                "start": 30241,
+                "waiting": 0
+              },
+              {
+                "acquired": 77861,
+                "end": 89690,
+                "idle": 0,
+                "kind": "job",
+                "start": 61045,
+                "waiting": 1
+              },
+              {
+                "acquired": 103395,
+                "end": 118777,
+                "idle": 0,
+                "kind": "doc",
+                "start": 89893,
+                "waiting": 1
+              },
+              {
+                "acquired": 133795,
+                "end": 143131,
+                "idle": 0,
+                "kind": "revision",
+                "start": 118954,
+                "waiting": 1
+              },
+              {
+                "acquired": 146153,
+                "end": 148521,
+                "idle": 0,
+                "kind": "write",
+                "start": 143175,
+                "waiting": 0
+              },
+              {
+                "acquired": 150111,
+                "end": 154841,
+                "idle": 0,
+                "kind": "job",
+                "start": 148606,
+                "waiting": 1
+              },
+              {
+                "acquired": 154907,
+                "end": 157195,
+                "idle": 1,
+                "kind": "doc",
+                "start": 154879,
+                "waiting": 0
+              },
+              {
+                "acquired": 157450,
+                "end": 158373,
+                "idle": 1,
+                "kind": "revision",
+                "start": 157412,
+                "waiting": 0
+              }
+            ],
+            "cpu_us": 138486,
+            "marks": {
+              "end": 183438,
+              "finish": 159290,
+              "handler": 58821,
+              "receive": 25379
+            },
+            "ticks": [
+              9135,
+              21193,
+              26108,
+              34850,
+              42184,
+              58093,
+              71824,
+              77734,
+              86076,
+              95000,
+              103089,
+              118374,
+              127703,
+              133688,
+              142110,
+              147871,
+              154668
+            ]
+          }
+        },
+        {
+          "cancel_http_ms": 162.54,
+          "cancel_to_next_ms": 120.03,
+          "checksum": "e7d4d11fd405f33377f0988e2852321e904666b3f2e29edc735c3602a950a3eb",
+          "elapsed_ms": 15275,
+          "jobs": 64,
+          "label": "a3",
+          "loop_p95_ms": 14.89,
+          "published": 63,
+          "resources": {
+            "affinity": 0,
+            "application": 385130496,
+            "database": 206213120,
+            "node_data_limit_mib": 4096,
+            "observed_app_data": 1970176000,
+            "observed_pg_data": 27701248,
+            "old_space_mib": 256,
+            "postgres_data_limit_mib": 192,
+            "samples": 173,
+            "sum_peak": 573792256,
+            "verified_samples": 17
+          },
+          "sha": "c1a9360752fca8a096d10a9dcf28b7240635b0e2",
+          "trace": {
+            "calls": [
+              {
+                "acquired": 32997,
+                "end": 39079,
+                "idle": 1,
+                "kind": "auth",
+                "start": 30193,
+                "waiting": 0
+              },
+              {
+                "acquired": 39726,
+                "end": 46797,
+                "idle": 1,
+                "kind": "touch",
+                "start": 39561,
+                "waiting": 0
+              },
+              {
+                "acquired": 49285,
+                "end": 57732,
+                "idle": 1,
+                "kind": "job",
+                "start": 49213,
+                "waiting": 0
+              },
+              {
+                "acquired": 58439,
+                "end": 68815,
+                "idle": 1,
+                "kind": "doc",
+                "start": 58370,
+                "waiting": 0
+              },
+              {
+                "acquired": 70114,
+                "end": 75754,
+                "idle": 1,
+                "kind": "revision",
+                "start": 70027,
+                "waiting": 0
+              },
+              {
+                "acquired": 75833,
+                "end": 86806,
+                "idle": 1,
+                "kind": "write",
+                "start": 75788,
+                "waiting": 0
+              },
+              {
+                "acquired": 86886,
+                "end": 107288,
+                "idle": 1,
+                "kind": "job",
+                "start": 86840,
+                "waiting": 0
+              },
+              {
+                "acquired": 112741,
+                "end": 120987,
+                "idle": 0,
+                "kind": "doc",
+                "start": 107375,
+                "waiting": 0
+              },
+              {
+                "acquired": 127536,
+                "end": 128456,
+                "idle": 0,
+                "kind": "revision",
+                "start": 121096,
+                "waiting": 1
+              }
+            ],
+            "cpu_us": 146712,
+            "marks": {
+              "end": 162537,
+              "finish": 129278,
+              "handler": 46960,
+              "receive": 29571
+            },
+            "ticks": [
+              12075,
+              29232,
+              38800,
+              46683,
+              57389,
+              68548,
+              75620,
+              86690,
+              105137,
+              112610,
+              120590,
+              126820
+            ]
+          }
+        },
+        {
+          "cancel_http_ms": 127.52,
+          "cancel_to_next_ms": 118.98,
+          "checksum": "e7d4d11fd405f33377f0988e2852321e904666b3f2e29edc735c3602a950a3eb",
+          "elapsed_ms": 14580.23,
+          "jobs": 64,
+          "label": "x3",
+          "loop_p95_ms": 15.02,
+          "published": 63,
+          "resources": {
+            "affinity": 0,
+            "application": 397520896,
+            "database": 222179328,
+            "node_data_limit_mib": 4096,
+            "observed_app_data": 1980379136,
+            "observed_pg_data": 25473024,
+            "old_space_mib": 256,
+            "postgres_data_limit_mib": 192,
+            "samples": 168,
+            "sum_peak": 579383296,
+            "verified_samples": 16
+          },
+          "sha": "50a38e1e4f1ae640b3bd6c09987e305f238d80fb",
+          "trace": {
+            "calls": [
+              {
+                "acquired": 28022,
+                "end": 34654,
+                "idle": 1,
+                "kind": "auth",
+                "start": 27834,
+                "waiting": 0
+              },
+              {
+                "acquired": 40561,
+                "end": 58770,
+                "idle": 1,
+                "kind": "job",
+                "start": 37475,
+                "waiting": 0
+              },
+              {
+                "acquired": 58854,
+                "end": 72161,
+                "idle": 1,
+                "kind": "write",
+                "start": 58815,
+                "waiting": 0
+              },
+              {
+                "acquired": 92218,
+                "end": 100053,
+                "idle": 0,
+                "kind": "job",
+                "start": 72322,
+                "waiting": 1
+              }
+            ],
+            "cpu_us": 106918,
+            "marks": {
+              "end": 127516,
+              "finish": 100809,
+              "handler": 34882,
+              "receive": 27057
+            },
+            "ticks": [
+              13380,
+              26795,
+              34445,
+              45865,
+              53843,
+              69376,
+              75116,
+              81688,
+              92093,
+              99681
+            ]
+          }
+        },
+        {
+          "cancel_http_ms": 83.19,
+          "cancel_to_next_ms": 274.22,
+          "checksum": "e7d4d11fd405f33377f0988e2852321e904666b3f2e29edc735c3602a950a3eb",
+          "elapsed_ms": 15773.26,
+          "jobs": 64,
+          "label": "x4",
+          "loop_p95_ms": 16.65,
+          "published": 63,
+          "resources": {
+            "affinity": 0,
+            "application": 409448448,
+            "database": 222171136,
+            "node_data_limit_mib": 4096,
+            "observed_app_data": 1981591552,
+            "observed_pg_data": 29261824,
+            "old_space_mib": 256,
+            "postgres_data_limit_mib": 192,
+            "samples": 180,
+            "sum_peak": 584478720,
+            "verified_samples": 17
+          },
+          "sha": "50a38e1e4f1ae640b3bd6c09987e305f238d80fb",
+          "trace": {
+            "calls": [
+              {
+                "acquired": 20356,
+                "end": 22289,
+                "idle": 2,
+                "kind": "auth",
+                "start": 20269,
+                "waiting": 0
+              },
+              {
+                "acquired": 30402,
+                "end": 33743,
+                "idle": 2,
+                "kind": "job",
+                "start": 28994,
+                "waiting": 0
+              },
+              {
+                "acquired": 33840,
+                "end": 51199,
+                "idle": 2,
+                "kind": "write",
+                "start": 33804,
+                "waiting": 0
+              },
+              {
+                "acquired": 57332,
+                "end": 61721,
+                "idle": 0,
+                "kind": "job",
+                "start": 51360,
+                "waiting": 0
+              }
+            ],
+            "cpu_us": 64541,
+            "marks": {
+              "end": 83187,
+              "finish": 62200,
+              "handler": 22662,
+              "receive": 19579
+            },
+            "ticks": [
+              11595,
+              19247,
+              32350,
+              41808,
+              47063,
+              57977
+            ]
+          }
+        },
+        {
+          "cancel_http_ms": 149.95,
+          "cancel_to_next_ms": 241.75,
+          "checksum": "e7d4d11fd405f33377f0988e2852321e904666b3f2e29edc735c3602a950a3eb",
+          "elapsed_ms": 16605.33,
+          "jobs": 64,
+          "label": "a4",
+          "loop_p95_ms": 14.02,
+          "published": 63,
+          "resources": {
+            "affinity": 0,
+            "application": 380178432,
+            "database": 197947392,
+            "node_data_limit_mib": 4096,
+            "observed_app_data": 1973784576,
+            "observed_pg_data": 26169344,
+            "old_space_mib": 256,
+            "postgres_data_limit_mib": 192,
+            "samples": 188,
+            "sum_peak": 555393024,
+            "verified_samples": 18
+          },
+          "sha": "c1a9360752fca8a096d10a9dcf28b7240635b0e2",
+          "trace": {
+            "calls": [
+              {
+                "acquired": 27198,
+                "end": 28221,
+                "idle": 2,
+                "kind": "auth",
+                "start": 27097,
+                "waiting": 0
+              },
+              {
+                "acquired": 28571,
+                "end": 31394,
+                "idle": 2,
+                "kind": "touch",
+                "start": 28522,
+                "waiting": 0
+              },
+              {
+                "acquired": 36271,
+                "end": 38885,
+                "idle": 2,
+                "kind": "job",
+                "start": 36206,
+                "waiting": 0
+              },
+              {
+                "acquired": 39087,
+                "end": 40604,
+                "idle": 1,
+                "kind": "doc",
+                "start": 39024,
+                "waiting": 0
+              },
+              {
+                "acquired": 40891,
+                "end": 44090,
+                "idle": 1,
+                "kind": "revision",
+                "start": 40800,
+                "waiting": 0
+              },
+              {
+                "acquired": 44150,
+                "end": 51507,
+                "idle": 1,
+                "kind": "write",
+                "start": 44118,
+                "waiting": 0
+              },
+              {
+                "acquired": 74439,
+                "end": 81061,
+                "idle": 0,
+                "kind": "job",
+                "start": 51539,
+                "waiting": 0
+              },
+              {
+                "acquired": 87987,
+                "end": 98527,
+                "idle": 0,
+                "kind": "doc",
+                "start": 81108,
+                "waiting": 0
+              },
+              {
+                "acquired": 104895,
+                "end": 113175,
+                "idle": 0,
+                "kind": "revision",
+                "start": 98646,
+                "waiting": 0
+              }
+            ],
+            "cpu_us": 126280,
+            "marks": {
+              "end": 149953,
+              "finish": 115418,
+              "handler": 31540,
+              "receive": 26126
+            },
+            "ticks": [
+              14281,
+              25135,
+              29723,
+              37101,
+              43985,
+              50531,
+              57044,
+              74168,
+              80495,
+              87865,
+              95545,
+              104628,
+              112322,
+              122797
+            ]
+          }
+        },
+        {
+          "cancel_http_ms": 198.11,
+          "cancel_to_next_ms": 117.73,
+          "checksum": "e7d4d11fd405f33377f0988e2852321e904666b3f2e29edc735c3602a950a3eb",
+          "elapsed_ms": 14869.29,
+          "jobs": 64,
+          "label": "a5",
+          "loop_p95_ms": 15.82,
+          "published": 63,
+          "resources": {
+            "affinity": 0,
+            "application": 384835584,
+            "database": 192315392,
+            "node_data_limit_mib": 4096,
+            "observed_app_data": 1970192384,
+            "observed_pg_data": 25886720,
+            "old_space_mib": 256,
+            "postgres_data_limit_mib": 192,
+            "samples": 168,
+            "sum_peak": 563019776,
+            "verified_samples": 16
+          },
+          "sha": "c1a9360752fca8a096d10a9dcf28b7240635b0e2",
+          "trace": {
+            "calls": [
+              {
+                "acquired": 50087,
+                "end": 57954,
+                "idle": 1,
+                "kind": "auth",
+                "start": 49695,
+                "waiting": 0
+              },
+              {
+                "acquired": 58543,
+                "end": 66442,
+                "idle": 1,
+                "kind": "touch",
+                "start": 58270,
+                "waiting": 0
+              },
+              {
+                "acquired": 69996,
+                "end": 77313,
+                "idle": 1,
+                "kind": "job",
+                "start": 69911,
+                "waiting": 0
+              },
+              {
+                "acquired": 77498,
+                "end": 85533,
+                "idle": 1,
+                "kind": "doc",
+                "start": 77456,
+                "waiting": 0
+              },
+              {
+                "acquired": 85705,
+                "end": 103171,
+                "idle": 1,
+                "kind": "revision",
+                "start": 85665,
+                "waiting": 0
+              },
+              {
+                "acquired": 103395,
+                "end": 120239,
+                "idle": 1,
+                "kind": "write",
+                "start": 103209,
+                "waiting": 0
+              },
+              {
+                "acquired": 146969,
+                "end": 154827,
+                "idle": 0,
+                "kind": "job",
+                "start": 120275,
+                "waiting": 1
+              },
+              {
+                "acquired": 158097,
+                "end": 160289,
+                "idle": 0,
+                "kind": "doc",
+                "start": 154924,
+                "waiting": 1
+              },
+              {
+                "acquired": 164673,
+                "end": 169296,
+                "idle": 0,
+                "kind": "revision",
+                "start": 160423,
+                "waiting": 0
+              }
+            ],
+            "cpu_us": 174060,
+            "marks": {
+              "end": 198105,
+              "finish": 170366,
+              "handler": 66611,
+              "receive": 49059
+            },
+            "ticks": [
+              17873,
+              48672,
+              57600,
+              66336,
+              76992,
+              85351,
+              102846,
+              119575,
+              141793,
+              146818,
+              154270,
+              159758,
+              168662
+            ]
+          }
+        },
+        {
+          "cancel_http_ms": 257.03,
+          "cancel_to_next_ms": 223.11,
+          "checksum": "e7d4d11fd405f33377f0988e2852321e904666b3f2e29edc735c3602a950a3eb",
+          "elapsed_ms": 14322.03,
+          "jobs": 64,
+          "label": "x5",
+          "loop_p95_ms": 15.58,
+          "published": 63,
+          "resources": {
+            "affinity": 0,
+            "application": 397910016,
+            "database": 228675584,
+            "node_data_limit_mib": 4096,
+            "observed_app_data": 1980436480,
+            "observed_pg_data": 25468928,
+            "old_space_mib": 256,
+            "postgres_data_limit_mib": 192,
+            "samples": 168,
+            "sum_peak": 580300800,
+            "verified_samples": 16
+          },
+          "sha": "50a38e1e4f1ae640b3bd6c09987e305f238d80fb",
+          "trace": {
+            "calls": [
+              {
+                "acquired": 57352,
+                "end": 71733,
+                "idle": 1,
+                "kind": "auth",
+                "start": 57203,
+                "waiting": 0
+              },
+              {
+                "acquired": 76088,
+                "end": 98992,
+                "idle": 2,
+                "kind": "job",
+                "start": 76011,
+                "waiting": 0
+              },
+              {
+                "acquired": 99109,
+                "end": 141624,
+                "idle": 1,
+                "kind": "write",
+                "start": 99054,
+                "waiting": 0
+              },
+              {
+                "acquired": 229847,
+                "end": 234884,
+                "idle": 0,
+                "kind": "job",
+                "start": 141774,
+                "waiting": 1
+              }
+            ],
+            "cpu_us": 138559,
+            "marks": {
+              "end": 257026,
+              "finish": 235466,
+              "handler": 71974,
+              "receive": 52615
+            },
+            "ticks": [
+              28385,
+              42974,
+              60897,
+              71086,
+              81352,
+              88108,
+              99267,
+              109535,
+              138204,
+              150794,
+              155714,
+              166870,
+              179573,
+              203397,
+              209828,
+              215641,
+              221969,
+              227574,
+              233185
+            ]
+          }
+        },
+        {
+          "cancel_http_ms": 107.26,
+          "cancel_to_next_ms": 74.99,
+          "checksum": "e7d4d11fd405f33377f0988e2852321e904666b3f2e29edc735c3602a950a3eb",
+          "elapsed_ms": 13825.99,
+          "jobs": 64,
+          "label": "x6",
+          "loop_p95_ms": 13.98,
+          "published": 63,
+          "resources": {
+            "affinity": 0,
+            "application": 393105408,
+            "database": 213426176,
+            "node_data_limit_mib": 4096,
+            "observed_app_data": 1980841984,
+            "observed_pg_data": 29757440,
+            "old_space_mib": 256,
+            "postgres_data_limit_mib": 192,
+            "samples": 161,
+            "sum_peak": 571691008,
+            "verified_samples": 15
+          },
+          "sha": "50a38e1e4f1ae640b3bd6c09987e305f238d80fb",
+          "trace": {
+            "calls": [
+              {
+                "acquired": 32402,
+                "end": 40226,
+                "idle": 1,
+                "kind": "auth",
+                "start": 32297,
+                "waiting": 0
+              },
+              {
+                "acquired": 43843,
+                "end": 53829,
+                "idle": 1,
+                "kind": "job",
+                "start": 43756,
+                "waiting": 0
+              },
+              {
+                "acquired": 58711,
+                "end": 74099,
+                "idle": 0,
+                "kind": "write",
+                "start": 53878,
+                "waiting": 0
+              },
+              {
+                "acquired": 74309,
+                "end": 83864,
+                "idle": 1,
+                "kind": "job",
+                "start": 74270,
+                "waiting": 0
+              }
+            ],
+            "cpu_us": 89170,
+            "marks": {
+              "end": 107257,
+              "finish": 84433,
+              "handler": 40458,
+              "receive": 31248
+            },
+            "ticks": [
+              13806,
+              30189,
+              40002,
+              50025,
+              58566,
+              66641,
+              72417,
+              79099,
+              88460
+            ]
+          }
+        },
+        {
+          "cancel_http_ms": 155.87,
+          "cancel_to_next_ms": 68.09,
+          "checksum": "e7d4d11fd405f33377f0988e2852321e904666b3f2e29edc735c3602a950a3eb",
+          "elapsed_ms": 14633.75,
+          "jobs": 64,
+          "label": "a6",
+          "loop_p95_ms": 14.16,
+          "published": 63,
+          "resources": {
+            "affinity": 0,
+            "application": 386723840,
+            "database": 218533888,
+            "node_data_limit_mib": 4096,
+            "observed_app_data": 1977683968,
+            "observed_pg_data": 28467200,
+            "old_space_mib": 256,
+            "postgres_data_limit_mib": 192,
+            "samples": 169,
+            "sum_peak": 588681216,
+            "verified_samples": 16
+          },
+          "sha": "c1a9360752fca8a096d10a9dcf28b7240635b0e2",
+          "trace": {
+            "calls": [
+              {
+                "acquired": 36861,
+                "end": 44354,
+                "idle": 1,
+                "kind": "auth",
+                "start": 36771,
+                "waiting": 0
+              },
+              {
+                "acquired": 44756,
+                "end": 52377,
+                "idle": 1,
+                "kind": "touch",
+                "start": 44669,
+                "waiting": 0
+              },
+              {
+                "acquired": 56532,
+                "end": 63942,
+                "idle": 1,
+                "kind": "job",
+                "start": 56462,
+                "waiting": 0
+              },
+              {
+                "acquired": 64123,
+                "end": 77323,
+                "idle": 1,
+                "kind": "doc",
+                "start": 64086,
+                "waiting": 0
+              },
+              {
+                "acquired": 79301,
+                "end": 98801,
+                "idle": 1,
+                "kind": "revision",
+                "start": 77534,
+                "waiting": 0
+              },
+              {
+                "acquired": 98902,
+                "end": 115963,
+                "idle": 1,
+                "kind": "write",
+                "start": 98841,
+                "waiting": 0
+              },
+              {
+                "acquired": 116052,
+                "end": 123278,
+                "idle": 1,
+                "kind": "job",
+                "start": 116003,
+                "waiting": 0
+              },
+              {
+                "acquired": 123502,
+                "end": 127573,
+                "idle": 0,
+                "kind": "doc",
+                "start": 123329,
+                "waiting": 0
+              },
+              {
+                "acquired": 127846,
+                "end": 131454,
+                "idle": 0,
+                "kind": "revision",
+                "start": 127704,
+                "waiting": 0
+              }
+            ],
+            "cpu_us": 138571,
+            "marks": {
+              "end": 155868,
+              "finish": 132137,
+              "handler": 52550,
+              "receive": 36157
+            },
+            "ticks": [
+              21480,
+              35473,
+              44099,
+              63718,
+              76942,
+              97392,
+              109155,
+              115764,
+              123368,
+              128302
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "candidate": "ad87f52a279ec65c1bdbe54226f95f0a2b784318",
+      "pairs": 6,
+      "rows": [
+        {
+          "cancel_http_ms": 139.01,
+          "cancel_to_next_ms": 515.71,
+          "checksum": "e7d4d11fd405f33377f0988e2852321e904666b3f2e29edc735c3602a950a3eb",
+          "elapsed_ms": 17070.95,
+          "jobs": 64,
+          "label": "a1",
+          "loop_p95_ms": 16.78,
+          "published": 63,
+          "resources": {
+            "affinity": 0,
+            "application": 369180672,
+            "database": 151257088,
+            "node_data_limit_mib": 4096,
+            "observed_app_data": 1975681024,
+            "observed_pg_data": 28622848,
+            "old_space_mib": 256,
+            "postgres_data_limit_mib": 192,
+            "samples": 179,
+            "sum_peak": 497266688,
+            "verified_samples": 17
+          },
+          "sha": "c1a9360752fca8a096d10a9dcf28b7240635b0e2",
+          "trace": {
+            "calls": [
+              {
+                "acquired": 26614,
+                "end": 28070,
+                "idle": 2,
+                "kind": "auth",
+                "start": 26482,
+                "waiting": 0
+              },
+              {
+                "acquired": 28463,
+                "end": 31398,
+                "idle": 2,
+                "kind": "touch",
+                "start": 28398,
+                "waiting": 0
+              },
+              {
+                "acquired": 41565,
+                "end": 45174,
+                "idle": 2,
+                "kind": "job",
+                "start": 40816,
+                "waiting": 0
+              },
+              {
+                "acquired": 45528,
+                "end": 52694,
+                "idle": 2,
+                "kind": "doc",
+                "start": 45482,
+                "waiting": 0
+              },
+              {
+                "acquired": 52860,
+                "end": 59458,
+                "idle": 1,
+                "kind": "revision",
+                "start": 52822,
+                "waiting": 0
+              },
+              {
+                "acquired": 59523,
+                "end": 71208,
+                "idle": 1,
+                "kind": "write",
+                "start": 59491,
+                "waiting": 0
+              },
+              {
+                "acquired": 71294,
+                "end": 75610,
+                "idle": 1,
+                "kind": "job",
+                "start": 71235,
+                "waiting": 0
+              },
+              {
+                "acquired": 75699,
+                "end": 78361,
+                "idle": 1,
+                "kind": "doc",
+                "start": 75650,
+                "waiting": 0
+              },
+              {
+                "acquired": 78490,
+                "end": 100432,
+                "idle": 1,
+                "kind": "revision",
+                "start": 78455,
+                "waiting": 0
+              }
+            ],
+            "cpu_us": 117887,
+            "marks": {
+              "end": 139010,
+              "finish": 102360,
+              "handler": 31560,
+              "receive": 25407
+            },
+            "ticks": [
+              16472,
+              25135,
+              30527,
+              43497,
+              48796,
+              53588,
+              61443,
+              67388,
+              78183,
+              99992,
+              113170
+            ]
+          }
+        },
+        {
+          "cancel_http_ms": 257.37,
+          "cancel_to_next_ms": 154.01,
+          "checksum": "e7d4d11fd405f33377f0988e2852321e904666b3f2e29edc735c3602a950a3eb",
+          "elapsed_ms": 14066.72,
+          "jobs": 64,
+          "label": "x1",
+          "loop_p95_ms": 13.89,
+          "published": 63,
+          "resources": {
+            "affinity": 0,
+            "application": 393052160,
+            "database": 165294080,
+            "node_data_limit_mib": 4096,
+            "observed_app_data": 1979932672,
+            "observed_pg_data": 28262400,
+            "old_space_mib": 256,
+            "postgres_data_limit_mib": 192,
+            "samples": 167,
+            "sum_peak": 537677824,
+            "verified_samples": 16
+          },
+          "sha": "ad87f52a279ec65c1bdbe54226f95f0a2b784318",
+          "trace": {
+            "calls": [
+              {
+                "acquired": 66181,
+                "end": 80384,
+                "idle": 0,
+                "kind": "auth",
+                "start": 59878,
+                "waiting": 0
+              },
+              {
+                "acquired": 92590,
+                "end": 110687,
+                "idle": 1,
+                "kind": "job",
+                "start": 87574,
+                "waiting": 0
+              },
+              {
+                "acquired": 163523,
+                "end": 177727,
+                "idle": 0,
+                "kind": "write",
+                "start": 110730,
+                "waiting": 0
+              },
+              {
+                "acquired": 222037,
+                "end": 226528,
+                "idle": 0,
+                "kind": "job",
+                "start": 177901,
+                "waiting": 1
+              }
+            ],
+            "cpu_us": 150977,
+            "marks": {
+              "end": 257367,
+              "finish": 227028,
+              "handler": 80695,
+              "receive": 57543
+            },
+            "ticks": [
+              29545,
+              50378,
+              65977,
+              92927,
+              102007,
+              110769,
+              115882,
+              137468,
+              148948,
+              163087,
+              171820,
+              177483,
+              185255,
+              192092,
+              197330,
+              206878,
+              213019,
+              217250,
+              225970
+            ]
+          }
+        },
+        {
+          "cancel_http_ms": 86.09,
+          "cancel_to_next_ms": 375.53,
+          "checksum": "e7d4d11fd405f33377f0988e2852321e904666b3f2e29edc735c3602a950a3eb",
+          "elapsed_ms": 14318.37,
+          "jobs": 64,
+          "label": "x2",
+          "loop_p95_ms": 15.3,
+          "published": 63,
+          "resources": {
+            "affinity": 0,
+            "application": 393207808,
+            "database": 183214080,
+            "node_data_limit_mib": 4096,
+            "observed_app_data": 1980792832,
+            "observed_pg_data": 29315072,
+            "old_space_mib": 256,
+            "postgres_data_limit_mib": 192,
+            "samples": 164,
+            "sum_peak": 559390720,
+            "verified_samples": 16
+          },
+          "sha": "ad87f52a279ec65c1bdbe54226f95f0a2b784318",
+          "trace": {
+            "calls": [
+              {
+                "acquired": 27506,
+                "end": 28814,
+                "idle": 1,
+                "kind": "auth",
+                "start": 25575,
+                "waiting": 0
+              },
+              {
+                "acquired": 32415,
+                "end": 38070,
+                "idle": 2,
+                "kind": "job",
+                "start": 32338,
+                "waiting": 0
+              },
+              {
+                "acquired": 38146,
+                "end": 50459,
+                "idle": 2,
+                "kind": "write",
+                "start": 38108,
+                "waiting": 0
+              },
+              {
+                "acquired": 50606,
+                "end": 53959,
+                "idle": 1,
+                "kind": "job",
+                "start": 50571,
+                "waiting": 0
+              }
+            ],
+            "cpu_us": 66537,
+            "marks": {
+              "end": 86090,
+              "finish": 54414,
+              "handler": 29037,
+              "receive": 24372
+            },
+            "ticks": [
+              14470,
+              23353,
+              28071,
+              33051,
+              38452,
+              43907,
+              51704
+            ]
+          }
+        },
+        {
+          "cancel_http_ms": 245.67,
+          "cancel_to_next_ms": 312.3,
+          "checksum": "e7d4d11fd405f33377f0988e2852321e904666b3f2e29edc735c3602a950a3eb",
+          "elapsed_ms": 16746.27,
+          "jobs": 64,
+          "label": "a2",
+          "loop_p95_ms": 17.07,
+          "published": 63,
+          "resources": {
+            "affinity": 0,
+            "application": 387727360,
+            "database": 208670720,
+            "node_data_limit_mib": 4096,
+            "observed_app_data": 1971884032,
+            "observed_pg_data": 27688960,
+            "old_space_mib": 256,
+            "postgres_data_limit_mib": 192,
+            "samples": 180,
+            "sum_peak": 550109184,
+            "verified_samples": 17
+          },
+          "sha": "c1a9360752fca8a096d10a9dcf28b7240635b0e2",
+          "trace": {
+            "calls": [
+              {
+                "acquired": 35769,
+                "end": 75893,
+                "idle": 2,
+                "kind": "auth",
+                "start": 33868,
+                "waiting": 0
+              },
+              {
+                "acquired": 81150,
+                "end": 92349,
+                "idle": 1,
+                "kind": "touch",
+                "start": 80547,
+                "waiting": 0
+              },
+              {
+                "acquired": 122463,
+                "end": 138689,
+                "idle": 1,
+                "kind": "job",
+                "start": 122277,
+                "waiting": 0
+              },
+              {
+                "acquired": 143853,
+                "end": 148510,
+                "idle": 0,
+                "kind": "doc",
+                "start": 138939,
+                "waiting": 0
+              },
+              {
+                "acquired": 150310,
+                "end": 153535,
+                "idle": 0,
+                "kind": "revision",
+                "start": 148657,
+                "waiting": 0
+              },
+              {
+                "acquired": 153597,
+                "end": 176639,
+                "idle": 1,
+                "kind": "write",
+                "start": 153566,
+                "waiting": 0
+              },
+              {
+                "acquired": 177543,
+                "end": 179475,
+                "idle": 0,
+                "kind": "job",
+                "start": 176676,
+                "waiting": 0
+              },
+              {
+                "acquired": 190445,
+                "end": 193792,
+                "idle": 0,
+                "kind": "doc",
+                "start": 179755,
+                "waiting": 0
+              },
+              {
+                "acquired": 200300,
+                "end": 214229,
+                "idle": 0,
+                "kind": "revision",
+                "start": 193962,
+                "waiting": 1
+              }
+            ],
+            "cpu_us": 174779,
+            "marks": {
+              "end": 245667,
+              "finish": 215216,
+              "handler": 105036,
+              "receive": 32851
+            },
+            "ticks": [
+              25303,
+              30244,
+              36596,
+              88300,
+              129287,
+              136612,
+              141149,
+              147794,
+              153415,
+              166227,
+              175533,
+              179802,
+              190691,
+              197192,
+              223659
+            ]
+          }
+        },
+        {
+          "cancel_http_ms": 269.53,
+          "cancel_to_next_ms": 214.85,
+          "checksum": "e7d4d11fd405f33377f0988e2852321e904666b3f2e29edc735c3602a950a3eb",
+          "elapsed_ms": 18873.52,
+          "jobs": 64,
+          "label": "a3",
+          "loop_p95_ms": 16.34,
+          "published": 63,
+          "resources": {
+            "affinity": 0,
+            "application": 372883456,
+            "database": 201687040,
+            "node_data_limit_mib": 4096,
+            "observed_app_data": 1977425920,
+            "observed_pg_data": 28540928,
+            "old_space_mib": 256,
+            "postgres_data_limit_mib": 192,
+            "samples": 201,
+            "sum_peak": 543563776,
+            "verified_samples": 20
+          },
+          "sha": "c1a9360752fca8a096d10a9dcf28b7240635b0e2",
+          "trace": {
+            "calls": [
+              {
+                "acquired": 41764,
+                "end": 50567,
+                "idle": 1,
+                "kind": "auth",
+                "start": 41646,
+                "waiting": 0
+              },
+              {
+                "acquired": 50932,
+                "end": 58767,
+                "idle": 1,
+                "kind": "touch",
+                "start": 50875,
+                "waiting": 0
+              },
+              {
+                "acquired": 65160,
+                "end": 75312,
+                "idle": 1,
+                "kind": "job",
+                "start": 65087,
+                "waiting": 0
+              },
+              {
+                "acquired": 75517,
+                "end": 86901,
+                "idle": 1,
+                "kind": "doc",
+                "start": 75475,
+                "waiting": 0
+              },
+              {
+                "acquired": 87109,
+                "end": 104635,
+                "idle": 1,
+                "kind": "revision",
+                "start": 87063,
+                "waiting": 0
+              },
+              {
+                "acquired": 147033,
+                "end": 167989,
+                "idle": 0,
+                "kind": "write",
+                "start": 104679,
+                "waiting": 0
+              },
+              {
+                "acquired": 179015,
+                "end": 185020,
+                "idle": 0,
+                "kind": "job",
+                "start": 168037,
+                "waiting": 0
+              },
+              {
+                "acquired": 185113,
+                "end": 192124,
+                "idle": 1,
+                "kind": "doc",
+                "start": 185072,
+                "waiting": 0
+              },
+              {
+                "acquired": 200627,
+                "end": 210826,
+                "idle": 0,
+                "kind": "revision",
+                "start": 192293,
+                "waiting": 0
+              }
+            ],
+            "cpu_us": 239888,
+            "marks": {
+              "end": 269530,
+              "finish": 213043,
+              "handler": 58932,
+              "receive": 39938
+            },
+            "ticks": [
+              16796,
+              39672,
+              50350,
+              58655,
+              73257,
+              84550,
+              100506,
+              146759,
+              167303,
+              178848,
+              184706,
+              191649,
+              200401,
+              210587,
+              220015
+            ]
+          }
+        },
+        {
+          "cancel_http_ms": 435.76,
+          "cancel_to_next_ms": 332.26,
+          "checksum": "e7d4d11fd405f33377f0988e2852321e904666b3f2e29edc735c3602a950a3eb",
+          "elapsed_ms": 16263.44,
+          "jobs": 64,
+          "label": "x3",
+          "loop_p95_ms": 16.86,
+          "published": 63,
+          "resources": {
+            "affinity": 0,
+            "application": 408793088,
+            "database": 236871680,
+            "node_data_limit_mib": 4096,
+            "observed_app_data": 1980149760,
+            "observed_pg_data": 29265920,
+            "old_space_mib": 256,
+            "postgres_data_limit_mib": 192,
+            "samples": 185,
+            "sum_peak": 592891904,
+            "verified_samples": 18
+          },
+          "sha": "ad87f52a279ec65c1bdbe54226f95f0a2b784318",
+          "trace": {
+            "calls": [
+              {
+                "acquired": 183158,
+                "end": 192762,
+                "idle": 2,
+                "kind": "auth",
+                "start": 177752,
+                "waiting": 0
+              },
+              {
+                "acquired": 211186,
+                "end": 227601,
+                "idle": 1,
+                "kind": "job",
+                "start": 211090,
+                "waiting": 0
+              },
+              {
+                "acquired": 229047,
+                "end": 274669,
+                "idle": 0,
+                "kind": "write",
+                "start": 227659,
+                "waiting": 0
+              },
+              {
+                "acquired": 398481,
+                "end": 403662,
+                "idle": 0,
+                "kind": "job",
+                "start": 277836,
+                "waiting": 4
+              }
+            ],
+            "cpu_us": 235467,
+            "marks": {
+              "end": 435764,
+              "finish": 404236,
+              "handler": 193072,
+              "receive": 175841
+            },
+            "ticks": [
+              138346,
+              162067,
+              184142,
+              192446,
+              212040,
+              219704,
+              228445,
+              241497,
+              253066,
+              258867,
+              271122,
+              277939,
+              283087,
+              289656,
+              310357,
+              321271,
+              329221,
+              338124,
+              348799,
+              358376,
+              366049,
+              377188,
+              386763,
+              391809,
+              396974,
+              403257
+            ]
+          }
+        },
+        {
+          "cancel_http_ms": 93.12,
+          "cancel_to_next_ms": 262.08,
+          "checksum": "e7d4d11fd405f33377f0988e2852321e904666b3f2e29edc735c3602a950a3eb",
+          "elapsed_ms": 16552.15,
+          "jobs": 64,
+          "label": "x4",
+          "loop_p95_ms": 16.02,
+          "published": 63,
+          "resources": {
+            "affinity": 0,
+            "application": 376930304,
+            "database": 195371008,
+            "node_data_limit_mib": 4096,
+            "observed_app_data": 1980665856,
+            "observed_pg_data": 29302784,
+            "old_space_mib": 256,
+            "postgres_data_limit_mib": 192,
+            "samples": 187,
+            "sum_peak": 550621184,
+            "verified_samples": 18
+          },
+          "sha": "ad87f52a279ec65c1bdbe54226f95f0a2b784318",
+          "trace": {
+            "calls": [
+              {
+                "acquired": 37081,
+                "end": 38697,
+                "idle": 1,
+                "kind": "auth",
+                "start": 36976,
+                "waiting": 0
+              },
+              {
+                "acquired": 45036,
+                "end": 47694,
+                "idle": 2,
+                "kind": "job",
+                "start": 44958,
+                "waiting": 0
+              },
+              {
+                "acquired": 47761,
+                "end": 55792,
+                "idle": 2,
+                "kind": "write",
+                "start": 47730,
+                "waiting": 0
+              },
+              {
+                "acquired": 55940,
+                "end": 59663,
+                "idle": 2,
+                "kind": "job",
+                "start": 55905,
+                "waiting": 0
+              }
+            ],
+            "cpu_us": 72813,
+            "marks": {
+              "end": 93118,
+              "finish": 60151,
+              "handler": 38926,
+              "receive": 33581
+            },
+            "ticks": [
+              14627,
+              32235,
+              37776,
+              46962,
+              55263,
+              59445
+            ]
+          }
+        },
+        {
+          "cancel_http_ms": 236.83,
+          "cancel_to_next_ms": 223.94,
+          "checksum": "e7d4d11fd405f33377f0988e2852321e904666b3f2e29edc735c3602a950a3eb",
+          "elapsed_ms": 19892.78,
+          "jobs": 64,
+          "label": "a4",
+          "loop_p95_ms": 16.54,
+          "published": 63,
+          "resources": {
+            "affinity": 0,
+            "application": 362438656,
+            "database": 185425920,
+            "node_data_limit_mib": 4096,
+            "observed_app_data": 1974747136,
+            "observed_pg_data": 28606464,
+            "old_space_mib": 256,
+            "postgres_data_limit_mib": 192,
+            "samples": 202,
+            "sum_peak": 529149952,
+            "verified_samples": 20
+          },
+          "sha": "c1a9360752fca8a096d10a9dcf28b7240635b0e2",
+          "trace": {
+            "calls": [
+              {
+                "acquired": 34196,
+                "end": 37777,
+                "idle": 0,
+                "kind": "auth",
+                "start": 33063,
+                "waiting": 0
+              },
+              {
+                "acquired": 39139,
+                "end": 40181,
+                "idle": 1,
+                "kind": "touch",
+                "start": 39064,
+                "waiting": 0
+              },
+              {
+                "acquired": 44985,
+                "end": 52002,
+                "idle": 2,
+                "kind": "job",
+                "start": 43396,
+                "waiting": 0
+              },
+              {
+                "acquired": 52178,
+                "end": 54188,
+                "idle": 2,
+                "kind": "doc",
+                "start": 52146,
+                "waiting": 0
+              },
+              {
+                "acquired": 54356,
+                "end": 58717,
+                "idle": 2,
+                "kind": "revision",
+                "start": 54323,
+                "waiting": 0
+              },
+              {
+                "acquired": 58782,
+                "end": 70577,
+                "idle": 2,
+                "kind": "write",
+                "start": 58749,
+                "waiting": 0
+              },
+              {
+                "acquired": 101583,
+                "end": 110676,
+                "idle": 0,
+                "kind": "job",
+                "start": 70614,
+                "waiting": 1
+              },
+              {
+                "acquired": 194606,
+                "end": 198085,
+                "idle": 0,
+                "kind": "doc",
+                "start": 110738,
+                "waiting": 1
+              },
+              {
+                "acquired": 204029,
+                "end": 206009,
+                "idle": 0,
+                "kind": "revision",
+                "start": 198203,
+                "waiting": 2
+              }
+            ],
+            "cpu_us": 177408,
+            "marks": {
+              "end": 236831,
+              "finish": 206594,
+              "handler": 40272,
+              "receive": 32135
+            },
+            "ticks": [
+              16086,
+              29496,
+              37610,
+              51766,
+              58594,
+              62985,
+              70659,
+              74966,
+              92125,
+              101412,
+              106887,
+              116980,
+              128706,
+              137929,
+              144755,
+              164754,
+              170269,
+              175407,
+              181451,
+              186606,
+              191800,
+              197764,
+              202575
+            ]
+          }
+        },
+        {
+          "cancel_http_ms": 92.59,
+          "cancel_to_next_ms": 341.64,
+          "checksum": "e7d4d11fd405f33377f0988e2852321e904666b3f2e29edc735c3602a950a3eb",
+          "elapsed_ms": 16013.1,
+          "jobs": 64,
+          "label": "a5",
+          "loop_p95_ms": 14.7,
+          "published": 63,
+          "resources": {
+            "affinity": 0,
+            "application": 404914176,
+            "database": 205279232,
+            "node_data_limit_mib": 4096,
+            "observed_app_data": 1975455744,
+            "observed_pg_data": 25657344,
+            "old_space_mib": 256,
+            "postgres_data_limit_mib": 192,
+            "samples": 187,
+            "sum_peak": 577114112,
+            "verified_samples": 18
+          },
+          "sha": "c1a9360752fca8a096d10a9dcf28b7240635b0e2",
+          "trace": {
+            "calls": [
+              {
+                "acquired": 24314,
+                "end": 25257,
+                "idle": 2,
+                "kind": "auth",
+                "start": 24159,
+                "waiting": 0
+              },
+              {
+                "acquired": 25624,
+                "end": 27915,
+                "idle": 2,
+                "kind": "touch",
+                "start": 25572,
+                "waiting": 0
+              },
+              {
+                "acquired": 35079,
+                "end": 35692,
+                "idle": 1,
+                "kind": "job",
+                "start": 35009,
+                "waiting": 0
+              },
+              {
+                "acquired": 35867,
+                "end": 37458,
+                "idle": 1,
+                "kind": "doc",
+                "start": 35833,
+                "waiting": 0
+              },
+              {
+                "acquired": 37831,
+                "end": 41121,
+                "idle": 1,
+                "kind": "revision",
+                "start": 37782,
+                "waiting": 0
+              },
+              {
+                "acquired": 41190,
+                "end": 49256,
+                "idle": 1,
+                "kind": "write",
+                "start": 41154,
+                "waiting": 0
+              },
+              {
+                "acquired": 49332,
+                "end": 50122,
+                "idle": 1,
+                "kind": "job",
+                "start": 49288,
+                "waiting": 0
+              },
+              {
+                "acquired": 50301,
+                "end": 54985,
+                "idle": 1,
+                "kind": "doc",
+                "start": 50165,
+                "waiting": 0
+              },
+              {
+                "acquired": 55122,
+                "end": 57031,
+                "idle": 1,
+                "kind": "revision",
+                "start": 55085,
+                "waiting": 0
+              }
+            ],
+            "cpu_us": 71511,
+            "marks": {
+              "end": 92593,
+              "finish": 60854,
+              "handler": 28104,
+              "receive": 23217
+            },
+            "ticks": [
+              15219,
+              22935,
+              35494,
+              44461,
+              49408,
+              56875,
+              62468
+            ]
+          }
+        },
+        {
+          "cancel_http_ms": 116.34,
+          "cancel_to_next_ms": 260.97,
+          "checksum": "e7d4d11fd405f33377f0988e2852321e904666b3f2e29edc735c3602a950a3eb",
+          "elapsed_ms": 15069.77,
+          "jobs": 64,
+          "label": "x5",
+          "loop_p95_ms": 14.3,
+          "published": 63,
+          "resources": {
+            "affinity": 0,
+            "application": 388575232,
+            "database": 233140224,
+            "node_data_limit_mib": 4096,
+            "observed_app_data": 1979617280,
+            "observed_pg_data": 28438528,
+            "old_space_mib": 256,
+            "postgres_data_limit_mib": 192,
+            "samples": 177,
+            "sum_peak": 572420096,
+            "verified_samples": 17
+          },
+          "sha": "ad87f52a279ec65c1bdbe54226f95f0a2b784318",
+          "trace": {
+            "calls": [
+              {
+                "acquired": 45340,
+                "end": 48493,
+                "idle": 0,
+                "kind": "auth",
+                "start": 44140,
+                "waiting": 1
+              },
+              {
+                "acquired": 52988,
+                "end": 72068,
+                "idle": 1,
+                "kind": "job",
+                "start": 52665,
+                "waiting": 0
+              },
+              {
+                "acquired": 72142,
+                "end": 87999,
+                "idle": 2,
+                "kind": "write",
+                "start": 72108,
+                "waiting": 0
+              },
+              {
+                "acquired": 88175,
+                "end": 90037,
+                "idle": 1,
+                "kind": "job",
+                "start": 88140,
+                "waiting": 0
+              }
+            ],
+            "cpu_us": 76511,
+            "marks": {
+              "end": 116344,
+              "finish": 90471,
+              "handler": 48999,
+              "receive": 40164
+            },
+            "ticks": [
+              25374,
+              32469,
+              44217,
+              59144,
+              66914,
+              74786,
+              80042,
+              88337
+            ]
+          }
+        },
+        {
+          "cancel_http_ms": 184.34,
+          "cancel_to_next_ms": 456.03,
+          "checksum": "e7d4d11fd405f33377f0988e2852321e904666b3f2e29edc735c3602a950a3eb",
+          "elapsed_ms": 21497.88,
+          "jobs": 64,
+          "label": "x6",
+          "loop_p95_ms": 18.45,
+          "published": 63,
+          "resources": {
+            "affinity": 0,
+            "application": 350547968,
+            "database": 222683136,
+            "node_data_limit_mib": 4096,
+            "observed_app_data": 1983176704,
+            "observed_pg_data": 29323264,
+            "old_space_mib": 256,
+            "postgres_data_limit_mib": 192,
+            "samples": 204,
+            "sum_peak": 523112448,
+            "verified_samples": 20
+          },
+          "sha": "ad87f52a279ec65c1bdbe54226f95f0a2b784318",
+          "trace": {
+            "calls": [
+              {
+                "acquired": 78579,
+                "end": 84518,
+                "idle": 0,
+                "kind": "auth",
+                "start": 77017,
+                "waiting": 0
+              },
+              {
+                "acquired": 91323,
+                "end": 110603,
+                "idle": 1,
+                "kind": "job",
+                "start": 91215,
+                "waiting": 0
+              },
+              {
+                "acquired": 110689,
+                "end": 130802,
+                "idle": 1,
+                "kind": "write",
+                "start": 110648,
+                "waiting": 0
+              },
+              {
+                "acquired": 131030,
+                "end": 137673,
+                "idle": 2,
+                "kind": "job",
+                "start": 130987,
+                "waiting": 0
+              }
+            ],
+            "cpu_us": 127519,
+            "marks": {
+              "end": 184342,
+              "finish": 140220,
+              "handler": 86140,
+              "receive": 76288
+            },
+            "ticks": [
+              51387,
+              72374,
+              78352,
+              84288,
+              93630,
+              103439,
+              116392,
+              125455,
+              134710,
+              140310
+            ]
+          }
+        },
+        {
+          "cancel_http_ms": 403.86,
+          "cancel_to_next_ms": 906.12,
+          "checksum": "e7d4d11fd405f33377f0988e2852321e904666b3f2e29edc735c3602a950a3eb",
+          "elapsed_ms": 23564.01,
+          "jobs": 64,
+          "label": "a6",
+          "loop_p95_ms": 18.28,
+          "published": 63,
+          "resources": {
+            "affinity": 0,
+            "application": 313548800,
+            "database": 214036480,
+            "node_data_limit_mib": 4096,
+            "observed_app_data": 1979248640,
+            "observed_pg_data": 28536832,
+            "old_space_mib": 256,
+            "postgres_data_limit_mib": 192,
+            "samples": 219,
+            "sum_peak": 509677568,
+            "verified_samples": 21
+          },
+          "sha": "c1a9360752fca8a096d10a9dcf28b7240635b0e2",
+          "trace": {
+            "calls": [
+              {
+                "acquired": 26882,
+                "end": 31880,
+                "idle": 1,
+                "kind": "auth",
+                "start": 26771,
+                "waiting": 0
+              },
+              {
+                "acquired": 32526,
+                "end": 37017,
+                "idle": 1,
+                "kind": "touch",
+                "start": 32419,
+                "waiting": 0
+              },
+              {
+                "acquired": 42189,
+                "end": 45989,
+                "idle": 2,
+                "kind": "job",
+                "start": 41693,
+                "waiting": 0
+              },
+              {
+                "acquired": 46223,
+                "end": 48404,
+                "idle": 2,
+                "kind": "doc",
+                "start": 46130,
+                "waiting": 0
+              },
+              {
+                "acquired": 48680,
+                "end": 51527,
+                "idle": 1,
+                "kind": "revision",
+                "start": 48617,
+                "waiting": 0
+              },
+              {
+                "acquired": 51764,
+                "end": 77876,
+                "idle": 1,
+                "kind": "write",
+                "start": 51559,
+                "waiting": 0
+              },
+              {
+                "acquired": 77961,
+                "end": 98937,
+                "idle": 1,
+                "kind": "job",
+                "start": 77912,
+                "waiting": 0
+              },
+              {
+                "acquired": 106731,
+                "end": 121806,
+                "idle": 0,
+                "kind": "doc",
+                "start": 99006,
+                "waiting": 0
+              },
+              {
+                "acquired": 168240,
+                "end": 191965,
+                "idle": 0,
+                "kind": "revision",
+                "start": 121948,
+                "waiting": 1
+              }
+            ],
+            "cpu_us": 286287,
+            "marks": {
+              "end": 403857,
+              "finish": 195801,
+              "handler": 37140,
+              "receive": 25748
+            },
+            "ticks": [
+              15779,
+              24002,
+              28794,
+              35065,
+              42682,
+              51218,
+              56736,
+              77647,
+              97846,
+              106563,
+              121305,
+              142314,
+              166561,
+              190680,
+              235521
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

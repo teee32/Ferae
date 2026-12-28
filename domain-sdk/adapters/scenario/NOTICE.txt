@@ -1,0 +1,16 @@
+This independent Reading adapter uses the Scenario Modeler example from
+@modelcontextprotocol/server-scenario-modeler 2.2.0.
+Copyright (c) 2024-2025 Model Context Protocol a Series of LF Projects, LLC.
+
+Source revision 28501ce9f6db6f3adf170915ebdbb2dac6915da3
+https://github.com/modelcontextprotocol/ext-apps/tree/28501ce9f6db6f3adf170915ebdbb2dac6915da3/examples/scenario-modeler-server
+
+The package declares MIT. The upstream repository's full notice and
+license terms are retained in UPSTREAM-LICENSE.txt. The two original
+TypeScript files in upstream/ are byte-for-byte copies of src/types.ts
+and src/lib/calculations.ts. Their digests are recorded in build.mjs.
+
+The compiled UI bundles the calculation functions into a classic Worker.
+The form, validation, presentation, import and export logic and version
+binding are new. Upstream host integration, server, example data, images,
+React components, HTML and styles are excluded.

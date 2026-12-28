@@ -1,0 +1,17 @@
+# Optional override. The application receives only the private RPC socket.
+services:
+  app: &worker_execution
+    environment:
+      FERAE_EXECUTION_SOCKET: /run/vibe-execution/service.sock
+    # Compose evaluates nested :? even when the outer variable is set.
+    # Fail closed at container creation if neither mapped GID is configured.
+    group_add:
+      - "${FERAE_EXECUTION_GID:-${VIBE_EXECUTION_GID:-ferae-missing-execution-gid}}"
+    volumes:
+      - type: bind
+        source: ${FERAE_EXECUTION_DIR:-${VIBE_EXECUTION_DIR:-/run/vibe-execution}}
+        target: /run/vibe-execution
+        read_only: true
+        bind:
+          create_host_path: false
+  worker: *worker_execution

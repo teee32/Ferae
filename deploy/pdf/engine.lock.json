@@ -1,0 +1,23 @@
+{
+  "version": 1,
+  "engine": "poppler",
+  "upstream_version": "22.12.0",
+  "debian_snapshot": "20261115T000000Z",
+  "repositories": [
+    "https://snapshot.debian.org/archive/debian/20261115T000000Z",
+    "https://snapshot.debian.org/archive/debian-security/20261115T000000Z"
+  ],
+  "packages": {
+    "poppler-utils": "22.12.0-2+deb12u3",
+    "curl": "7.88.1-10+deb12u15",
+    "fonts-noto-core": "20201225-1",
+    "fonts-noto-cjk": "1:20220127+repack1-1"
+  },
+  "amd64_deb_sha256": {
+    "poppler-utils": "7e328919d626d9d988832eb1e4adff4ceed275abcdabcb61ec0b3bf2dc64260d",
+    "fonts-noto-core": "58f4f0bb6720f919f92096b3508e1412a0f1544424ade6c5b5bf1eb694dd64ba",
+    "fonts-noto-cjk": "4a2515eb6db3978b897fef9709ed0d2b1f4c6c4df4d83d6c4ef65f71f1b1f502"
+  },
+  "source_package": "poppler=22.12.0-2+deb12u3",
+  "native_bundles": "Each target must provide its reviewed self-contained engine manifest; no unverified binary is downloaded at runtime."
+}

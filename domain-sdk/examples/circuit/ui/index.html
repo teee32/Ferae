@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>网表工作台</title>
+<style>
+:root{color-scheme:dark;font:16px system-ui;--line:color-mix(in srgb,CanvasText 25%,Canvas)}
+body{margin:4vw}header,nav{display:flex;align-items:center;gap:.75rem;flex-wrap:wrap}h1{font-size:1.4rem;margin-right:auto}
+main{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,24rem),1fr));gap:1.2rem}
+h2{font:1rem monospace;margin:1rem 0}textarea,pre{margin:0;width:100%;box-sizing:border-box;padding:1rem;height:56vh;overflow:auto;border:1px solid var(--line);border-radius:.3rem;font:1rem/1.7 monospace}
+button{font:inherit;padding:.55rem .85rem;border:1px solid var(--line);border-radius:.3rem;cursor:pointer}button:disabled{opacity:.5;cursor:default}
+#run:enabled{background:Highlight;color:HighlightText}output{overflow-wrap:anywhere}footer{padding:1rem 0;font:1rem monospace}
+</style>
+<header><h1>网表工作台</h1><nav>
+<button disabled id="save">保存网表</button><button disabled id="run">运行 ngspice</button><button hidden id="cancel">取消</button>
+</nav></header>
+<output id="ready"></output>
+<main>
+<section><h2 id="file">输入</h2><textarea id="editor" disabled aria-label="SPICE 网表" spellcheck="false"></textarea></section>
+<section><h2>ngspice · 原始输出</h2><pre id="raw"></pre></section>
+</main>
+<footer><output id="status" aria-live="polite"></output></footer>
+<script type="module" src="./main.js"></script></html>
