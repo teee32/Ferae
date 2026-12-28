@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Ferae · 个人记忆接入示例</title>
+  <link rel="stylesheet" href="/app.css">
+  <script type="module" src="/memory.js"></script>
+</head>
+<body>
+<main>
+  <header>
+    <p class="brand">Ferae <span>API v1</span></p>
+    <h1>个人长期记忆</h1>
+    <p><a href="/">返回接入示例或注册账号</a> · 本页只操作本人的全局偏好。</p>
+    <p id="identity"></p>
+    <div class="row">
+      <button id="signIn" hidden>Passkey 登录</button>
+      <button id="refresh" class="quiet">重新读取</button>
+      <button id="signOut" class="quiet" hidden>退出账号</button>
+    </div>
+  </header>
+  <div class="notice"><output id="status" role="status" aria-live="polite">正在核对账号…</output></div>
+  <fieldset id="panel" disabled hidden>
+    <legend>本人记忆</legend>
+    <section>
+      <h2>使用设置</h2>
+      <p id="summary"></p>
+      <p>暂停会停止后续召回和自动学习，保留记录及授权设置。重新开启会恢复这些设置。本示例不添加模型目的地，也不调用外部模型。</p>
+      <div class="row">
+        <button id="switch"></button>
+        <button id="organize" class="quiet">整理一批</button>
+      </div>
+      <p id="job" role="status"></p>
+    </section>
+    <section>
+      <h2>添加一条偏好</h2>
+      <p>只录入可以交给已许可模型的非敏感内容。先保存为待确认，核对后再决定是否使用。</p>
+      <label>偏好内容<input id="draft" maxlength="2000" autocomplete="off" placeholder="例如 我喜欢先看结论，再看推导"></label>
+      <div class="row"><button id="save">保存候选</button></div>
+    </section>
+    <section>
+      <h2>查看与更正</h2>
+      <p>按更新时间排列，每页最多 10 条。确认后，适用的问答可能自动引用这条偏好。</p>
+      <div class="row">
+        <label>全局偏好<select id="list"></select></label>
+        <button id="previous" class="quiet">上一页</button>
+        <button id="next" class="quiet">下一页</button>
+      </div>
+      <div id="details" hidden>
+        <p id="source"></p>
+        <label>已保存的内容<textarea rows="3" id="content" maxlength="2000" autocomplete="off"></textarea></label>
+        <div class="row">
+          <button id="edit">保存更正</button>
+          <button id="confirm">确认使用</button>
+          <button id="reject" class="quiet">拒绝候选</button>
+          <button id="forget" class="quiet">遗忘这条</button>
+        </div>
+      </div>
+    </section>
+    <section>
+      <h2>在服务内预览召回</h2>
+      <div class="row">
+        <label>试着提问<input id="query" autocomplete="off" maxlength="1000" placeholder="如何简要说明推导"></label>
+        <button id="preview">预览</button>
+      </div>
+      <p>只用全文和偏好匹配，实际发送给模型的内容还受任务和授权范围约束。</p>
+      <ol id="hits"></ol>
+    </section>
+  </fieldset>
+</main>
+</body>
+</html>

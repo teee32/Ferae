@@ -1,3 +1,4 @@
+import { jobById as memoryJob, observed as observeMemory, type PublicJob } from '../memory/jobs.js';
 import { streamCorsHeaders } from '../client-origins.js';
 import type { EventEmitter } from 'node:events';
 import { observeRuns, readRun, type Snapshot } from '../runs/store.js';
@@ -10,6 +11,7 @@ import type { User } from '../types.js';
 import { uuid } from '../validation.js';
 import { assertJobAccess, getJob } from './jobs.js';
 import { converse, parseConversationInput } from './conversations.js';
+import { conversationHistory, scopeChanged } from './conversation-scope.js';
 import type { ResearchJob } from './types.js';
 import { privateStreamHeaders } from '../http-cache.js';
 
@@ -114,14 +116,14 @@ export async function registerResearchEvents(app: FastifyInstance, checkpoints?:
     await Promise.allSettled(handlers);
   });
   type Observer = {
-    shared: boolean; session: string; id: string; cursor: string; events: ReturnType<typeof stream>; finish(): void;
+    shared: boolean; memory: boolean; session: string; id: string; cursor: string; events: ReturnType<typeof stream>; finish(): void;
   };
   const observers = new Set<Observer>();
-  function deliver(observer: Observer, job: ResearchJob | Snapshot) {
+  function deliver(observer: Observer, job: ResearchJob | Snapshot | PublicJob) {
     const terminal = ['succeeded','failed','cancelled'].includes(job.status);
     if (observer.cursor !== job.event_cursor || terminal) {
       const completion = terminal ? { id: job.id, status: job.status } : undefined;
-      observer.events.send(observer.shared ? 'run' : 'job', job, job.event_cursor, completion);
+      observer.events.send(observer.shared ? 'run' : observer.memory ? 'memory_job' : 'job', job, job.event_cursor, completion);
       observer.cursor = job.event_cursor!;
     } else observer.events.idle();
     if (terminal) observer.finish();
@@ -142,7 +144,16 @@ export async function registerResearchEvents(app: FastifyInstance, checkpoints?:
         else reject(observer,new HttpError(403,'access_changed','运行权限已撤销'));
       }
     }
-    batch = batch.filter(o=>!o.shared);
+    const personal = batch.filter(o=>o.memory);
+    if (personal.length) {
+      const snapshots = await observeMemory(personal);
+      for (const observer of personal) {
+        const snapshot = snapshots.get(observer.session+':'+observer.id);
+        if (snapshot) deliver(observer,snapshot);
+        else reject(observer,new HttpError(403,'access_changed','整理任务访问权限已变化'));
+      }
+    }
+    batch = batch.filter(o=>!o.shared && !o.memory);
     if (!batch.length) return;
     // Read the session and the job from one snapshot. Group by requester so
     // 24 tabs don't fetch 24 copies of a potentially large private payload.
@@ -232,17 +243,23 @@ export async function registerResearchEvents(app: FastifyInstance, checkpoints?:
     clearInterval(timer);
     await polling;
   });
-  for (const shared of [false,true]) app.get<{ Params: { id: string }; Querystring: { cursor?: string } }>(shared ? '/api/v1/runs/:id/events' : '/api/v1/jobs/:id/events', async (request, reply) => {
+  const streams = [
+    { shared:false,memory:false,path:'/api/v1/jobs/:id/events' },
+    { shared:true,memory:false,path:'/api/v1/runs/:id/events' },
+    { shared:false,memory:true,path:'/api/v1/memory/jobs/:id/events' },
+  ];
+  for (const { shared,memory,path } of streams) app.get<{ Params: { id: string }; Querystring: { cursor?: string } }>(path, async (request, reply) => {
     const id = uuid(request.params.id).toLowerCase();
     const cursor = request.headers['last-event-id'] ?? request.query.cursor ?? '';
     if (typeof cursor!=='string' || !/^\d{0,19}$/.test(cursor)) throw new HttpError(400,'invalid_cursor','事件游标无效');
     const before = generation;
-    const job = shared ? await readRun(requireUser(request),id) : await getJob(requireUser(request),id,'subscribe');
+    const job = shared ? await readRun(requireUser(request),id) : memory ? await memoryJob(requireUser(request),id)
+      : await getJob(requireUser(request),id,'subscribe');
     const tracked = trackedStream(request, reply);
     if (!tracked) return;
     const { events, finish } = tracked;
     await new Promise<void>(resolve => {
-      const observer: Observer = { shared,session: request.session!.id,id,cursor,events,finish() {
+      const observer: Observer = { shared,memory,session: request.session!.id,id,cursor,events,finish() {
         if (!observers.delete(observer)) return;
         pending.delete(observer);
         finish();
@@ -277,7 +294,11 @@ export async function registerResearchEvents(app: FastifyInstance, checkpoints?:
       const result = await converse(user, input, events.signal, async (stage) => {
         await currentUser(request); events.signal.throwIfAborted(); events.send('progress', { stage });
       });
-      await currentUser(request); events.signal.throwIfAborted(); events.send('complete', result);
+      // Session checks can wait behind a revocation. Re-read the saved target
+      // with the same source and memory rules as JSON history before streaming.
+      const reader = await currentUser(request);
+      if (!(await conversationHistory(reader, input.project_id, { kind: 'answer', id: result.id })).items.length) throw scopeChanged();
+      events.signal.throwIfAborted(); events.send('complete', result);
     } catch (error) { if (!events.signal.aborted) events.send('error', publicError(error)); }
     finally { clearInterval(timer); finish(); }
   });

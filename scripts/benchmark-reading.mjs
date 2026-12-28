@@ -7,13 +7,13 @@ import { monitorEventLoopDelay } from 'node:perf_hooks';
 import { setTimeout as delay } from 'node:timers/promises';
 import { mkdtemp, rm, mkdir } from 'node:fs/promises';
 import assert from 'node:assert/strict';
-import { requireDisposableDatabase } from '../tests/v2/disposable-database.mjs';
+import { requireDisposableDatabase } from '../tests/database/disposable-database.mjs';
 
 requireDisposableDatabase();
 assert.ok(!process.env.DATABASE_URL_FILE && !process.env.DATA_DIR_FILE);
-assert.equal(process.env.VIBE_INTEGRATION_TESTS, '1');
+assert.equal(process.env.FERAE_INTEGRATION_TESTS, '1');
 const origin = 'http://127.0.0.1:4399';
-const headers = (token) => ({ cookie: 'vibe_session=' + token, origin });
+const headers = (token) => ({ cookie: 'ferae_session=' + token, origin });
 async function upload(token, project, index, signal) {
   const form = new FormData();
   if (project) form.set('project_id', project);
@@ -70,7 +70,7 @@ async function load({ reader, writer, project, doc, browser, background, capacit
     const driver = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH });
     try {
       const page = await driver.newPage({ viewport: { width: 1440, height: 900 } });
-      await page.context().addCookies([{ url: origin, name: 'vibe_session', value: reader }]);
+      await page.context().addCookies([{ url: origin, name: 'ferae_session', value: reader }]);
       const uploads = submit();
       const note = await (
         await fetch(root + '/projects/' + project + '/notes', {

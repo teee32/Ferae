@@ -49,7 +49,7 @@ test('Chromium consumes an installed tarball, verifies passkeys and PRF, hashes 
     const raw = Buffer.concat(chunks);
     const body = raw.length && req.headers['content-type']?.startsWith('application/json') ? JSON.parse(raw) : undefined;
     const cookie = req.headers.cookie?.split('; ') ?? [];
-    const signedIn = session && cookie.includes('vibe_session=' + session.id);
+    const signedIn = session && cookie.includes('ferae_session=' + session.id);
     if (req.headers.origin === frontendOrigin) {
       assert.ok(['/api/v1/auth/me', '/api/v1/projects'].includes(path));
       res.setHeader('Access-Control-Allow-Origin', frontendOrigin);
@@ -96,12 +96,12 @@ test('Chromium consumes an installed tarball, verifies passkeys and PRF, hashes 
             ...(action === 'unlock' && { allowCredentials: [{ id: credential.id }] }),
           });
         challenge = { action, id: randomUUID(), value: options.challenge };
-        res.setHeader('Set-Cookie', 'vibe_challenge=' + challenge.id + '; HttpOnly; SameSite=Strict; Path=/');
+        res.setHeader('Set-Cookie', 'ferae_challenge=' + challenge.id + '; HttpOnly; SameSite=Strict; Path=/');
         return json({ challenge_id: challenge.id, options });
       }
       assert.equal(challenge.action, action);
       assert.equal(body.challenge_id, challenge.id);
-      assert.ok(cookie.includes('vibe_challenge=' + challenge.id));
+      assert.ok(cookie.includes('ferae_challenge=' + challenge.id));
       assert.deepEqual(body.response.clientExtensionResults, {}, 'Browser extension material must not leave the client');
       const check = {
         response: body.response, expectedChallenge: challenge.value, expectedOrigin: origin,
@@ -123,7 +123,7 @@ test('Chromium consumes an installed tarball, verifies passkeys and PRF, hashes 
         logins++;
       }
       session = { id: randomUUID(), view: { user, csrf_token: randomUUID() } };
-      res.setHeader('Set-Cookie', 'vibe_session=' + session.id + '; HttpOnly; SameSite=Strict; Path=/');
+      res.setHeader('Set-Cookie', 'ferae_session=' + session.id + '; HttpOnly; SameSite=Strict; Path=/');
       return json(session.view);
     }
     if (path === '/api/v1/projects') {
@@ -132,7 +132,7 @@ test('Chromium consumes an installed tarball, verifies passkeys and PRF, hashes 
     }
     if (path === '/api/v1/auth/logout') {
       session = undefined;
-      res.setHeader('Set-Cookie', 'vibe_session=; Max-Age=0; HttpOnly; SameSite=Strict; Path=/');
+      res.setHeader('Set-Cookie', 'ferae_session=; Max-Age=0; HttpOnly; SameSite=Strict; Path=/');
       return json({ logged_out: true });
     }
     if (path === '/api/v1/auth/passkeys') return json({ items: [{ credential_id: credential.id }] });

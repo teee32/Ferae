@@ -1,3 +1,4 @@
+import { consumeMemory } from '../memory/worker.js';
 import { localQueues, WorkAvailable } from './availability.js';
 import { localBudget } from '../scheduling/budget.js';
 import { mayHaveWork } from '../scheduling/idle.js';
@@ -130,8 +131,9 @@ async function consumeInteractive(signal: AbortSignal, executors: readonly Execu
     try {
       const observed = available.generation;
       const idle = emptyAt === observed && !await mayHaveWork('interactive');
-      const job = idle || signal.aborted ? null : await claimJob('interactive');
+      const job = idle || signal.aborted ? null : await claimJob('interactive', undefined, signal);
       if (job) {
+        if (signal.aborted) { await releaseInterruptedJob(job); break; }
         emptyAt = undefined;
         foregroundActivity();
         await execute(job, signal, executors);
@@ -165,7 +167,7 @@ async function consumeBatch(controller: BatchController, signal: AbortSignal, ex
       }
       const observed = available.generation;
       const idle = emptyAt === observed && !await mayHaveWork('batch');
-      const job = idle || signal.aborted ? null : await claimJob('batch', { budget: controller.budget, limit });
+      const job = idle || signal.aborted ? null : await claimJob('batch', { budget: controller.budget, limit }, signal);
       if (!job) {
         // A running job can release a resource or enqueue new enrichment
         // while the SQL probe is in flight. Do not lose that wakeup.
@@ -201,6 +203,6 @@ async function consumeBatch(controller: BatchController, signal: AbortSignal, ex
 export async function startResearchWorker(executors: readonly Executor[] = []): Promise<() => Promise<void>> {
   const stop = new AbortController();
   const controller = new BatchController(localBudget());
-  const loops = Promise.all([consumeBatch(controller, stop.signal, executors), consumeInteractive(stop.signal, executors)]);
+  const loops = Promise.all([consumeBatch(controller, stop.signal, executors), consumeInteractive(stop.signal, executors), consumeMemory(stop.signal)]);
   return async () => { stop.abort(); await loops; };
 }

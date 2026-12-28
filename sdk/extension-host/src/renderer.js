@@ -286,7 +286,7 @@
     worker.postMessage(data);
   }
   function start(event) {
-    if (event.source !== parent || event.data?.type !== 'vibe:mount:1' || event.ports.length !== 1) return;
+    if (event.source !== parent || event.data?.type !== 'ferae:mount:1' || event.ports.length !== 1) return;
     window.removeEventListener('message', start);
     port = event.ports[0];
     try {

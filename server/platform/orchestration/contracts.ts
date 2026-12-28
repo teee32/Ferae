@@ -25,10 +25,11 @@ const taskInfo = specSchema.extend({
   }).optional(),
   usage: meter.partial(), charged: meter, budget: budgetSchema,
 });
-const group = schema(groupInfo.extend({
+const details = groupInfo.extend({
   review_pending: z.boolean().optional(),
   tasks: z.array(taskInfo), budget: budgetSchema, charged: meter,
-}));
+});
+const group = schema(details.extend({ tasks: z.array(taskInfo.omit({ memory: true })) }));
 const event = schema(z.strictObject({
   cursor: z.string(), task_key: z.string().nullable(), kind: z.string(),
   stage: z.string().nullable(), created_at: z.iso.datetime({ offset: true }),
@@ -48,7 +49,8 @@ export const agentContracts: ContractMap = {
   },
   'GET /agent-groups/:id': {
     summary: 'Read the current task group, selected context, results, usage and outstanding reservations',
-    response: { 200: group },
+    querystring: obj({ include_memory: { ...bool, default: false } }),
+    response: { 200: schema(details) },
   },
   'POST /agent-groups/:id/actions': {
     summary: 'Control a group or a task at the specified revision. Replaying the same action is safe.',

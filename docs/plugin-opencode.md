@@ -41,7 +41,7 @@ Ferae 可以从 OpenCode 的项目配置提取待审阅的 MCP 服务器声明�
 
 ## 依据与真实样本
 
-以下已测结果、失败记录和测量来自 `079661574794a3fff9b2910374d75deadf1de40f:docs/plugin-opencode.md`，仅反映当时的输入与环境。当前版本请按文末命令在[隔离测试环境](architecture/platform-validation.md)复验。
+下表记录按指定上游提交取得的样本和当时的导入结果。当前版本请按文末命令在[隔离测试环境](architecture/platform-validation.md)复验。
 
 核对 [OpenCode 的配置说明](https://github.com/anomalyco/opencode/blob/3df3d3eeea8bd253dc0e0d7a69d86b2604573ac4/services/site/src/docs/content/config.mdx)、[新版](https://github.com/anomalyco/opencode/blob/3df3d3eeea8bd253dc0e0d7a69d86b2604573ac4/services/site/src/docs/content/mcp-servers.mdx)及[旧版 MCP 文档](https://github.com/anomalyco/opencode/blob/3df3d3eeea8bd253dc0e0d7a69d86b2604573ac4/services/site/src/docs/v1/content/mcp-servers.mdx)。在同一提交的 [配置解析](https://github.com/anomalyco/opencode/blob/3df3d3eeea8bd253dc0e0d7a69d86b2604573ac4/packages/core/src/config.ts)、[变量替换](https://github.com/anomalyco/opencode/blob/3df3d3eeea8bd253dc0e0d7a69d86b2604573ac4/packages/core/src/config/variable.ts)、[兼容转换](https://github.com/anomalyco/opencode/blob/3df3d3eeea8bd253dc0e0d7a69d86b2604573ac4/packages/core/src/config/normalize.ts)和 [MCP 客户端](https://github.com/anomalyco/opencode/blob/3df3d3eeea8bd253dc0e0d7a69d86b2604573ac4/packages/core/src/mcp/index.ts)确认了上述语义。采用 [Microsoft jsonc-parser 3.3.1](https://github.com/microsoft/node-jsonc-parser)（MIT），在生成对象前遍历键、注释、值与深度。环境解析和自动连接会带入宿主权限，故未移植。
 
@@ -60,12 +60,12 @@ Ferae 可以从 OpenCode 的项目配置提取待审阅的 MCP 服务器声明�
 
 ## 复验
 
-先按仓库测试说明准备一次性数据库与 `work/v2-tests/.env`。将原文件放入 `work/opencode-samples/<复验 ID>/opencode.jsonc`，仅 zure 使用 `opencode.json`。可设 `VIBE_OPENCODE_CACHE` 指向自备缓存。也可仅对第二条命令设 `VIBE_OPENCODE_FETCH=1`，允许测试脚本通过 curl 从固定的 GitHub 原始文件地址读取缺失声明，不跟随重定向，不保存下载副本。两种方式都检查摘要。
+先按仓库测试说明准备一次性数据库与 `work/database-tests/.env`。将原文件放入 `work/opencode-samples/<复验 ID>/opencode.jsonc`，仅 zure 使用 `opencode.json`。可设 `FERAE_OPENCODE_CACHE` 指向自备缓存。也可仅对第二条命令设 `FERAE_OPENCODE_FETCH=1`，允许测试脚本通过 curl 从固定的 GitHub 原始文件地址读取缺失声明，不跟随重定向，不保存下载副本。两种方式都检查摘要。
 
 ```sh
-node --import tsx --test tests/v2/platform-opencode.test.ts
-VIBE_INTEGRATION_TESTS=1 node --env-file=work/v2-tests/.env --import tsx \
-  --test --test-concurrency=1 tests/v2/platform-opencode-upstream.mjs
+node --import tsx --test tests/plugins/platform-opencode.test.ts
+FERAE_INTEGRATION_TESTS=1 node --env-file=work/database-tests/.env --import tsx \
+  --test --test-concurrency=1 tests/plugins/platform-opencode-upstream.mjs
 ```
 
-当时的定向验证 22 项通过，0 失败，0 跳过。包括 [OpenCode 本地边界](../tests/v2/platform-opencode.test.ts) 5 项、[上游声明](../tests/v2/platform-opencode-upstream.mjs) 1 项与 6 个子测试，以及原有市场转换、敏感配置和真实归档回归 10 项。另从锁定地址重新读取六份公开文件，逐一确认与离线缓存及上表摘要一致。该组验证范围为解析、SDK 与服务端，未计入浏览器、CLI 和远端工具执行测试。
+当时的定向验证 22 项通过，0 失败，0 跳过。包括 [OpenCode 本地边界](../tests/plugins/platform-opencode.test.ts) 5 项、[上游声明](../tests/plugins/platform-opencode-upstream.mjs) 1 项与 6 个子测试，以及原有市场转换、敏感配置和真实归档回归 10 项。另从锁定地址重新读取六份公开文件，逐一确认与离线缓存及上表摘要一致。该组验证范围为解析、SDK 与服务端，未计入浏览器、CLI 和远端工具执行测试。

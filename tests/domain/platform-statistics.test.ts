@@ -14,7 +14,7 @@ async function example(tools: Binding[], locale: string) {
   let blocks: Block[] = [];
   let click!: (event: Action) => Promise<void>;
   const runs: (Binding & Target)[] = [];
-  const Vibe = {
+  const Ferae = {
     ready: Promise.resolve({ tools, locale, width: 320, canWrite: true }),
     render: (view: Block[]) => { blocks = structuredClone(view); },
     onAction: (handler: typeof click) => { click = handler; },
@@ -27,7 +27,7 @@ async function example(tools: Binding[], locale: string) {
       yield { stage: 'failed', status: 'failed', error_code: 'plugin_nonzero_exit' };
     },
   };
-  await runInNewContext(source, { Vibe });
+  await runInNewContext(source, { Ferae });
   return { view: () => blocks, runs, click };
 }
 

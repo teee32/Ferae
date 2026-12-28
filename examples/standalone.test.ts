@@ -73,7 +73,7 @@ test('trusted session, delegated token and model key stay on separate HTTP reque
       fail ||= !!cookie || authorization !== 'Bearer ' + key || payload.includes(project) || payload.includes(session);
       return send({ choices: [{ message: { content: modelEcho ? key : 'test transport' } }] });
     }
-    fail ||= origin !== userOrigin || !!authorization || cookie !== 'vibe_session=' + session;
+    fail ||= origin !== userOrigin || !!authorization || cookie !== 'ferae_session=' + session;
     if (path === '/api/v1/run-tools') return send({ items: [] });
     if (path === '/api/v1/projects/' + project + '/external-clients') {
       fail ||= !payload.includes('plot_csv') || !payload.includes(id);

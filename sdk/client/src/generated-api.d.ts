@@ -2090,6 +2090,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/memory/jobs/{id}/events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * 用游标订阅整理任务状态与终态
+         * @description Subscribe to memory_job snapshots, complete and error events. Terminal snapshots always replay.
+         */
+        get: operations["get_memory_jobs__id_events"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/jobs/{id}/outcomes": {
         parameters: {
             query?: never;
@@ -3230,6 +3250,510 @@ export interface paths {
          * @description Send one approved revision to an authorized embedding provider for pgvector search
          */
         post: operations["post_projects__projectId_knowledge__entryId_index"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/memory/ownership": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * 仅枚举本人可遗忘的条目标识和版本，含已无权查看的来源
+         * @description List up to 100 private erasure handles, including lost sources. No content or scope.
+         */
+        get: operations["get_memory_ownership"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/memory/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * 按单一范围导出已确认、无外部来源依赖的非本地专用内容
+         * @description Export up to 50 approved private notes in one exact scope, without dependent sources or permissions.
+         */
+        post: operations["post_memory_export"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/memory/import": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * 将一页个人记忆作为候选导入，不继承授权、分享或身份
+         * @description Import one private page as pending, selected-only candidates. Agent bundles require a destination identity.
+         */
+        post: operations["post_memory_import"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/memory/tools": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * 调用受限的 Agent 记忆工具，变更现有记忆只产生审核请求
+         * @description Run one bounded host tool. Recall yields references. Changes to existing items require owner review.
+         */
+        post: operations["post_memory_tools"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/memory/tools/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * 核对设置、身份、范围和版本后执行一次编辑或遗忘
+         * @description Owner action only. Apply one exact reviewed change under current scope and version checks.
+         */
+        post: operations["post_memory_tools_approve"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/memory/jobs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * 查询最近 50 个后台整理和索引任务
+         * @description List up to 50 recent private maintenance jobs.
+         */
+        get: operations["get_memory_jobs"];
+        put?: never;
+        /**
+         * 提交一次本地整理，或给明确选定的条目发送一批向量请求
+         * @description Organize a batch of up to 32 changes or explicitly authorize one embedding batch of up to 16 items.
+         */
+        post: operations["post_memory_jobs"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/memory/jobs/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * 读取私有整理任务状态和计数
+         * @description Read one job snapshot without its private input or grant.
+         */
+        get: operations["get_memory_jobs__id"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/memory/jobs/{id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * 取消任务并阻止迟到结果提交
+         * @description Fence the current lease against late publication.
+         */
+        post: operations["post_memory_jobs__id_cancel"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/memory/experience": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * 提炼一份已结束任务的结构化回执
+         * @description Propose a method or lesson from a specific terminal event.
+         */
+        post: operations["post_memory_experience"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/memory/items/{id}/reflect": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * 核对来源、关联、冲突与方法提议条件
+         * @description Inspect conflicts and relationships. No inference or provider call.
+         */
+        get: operations["get_memory_items__id_reflect"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/memory/items/{id}/proposal": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * 从重复成功并已确认的方法生成待审模板和技能草稿
+         * @description Prepare an inert skill checklist and an optional, parameterized workflow draft.
+         */
+        post: operations["post_memory_items__id_proposal"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/memory/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * 读取记忆配置、发送范围与版本
+         * @description Read personal memory settings. Version zero is disabled and has no provider destinations.
+         */
+        get: operations["get_memory_settings"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * 更新个人开关、跨项目范围和允许发送的提供商修订
+         * @description Patch settings at expected_version. Destinations do not grant model execution.
+         */
+        patch: operations["patch_memory_settings"];
+        trace?: never;
+    };
+    "/api/v1/memory/agents": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * 列出自己的长期 Agent 身份
+         * @description List personal, stable agent identities.
+         */
+        get: operations["get_memory_agents"];
+        put?: never;
+        /**
+         * 新建身份或仅复制身份资料
+         * @description Create an identity. copy_from copies metadata only.
+         */
+        post: operations["post_memory_agents"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/memory/agents/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * 删除身份并遗忘其全部记忆
+         * @description Remove a persona and forget all memories belonging to it.
+         */
+        delete: operations["delete_memory_agents__id"];
+        options?: never;
+        head?: never;
+        /**
+         * 重命名 Agent 或更换模板版本，保持原身份
+         * @description Rename or upgrade a persona while preserving its identity.
+         */
+        patch: operations["patch_memory_agents__id"];
+        trace?: never;
+    };
+    "/api/v1/memory/recall": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * 预览限定预算的召回结果，可选已授权的向量模型
+         * @description Preview the bounded selection. Semantic and hybrid require an explicitly allowed embedding revision.
+         */
+        post: operations["post_memory_recall"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/memory/items/{id}/index": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * 索引一条已确认的自动记忆
+         * @description Explicitly embed a confirmed automatic item using this revision and its active execution grant.
+         */
+        post: operations["post_memory_items__id_index"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/memory/search": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * 按指定范围、关键词和状态查询记忆
+         * @description Page one exact private scope, or explicitly shared records of one project. No model call.
+         */
+        post: operations["post_memory_search"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/memory/stats": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * 统计当前范围内可读的记忆和使用次数
+         * @description Count only authorized records of one scope, independent of pagination.
+         */
+        post: operations["post_memory_stats"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/memory/items": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * 保存记忆或提出待确认的候选
+         * @description Retain one item. Review pending candidates separately, including conflicts and source notes.
+         */
+        post: operations["post_memory_items"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/memory/items/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * 查看当前内容、来源与确认状态
+         * @description Read current content and provenance if all sources are still visible.
+         */
+        get: operations["get_memory_items__id"];
+        put?: never;
+        post?: never;
+        /**
+         * 遗忘所有版本并停用相关的派生内容
+         * @description Forget current and historical content and invalidate dependent outputs.
+         */
+        delete: operations["delete_memory_items__id"];
+        options?: never;
+        head?: never;
+        /**
+         * 更正记忆，同时撤回旧版分享及索引
+         * @description Correct an item. This retires its former share and embedding.
+         */
+        patch: operations["patch_memory_items__id"];
+        trace?: never;
+    };
+    "/api/v1/memory/items/{id}/review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * 确认或拒绝候选，显式替换冲突的旧版本
+         * @description Confirm or reject one candidate. A competing slot requires replace with the previous ID and version.
+         */
+        post: operations["post_memory_items__id_review"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/memory/items/{id}/share": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * 分享或撤回已确认的项目条目
+         * @description Publish or withdraw one confirmed manual project memory. Requires current version.
+         */
+        post: operations["post_memory_items__id_share"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/memory/items/{id}/versions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * 按版本倒序查看修订历史
+         * @description List up to 50 prior and current versions, newest first. Only available to the original owner.
+         */
+        get: operations["get_memory_items__id_versions"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/memory/uses/{kind}/{targetId}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * 核对一次回答、消息、检查点或任务实际采用的版本
+         * @description Read private usage receipts without raw content. Use conversation, message, checkpoint or agent_job.
+         */
+        get: operations["get_memory_uses__kind__targetId"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -28527,6 +29051,156 @@ export interface operations {
             };
         };
     };
+    get_memory_jobs__id_events: {
+        parameters: {
+            query?: {
+                /** @description 上一次成功处理的游标，不做数值运算。 */
+                cursor?: string;
+            };
+            header?: {
+                /** @description 最后处理成功的事件 ID。仅对同一个流恢复，按字符串原样传递。 */
+                "last-event-id"?: string;
+                /** @description 登录后从 GET /api/v1/auth/me 取得。用于绑定当前会话，无 Origin 的会话写请求必须发送。 */
+                "X-CSRF-Token"?: string;
+            };
+            path: {
+                /** @description 路径中 jobs 资源的标识。使用该资源响应中的 id。 */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/event-stream": string;
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Authentication required or session changed */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Insufficient permission, rejected origin or missing CSRF token */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Resource not found or no longer visible */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Conflict with the current version or state */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Payload too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Unsupported media type */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Input cannot be processed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Rate or capacity limit reached */
+            429: {
+                headers: {
+                    /** @description 如有返回，按秒数或 HTTP 日期等待。仅在可安全重试时重新提交。 */
+                    "Retry-After"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Unexpected service error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Upstream service failed */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Required component unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Other service error before response streaming begins */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
     get_jobs__id_outcomes: {
         parameters: {
             query?: never;
@@ -28711,6 +29385,17 @@ export interface operations {
                     include_archived?: boolean;
                     /** @enum {string} */
                     retrieval_mode?: "fulltext" | "hybrid";
+                    memory?: {
+                        /** @enum {string} */
+                        mode?: "off" | "auto" | "selected";
+                        /** Format: uuid */
+                        agent_id?: string;
+                        items?: {
+                            /** Format: uuid */
+                            id: string;
+                            version: number;
+                        }[];
+                    };
                 } & {
                     [key: string]: unknown;
                 };
@@ -30580,6 +31265,17 @@ export interface operations {
                     include_archived?: boolean;
                     /** @enum {string} */
                     retrieval_mode?: "fulltext" | "hybrid";
+                    memory?: {
+                        /** @enum {string} */
+                        mode?: "off" | "auto" | "selected";
+                        /** Format: uuid */
+                        agent_id?: string;
+                        items?: {
+                            /** Format: uuid */
+                            id: string;
+                            version: number;
+                        }[];
+                    };
                 } & {
                     [key: string]: unknown;
                 };
@@ -41713,6 +42409,6020 @@ export interface operations {
             };
         };
     };
+    get_memory_ownership: {
+        parameters: {
+            query?: {
+                /** @description 同一查询上一页返回的 next_after，原样传递。 */
+                after?: string;
+            };
+            header?: {
+                /** @description 登录后从 GET /api/v1/auth/me 取得。用于绑定当前会话，无 Origin 的会话写请求必须发送。 */
+                "X-CSRF-Token"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: {
+                            /** Format: uuid */
+                            id: string;
+                            version: number;
+                        }[];
+                        /** Format: uuid */
+                        next_after: string | null;
+                    };
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Authentication required or session changed */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Insufficient permission, rejected origin or missing CSRF token */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Resource not found or no longer visible */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Conflict with the current version or state */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Payload too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Unsupported media type */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Input cannot be processed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Rate or capacity limit reached */
+            429: {
+                headers: {
+                    /** @description 如有返回，按秒数或 HTTP 日期等待。仅在可安全重试时重新提交。 */
+                    "Retry-After"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Unexpected service error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Upstream service failed */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Required component unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Other service error before response streaming begins */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    post_memory_export: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description 浏览器发送的精确来源，必须是 PUBLIC_ORIGIN 或明确配置的可信客户端。没有会话时写入也需受信来源。 */
+                Origin?: string;
+                /** @description 登录后从 GET /api/v1/auth/me 取得。用于绑定当前会话，无 Origin 的会话写请求必须发送。 */
+                "X-CSRF-Token"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: uuid */
+                    after?: string;
+                    /** Format: uuid */
+                    agent_id?: string;
+                    /** Format: uuid */
+                    project_id?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        bundle: {
+                            /** @enum {string} */
+                            format: "ferae.memory.v1";
+                            /** Format: uuid */
+                            project_id: string | null;
+                            agent: {
+                                name: string;
+                                role: string;
+                                template_key: string | null;
+                                template_version: string | null;
+                            } | null;
+                            items: {
+                                content: string;
+                                /** @enum {string} */
+                                category: "preference" | "profile" | "goal" | "decision" | "hypothesis" | "method" | "lesson" | "observation";
+                                slot: string | null;
+                                importance: number;
+                                /** Format: date-time */
+                                expires_at: string | null;
+                            }[];
+                        };
+                        /** Format: uuid */
+                        next_after: string | null;
+                    };
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Authentication required or session changed */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Insufficient permission, rejected origin or missing CSRF token */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Resource not found or no longer visible */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Conflict with the current version or state */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Payload too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Unsupported media type */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Input cannot be processed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Rate or capacity limit reached */
+            429: {
+                headers: {
+                    /** @description 如有返回，按秒数或 HTTP 日期等待。仅在可安全重试时重新提交。 */
+                    "Retry-After"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Unexpected service error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Upstream service failed */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Required component unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Other service error before response streaming begins */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    post_memory_import: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description 浏览器发送的精确来源，必须是 PUBLIC_ORIGIN 或明确配置的可信客户端。没有会话时写入也需受信来源。 */
+                Origin?: string;
+                /** @description 登录后从 GET /api/v1/auth/me 取得。用于绑定当前会话，无 Origin 的会话写请求必须发送。 */
+                "X-CSRF-Token"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    bundle: {
+                        /** @enum {string} */
+                        format: "ferae.memory.v1";
+                        /** Format: uuid */
+                        project_id: string | null;
+                        agent: {
+                            name: string;
+                            role: string;
+                            template_key: string | null;
+                            template_version: string | null;
+                        } | null;
+                        items: {
+                            content: string;
+                            /** @enum {string} */
+                            category: "preference" | "profile" | "goal" | "decision" | "hypothesis" | "method" | "lesson" | "observation";
+                            slot: string | null;
+                            importance: number;
+                            /** Format: date-time */
+                            expires_at: string | null;
+                        }[];
+                    };
+                    /** Format: uuid */
+                    agent_id?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        created: {
+                            /** Format: uuid */
+                            id: string;
+                            version: number;
+                        }[];
+                        duplicates: number;
+                    };
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Authentication required or session changed */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Insufficient permission, rejected origin or missing CSRF token */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Resource not found or no longer visible */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Conflict with the current version or state */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Payload too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Unsupported media type */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Input cannot be processed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Rate or capacity limit reached */
+            429: {
+                headers: {
+                    /** @description 如有返回，按秒数或 HTTP 日期等待。仅在可安全重试时重新提交。 */
+                    "Retry-After"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Unexpected service error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Upstream service failed */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Required component unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Other service error before response streaming begins */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    post_memory_tools: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description 浏览器发送的精确来源，必须是 PUBLIC_ORIGIN 或明确配置的可信客户端。没有会话时写入也需受信来源。 */
+                Origin?: string;
+                /** @description 登录后从 GET /api/v1/auth/me 取得。用于绑定当前会话，无 Origin 的会话写请求必须发送。 */
+                "X-CSRF-Token"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: uuid */
+                    agent_id: string;
+                    /** Format: uuid */
+                    project_id?: string;
+                    /** @enum {string} */
+                    tool: "retain";
+                    /** @enum {string} */
+                    category: "preference" | "profile" | "goal" | "decision" | "hypothesis" | "method" | "lesson" | "observation";
+                    content: string;
+                } | {
+                    /** Format: uuid */
+                    agent_id: string;
+                    /** Format: uuid */
+                    project_id?: string;
+                    /** @enum {string} */
+                    tool: "recall";
+                    q: string;
+                    limit?: number;
+                    token_budget?: number;
+                } | {
+                    /** Format: uuid */
+                    agent_id: string;
+                    /** Format: uuid */
+                    project_id?: string;
+                    item: {
+                        /** Format: uuid */
+                        id: string;
+                        version: number;
+                    };
+                    /** @enum {string} */
+                    tool: "reflect";
+                } | {
+                    /** Format: uuid */
+                    agent_id: string;
+                    /** Format: uuid */
+                    project_id?: string;
+                    item: {
+                        /** Format: uuid */
+                        id: string;
+                        version: number;
+                    };
+                    /** @enum {string} */
+                    tool: "forget";
+                } | {
+                    /** Format: uuid */
+                    agent_id: string;
+                    /** Format: uuid */
+                    project_id?: string;
+                    item: {
+                        /** Format: uuid */
+                        id: string;
+                        version: number;
+                    };
+                    /** @enum {string} */
+                    tool: "update_memory";
+                    content: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** @enum {string} */
+                        tool: "retain";
+                        item: {
+                            /** Format: uuid */
+                            id: string;
+                            version: number;
+                        };
+                        /** @enum {string} */
+                        status: "pending";
+                    } | {
+                        /** @enum {string} */
+                        tool: "recall";
+                        items: {
+                            /** Format: uuid */
+                            id: string;
+                            version: number;
+                            /** @enum {string} */
+                            reason: "fulltext" | "semantic" | "hybrid" | "preference" | "selected" | "inherited" | "capture";
+                        }[];
+                        tokens: number;
+                    } | {
+                        /** @enum {string} */
+                        tool: "reflect";
+                        item: {
+                            /** Format: uuid */
+                            id: string;
+                            version: number;
+                        };
+                        occurrences: number;
+                        can_propose: boolean;
+                        related: number;
+                        conflicts: number;
+                    } | {
+                        /** @enum {string} */
+                        tool: "forget";
+                        item: {
+                            /** Format: uuid */
+                            id: string;
+                            version: number;
+                        };
+                        /** @enum {boolean} */
+                        approval_required: true;
+                        settings_version: number;
+                    } | {
+                        /** @enum {string} */
+                        tool: "update_memory";
+                        item: {
+                            /** Format: uuid */
+                            id: string;
+                            version: number;
+                        };
+                        /** @enum {boolean} */
+                        approval_required: true;
+                        settings_version: number;
+                    };
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Authentication required or session changed */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Insufficient permission, rejected origin or missing CSRF token */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Resource not found or no longer visible */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Conflict with the current version or state */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Payload too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Unsupported media type */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Input cannot be processed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Rate or capacity limit reached */
+            429: {
+                headers: {
+                    /** @description 如有返回，按秒数或 HTTP 日期等待。仅在可安全重试时重新提交。 */
+                    "Retry-After"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Unexpected service error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Upstream service failed */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Required component unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Other service error before response streaming begins */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    post_memory_tools_approve: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description 浏览器发送的精确来源，必须是 PUBLIC_ORIGIN 或明确配置的可信客户端。没有会话时写入也需受信来源。 */
+                Origin?: string;
+                /** @description 登录后从 GET /api/v1/auth/me 取得。用于绑定当前会话，无 Origin 的会话写请求必须发送。 */
+                "X-CSRF-Token"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    request: {
+                        /** Format: uuid */
+                        agent_id: string;
+                        /** Format: uuid */
+                        project_id?: string;
+                        item: {
+                            /** Format: uuid */
+                            id: string;
+                            version: number;
+                        };
+                        /** @enum {string} */
+                        tool: "forget";
+                    } | {
+                        /** Format: uuid */
+                        agent_id: string;
+                        /** Format: uuid */
+                        project_id?: string;
+                        item: {
+                            /** Format: uuid */
+                            id: string;
+                            version: number;
+                        };
+                        /** @enum {string} */
+                        tool: "update_memory";
+                        content: string;
+                    };
+                    settings_version: number;
+                    /** @enum {boolean} */
+                    approved: true;
+                };
+            };
+        };
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        item: {
+                            /** Format: uuid */
+                            id: string;
+                            version: number;
+                        };
+                        /** @enum {string} */
+                        status: "confirmed" | "pending" | "forgotten";
+                    };
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Authentication required or session changed */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Insufficient permission, rejected origin or missing CSRF token */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Resource not found or no longer visible */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Conflict with the current version or state */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Payload too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Unsupported media type */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Input cannot be processed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Rate or capacity limit reached */
+            429: {
+                headers: {
+                    /** @description 如有返回，按秒数或 HTTP 日期等待。仅在可安全重试时重新提交。 */
+                    "Retry-After"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Unexpected service error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Upstream service failed */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Required component unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Other service error before response streaming begins */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    get_memory_jobs: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description 登录后从 GET /api/v1/auth/me 取得。用于绑定当前会话，无 Origin 的会话写请求必须发送。 */
+                "X-CSRF-Token"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: {
+                            /** Format: uuid */
+                            id: string;
+                            /** @enum {string} */
+                            kind: "organize" | "index";
+                            /** @enum {string} */
+                            status: "queued" | "running" | "succeeded" | "failed" | "cancelled";
+                            event_cursor: string;
+                            progress: {
+                                processed: number;
+                                candidates: number;
+                                merged: number;
+                                linked: number;
+                                retired: number;
+                                indexed: number;
+                            };
+                            attempts: number;
+                            automatic: boolean;
+                            error_code: string | null;
+                            /** Format: date-time */
+                            created_at: string;
+                            /** Format: date-time */
+                            updated_at: string;
+                            settings_version: number;
+                        }[];
+                    };
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Authentication required or session changed */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Insufficient permission, rejected origin or missing CSRF token */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Resource not found or no longer visible */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Conflict with the current version or state */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Payload too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Unsupported media type */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Input cannot be processed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Rate or capacity limit reached */
+            429: {
+                headers: {
+                    /** @description 如有返回，按秒数或 HTTP 日期等待。仅在可安全重试时重新提交。 */
+                    "Retry-After"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Unexpected service error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Upstream service failed */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Required component unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Other service error before response streaming begins */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    post_memory_jobs: {
+        parameters: {
+            query?: never;
+            header: {
+                /** @description 一次逻辑操作的唯一键。重发相同输入时沿用，用户发起新操作时更换。 */
+                "idempotency-key": string;
+                /** @description 浏览器发送的精确来源，必须是 PUBLIC_ORIGIN 或明确配置的可信客户端。没有会话时写入也需受信来源。 */
+                Origin?: string;
+                /** @description 登录后从 GET /api/v1/auth/me 取得。用于绑定当前会话，无 Origin 的会话写请求必须发送。 */
+                "X-CSRF-Token"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** @enum {string} */
+                    kind: "organize";
+                } | {
+                    /** @enum {string} */
+                    kind: "index";
+                    items: {
+                        /** Format: uuid */
+                        id: string;
+                        version: number;
+                    }[];
+                    /** Format: uuid */
+                    provider_revision_id: string;
+                    /** Format: uuid */
+                    grant_id: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Default Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        id: string;
+                        /** @enum {string} */
+                        kind: "organize" | "index";
+                        /** @enum {string} */
+                        status: "queued" | "running" | "succeeded" | "failed" | "cancelled";
+                        event_cursor: string;
+                        progress: {
+                            processed: number;
+                            candidates: number;
+                            merged: number;
+                            linked: number;
+                            retired: number;
+                            indexed: number;
+                        };
+                        attempts: number;
+                        automatic: boolean;
+                        error_code: string | null;
+                        /** Format: date-time */
+                        created_at: string;
+                        /** Format: date-time */
+                        updated_at: string;
+                        settings_version: number;
+                    };
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Authentication required or session changed */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Insufficient permission, rejected origin or missing CSRF token */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Resource not found or no longer visible */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Conflict with the current version or state */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Payload too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Unsupported media type */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Input cannot be processed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Rate or capacity limit reached */
+            429: {
+                headers: {
+                    /** @description 如有返回，按秒数或 HTTP 日期等待。仅在可安全重试时重新提交。 */
+                    "Retry-After"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Unexpected service error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Upstream service failed */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Required component unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Other service error before response streaming begins */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    get_memory_jobs__id: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description 登录后从 GET /api/v1/auth/me 取得。用于绑定当前会话，无 Origin 的会话写请求必须发送。 */
+                "X-CSRF-Token"?: string;
+            };
+            path: {
+                /** @description 路径中 jobs 资源的标识。使用该资源响应中的 id。 */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        id: string;
+                        /** @enum {string} */
+                        kind: "organize" | "index";
+                        /** @enum {string} */
+                        status: "queued" | "running" | "succeeded" | "failed" | "cancelled";
+                        event_cursor: string;
+                        progress: {
+                            processed: number;
+                            candidates: number;
+                            merged: number;
+                            linked: number;
+                            retired: number;
+                            indexed: number;
+                        };
+                        attempts: number;
+                        automatic: boolean;
+                        error_code: string | null;
+                        /** Format: date-time */
+                        created_at: string;
+                        /** Format: date-time */
+                        updated_at: string;
+                        settings_version: number;
+                    };
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Authentication required or session changed */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Insufficient permission, rejected origin or missing CSRF token */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Resource not found or no longer visible */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Conflict with the current version or state */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Payload too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Unsupported media type */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Input cannot be processed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Rate or capacity limit reached */
+            429: {
+                headers: {
+                    /** @description 如有返回，按秒数或 HTTP 日期等待。仅在可安全重试时重新提交。 */
+                    "Retry-After"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Unexpected service error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Upstream service failed */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Required component unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Other service error before response streaming begins */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    post_memory_jobs__id_cancel: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description 浏览器发送的精确来源，必须是 PUBLIC_ORIGIN 或明确配置的可信客户端。没有会话时写入也需受信来源。 */
+                Origin?: string;
+                /** @description 登录后从 GET /api/v1/auth/me 取得。用于绑定当前会话，无 Origin 的会话写请求必须发送。 */
+                "X-CSRF-Token"?: string;
+            };
+            path: {
+                /** @description 路径中 jobs 资源的标识。使用该资源响应中的 id。 */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": Record<string, never>;
+            };
+        };
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        id: string;
+                        /** @enum {string} */
+                        kind: "organize" | "index";
+                        /** @enum {string} */
+                        status: "queued" | "running" | "succeeded" | "failed" | "cancelled";
+                        event_cursor: string;
+                        progress: {
+                            processed: number;
+                            candidates: number;
+                            merged: number;
+                            linked: number;
+                            retired: number;
+                            indexed: number;
+                        };
+                        attempts: number;
+                        automatic: boolean;
+                        error_code: string | null;
+                        /** Format: date-time */
+                        created_at: string;
+                        /** Format: date-time */
+                        updated_at: string;
+                        settings_version: number;
+                    };
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Authentication required or session changed */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Insufficient permission, rejected origin or missing CSRF token */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Resource not found or no longer visible */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Conflict with the current version or state */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Payload too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Unsupported media type */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Input cannot be processed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Rate or capacity limit reached */
+            429: {
+                headers: {
+                    /** @description 如有返回，按秒数或 HTTP 日期等待。仅在可安全重试时重新提交。 */
+                    "Retry-After"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Unexpected service error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Upstream service failed */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Required component unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Other service error before response streaming begins */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    post_memory_experience: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description 浏览器发送的精确来源，必须是 PUBLIC_ORIGIN 或明确配置的可信客户端。没有会话时写入也需受信来源。 */
+                Origin?: string;
+                /** @description 登录后从 GET /api/v1/auth/me 取得。用于绑定当前会话，无 Origin 的会话写请求必须发送。 */
+                "X-CSRF-Token"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: uuid */
+                    project_id: string;
+                    /** Format: uuid */
+                    job_id: string;
+                    event_cursor: string;
+                    /** Format: uuid */
+                    agent_id?: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        version: number;
+                        /** @enum {string} */
+                        category: "preference" | "profile" | "goal" | "decision" | "hypothesis" | "method" | "lesson" | "observation";
+                        slot: string | null;
+                        importance: number;
+                        /** @enum {string} */
+                        status: "confirmed" | "pending" | "superseded";
+                        /** @enum {string} */
+                        policy: "auto" | "selected" | "local";
+                        content: string;
+                        /** Format: date-time */
+                        expires_at: string | null;
+                        /** Format: date-time */
+                        created_at: string;
+                        /** Format: uuid */
+                        id: string;
+                        /** Format: uuid */
+                        project_id: string | null;
+                        /** Format: uuid */
+                        agent_id: string | null;
+                        /** @enum {string} */
+                        scope: "user" | "agent" | "project" | "agent_project" | "shared";
+                        /** @enum {string} */
+                        origin: "manual" | "explicit" | "inferred" | "import" | "agent" | "source" | "outcome";
+                        source: {
+                            /** @enum {string} */
+                            kind: "manual";
+                        } | {
+                            /** @enum {string} */
+                            kind: "import";
+                        } | {
+                            /** @enum {string} */
+                            kind: "agent";
+                        } | {
+                            /** @enum {string} */
+                            kind: "conversation";
+                            /** Format: uuid */
+                            id: string;
+                        } | {
+                            /** @enum {string} */
+                            kind: "message";
+                            /** Format: uuid */
+                            id: string;
+                        } | {
+                            /** @enum {string} */
+                            kind: "block";
+                            /** Format: uuid */
+                            document_id: string;
+                            /** Format: uuid */
+                            revision_id: string;
+                            /** Format: uuid */
+                            source_block_id: string;
+                            fingerprint: string;
+                            source_fingerprint: string;
+                            content_hash: string;
+                        } | {
+                            /** @enum {string} */
+                            kind: "knowledge";
+                            /** Format: uuid */
+                            entry_id: string;
+                            version: number;
+                            content_hash: string;
+                        } | {
+                            /** @enum {string} */
+                            kind: "outcome";
+                            job_ids: string[];
+                            cursors: string[];
+                            /** @enum {string} */
+                            task: "research_task" | "workflow" | "agent_task" | "external_run";
+                            /** @enum {string} */
+                            result: "succeeded" | "failed";
+                            method: string;
+                            reason: string;
+                        };
+                        /** Format: date-time */
+                        updated_at: string;
+                        expired: boolean;
+                        confidence: number;
+                        occurrences: number;
+                        use_count: number;
+                        /** Format: date-time */
+                        last_used_at: string | null;
+                        sharing_version: number | null;
+                        indexed: boolean;
+                        /** Format: uuid */
+                        replaces: string | null;
+                        conflict: {
+                            /** Format: uuid */
+                            id: string;
+                            version: number;
+                        } | null;
+                        share: {
+                            /** Format: uuid */
+                            id: string;
+                            version: number;
+                            /** Format: uuid */
+                            project_id: string;
+                            provider_revision_ids: string[];
+                            /** Format: date-time */
+                            created_at: string;
+                        } | null;
+                    };
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Authentication required or session changed */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Insufficient permission, rejected origin or missing CSRF token */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Resource not found or no longer visible */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Conflict with the current version or state */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Payload too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Unsupported media type */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Input cannot be processed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Rate or capacity limit reached */
+            429: {
+                headers: {
+                    /** @description 如有返回，按秒数或 HTTP 日期等待。仅在可安全重试时重新提交。 */
+                    "Retry-After"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Unexpected service error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Upstream service failed */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Required component unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Other service error before response streaming begins */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    get_memory_items__id_reflect: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description 登录后从 GET /api/v1/auth/me 取得。用于绑定当前会话，无 Origin 的会话写请求必须发送。 */
+                "X-CSRF-Token"?: string;
+            };
+            path: {
+                /** @description 路径中 items 资源的标识。使用该资源响应中的 id。 */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        item: {
+                            version: number;
+                            /** @enum {string} */
+                            category: "preference" | "profile" | "goal" | "decision" | "hypothesis" | "method" | "lesson" | "observation";
+                            slot: string | null;
+                            importance: number;
+                            /** @enum {string} */
+                            status: "confirmed" | "pending" | "superseded";
+                            /** @enum {string} */
+                            policy: "auto" | "selected" | "local";
+                            content: string;
+                            /** Format: date-time */
+                            expires_at: string | null;
+                            /** Format: date-time */
+                            created_at: string;
+                            /** Format: uuid */
+                            id: string;
+                            /** Format: uuid */
+                            project_id: string | null;
+                            /** Format: uuid */
+                            agent_id: string | null;
+                            /** @enum {string} */
+                            scope: "user" | "agent" | "project" | "agent_project" | "shared";
+                            /** @enum {string} */
+                            origin: "manual" | "explicit" | "inferred" | "import" | "agent" | "source" | "outcome";
+                            source: {
+                                /** @enum {string} */
+                                kind: "manual";
+                            } | {
+                                /** @enum {string} */
+                                kind: "import";
+                            } | {
+                                /** @enum {string} */
+                                kind: "agent";
+                            } | {
+                                /** @enum {string} */
+                                kind: "conversation";
+                                /** Format: uuid */
+                                id: string;
+                            } | {
+                                /** @enum {string} */
+                                kind: "message";
+                                /** Format: uuid */
+                                id: string;
+                            } | {
+                                /** @enum {string} */
+                                kind: "block";
+                                /** Format: uuid */
+                                document_id: string;
+                                /** Format: uuid */
+                                revision_id: string;
+                                /** Format: uuid */
+                                source_block_id: string;
+                                fingerprint: string;
+                                source_fingerprint: string;
+                                content_hash: string;
+                            } | {
+                                /** @enum {string} */
+                                kind: "knowledge";
+                                /** Format: uuid */
+                                entry_id: string;
+                                version: number;
+                                content_hash: string;
+                            } | {
+                                /** @enum {string} */
+                                kind: "outcome";
+                                job_ids: string[];
+                                cursors: string[];
+                                /** @enum {string} */
+                                task: "research_task" | "workflow" | "agent_task" | "external_run";
+                                /** @enum {string} */
+                                result: "succeeded" | "failed";
+                                method: string;
+                                reason: string;
+                            };
+                            /** Format: date-time */
+                            updated_at: string;
+                            expired: boolean;
+                            confidence: number;
+                            occurrences: number;
+                            use_count: number;
+                            /** Format: date-time */
+                            last_used_at: string | null;
+                            sharing_version: number | null;
+                            indexed: boolean;
+                            /** Format: uuid */
+                            replaces: string | null;
+                            conflict: {
+                                /** Format: uuid */
+                                id: string;
+                                version: number;
+                            } | null;
+                            share: {
+                                /** Format: uuid */
+                                id: string;
+                                version: number;
+                                /** Format: uuid */
+                                project_id: string;
+                                provider_revision_ids: string[];
+                                /** Format: date-time */
+                                created_at: string;
+                            } | null;
+                        };
+                        can_propose: boolean;
+                        linked: {
+                            /** Format: uuid */
+                            id: string;
+                            version: number;
+                            /** @enum {string} */
+                            relation: "conflict" | "similar" | "related";
+                        }[];
+                    };
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Authentication required or session changed */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Insufficient permission, rejected origin or missing CSRF token */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Resource not found or no longer visible */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Conflict with the current version or state */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Payload too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Unsupported media type */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Input cannot be processed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Rate or capacity limit reached */
+            429: {
+                headers: {
+                    /** @description 如有返回，按秒数或 HTTP 日期等待。仅在可安全重试时重新提交。 */
+                    "Retry-After"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Unexpected service error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Upstream service failed */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Required component unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Other service error before response streaming begins */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    post_memory_items__id_proposal: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description 浏览器发送的精确来源，必须是 PUBLIC_ORIGIN 或明确配置的可信客户端。没有会话时写入也需受信来源。 */
+                Origin?: string;
+                /** @description 登录后从 GET /api/v1/auth/me 取得。用于绑定当前会话，无 Origin 的会话写请求必须发送。 */
+                "X-CSRF-Token"?: string;
+            };
+            path: {
+                /** @description 路径中 items 资源的标识。使用该资源响应中的 id。 */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    expected_version: number;
+                };
+            };
+        };
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        item_id: string;
+                        version: number;
+                        /** Format: uuid */
+                        project_id: string;
+                        workflow: {
+                            name: string;
+                            steps: {
+                                id: string;
+                                tool: string;
+                                version: number;
+                                description: string;
+                                inputs: {
+                                    [key: string]: {
+                                        fixed: {
+                                            /** Format: uuid */
+                                            document_id: string;
+                                            /** Format: uuid */
+                                            revision_id: string;
+                                        } | string | number;
+                                    } | {
+                                        parameter: string;
+                                    } | {
+                                        from: string;
+                                    };
+                                };
+                            }[];
+                            /** Format: uuid */
+                            source_job_id: string;
+                        } | null;
+                        skill_draft: {
+                            name: string;
+                            description: string;
+                            checklist: string[];
+                        };
+                    };
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Authentication required or session changed */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Insufficient permission, rejected origin or missing CSRF token */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Resource not found or no longer visible */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Conflict with the current version or state */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Payload too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Unsupported media type */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Input cannot be processed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Rate or capacity limit reached */
+            429: {
+                headers: {
+                    /** @description 如有返回，按秒数或 HTTP 日期等待。仅在可安全重试时重新提交。 */
+                    "Retry-After"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Unexpected service error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Upstream service failed */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Required component unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Other service error before response streaming begins */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    get_memory_settings: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description 登录后从 GET /api/v1/auth/me 取得。用于绑定当前会话，无 Origin 的会话写请求必须发送。 */
+                "X-CSRF-Token"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        version: number;
+                        enabled: boolean;
+                        auto_capture: boolean;
+                        background: boolean;
+                        learn_from_tasks: boolean;
+                        across_projects: boolean;
+                        include_shared: boolean;
+                        token_budget: number;
+                        provider_revision_ids: string[];
+                    };
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Authentication required or session changed */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Insufficient permission, rejected origin or missing CSRF token */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Resource not found or no longer visible */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Conflict with the current version or state */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Payload too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Unsupported media type */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Input cannot be processed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Rate or capacity limit reached */
+            429: {
+                headers: {
+                    /** @description 如有返回，按秒数或 HTTP 日期等待。仅在可安全重试时重新提交。 */
+                    "Retry-After"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Unexpected service error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Upstream service failed */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Required component unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Other service error before response streaming begins */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    patch_memory_settings: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description 浏览器发送的精确来源，必须是 PUBLIC_ORIGIN 或明确配置的可信客户端。没有会话时写入也需受信来源。 */
+                Origin?: string;
+                /** @description 登录后从 GET /api/v1/auth/me 取得。用于绑定当前会话，无 Origin 的会话写请求必须发送。 */
+                "X-CSRF-Token"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    enabled?: boolean;
+                    auto_capture?: boolean;
+                    background?: boolean;
+                    learn_from_tasks?: boolean;
+                    across_projects?: boolean;
+                    include_shared?: boolean;
+                    token_budget?: number;
+                    provider_revision_ids?: string[];
+                    expected_version: number;
+                };
+            };
+        };
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        version: number;
+                        enabled: boolean;
+                        auto_capture: boolean;
+                        background: boolean;
+                        learn_from_tasks: boolean;
+                        across_projects: boolean;
+                        include_shared: boolean;
+                        token_budget: number;
+                        provider_revision_ids: string[];
+                    };
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Authentication required or session changed */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Insufficient permission, rejected origin or missing CSRF token */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Resource not found or no longer visible */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Conflict with the current version or state */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Payload too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Unsupported media type */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Input cannot be processed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Rate or capacity limit reached */
+            429: {
+                headers: {
+                    /** @description 如有返回，按秒数或 HTTP 日期等待。仅在可安全重试时重新提交。 */
+                    "Retry-After"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Unexpected service error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Upstream service failed */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Required component unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Other service error before response streaming begins */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    get_memory_agents: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description 登录后从 GET /api/v1/auth/me 取得。用于绑定当前会话，无 Origin 的会话写请求必须发送。 */
+                "X-CSRF-Token"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: {
+                            /** Format: uuid */
+                            id: string;
+                            version: number;
+                            name: string;
+                            role: string;
+                            template_key: string | null;
+                            template_version: string | null;
+                            /** Format: date-time */
+                            created_at: string;
+                            /** Format: date-time */
+                            updated_at: string;
+                        }[];
+                    };
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Authentication required or session changed */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Insufficient permission, rejected origin or missing CSRF token */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Resource not found or no longer visible */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Conflict with the current version or state */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Payload too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Unsupported media type */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Input cannot be processed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Rate or capacity limit reached */
+            429: {
+                headers: {
+                    /** @description 如有返回，按秒数或 HTTP 日期等待。仅在可安全重试时重新提交。 */
+                    "Retry-After"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Unexpected service error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Upstream service failed */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Required component unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Other service error before response streaming begins */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    post_memory_agents: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description 浏览器发送的精确来源，必须是 PUBLIC_ORIGIN 或明确配置的可信客户端。没有会话时写入也需受信来源。 */
+                Origin?: string;
+                /** @description 登录后从 GET /api/v1/auth/me 取得。用于绑定当前会话，无 Origin 的会话写请求必须发送。 */
+                "X-CSRF-Token"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    name: string;
+                    role?: string;
+                    template_key?: string;
+                    template_version?: string;
+                    copy_from?: {
+                        /** Format: uuid */
+                        id: string;
+                        version: number;
+                    };
+                };
+            };
+        };
+        responses: {
+            /** @description Default Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        id: string;
+                        version: number;
+                        name: string;
+                        role: string;
+                        template_key: string | null;
+                        template_version: string | null;
+                        /** Format: date-time */
+                        created_at: string;
+                        /** Format: date-time */
+                        updated_at: string;
+                    };
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Authentication required or session changed */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Insufficient permission, rejected origin or missing CSRF token */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Resource not found or no longer visible */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Conflict with the current version or state */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Payload too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Unsupported media type */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Input cannot be processed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Rate or capacity limit reached */
+            429: {
+                headers: {
+                    /** @description 如有返回，按秒数或 HTTP 日期等待。仅在可安全重试时重新提交。 */
+                    "Retry-After"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Unexpected service error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Upstream service failed */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Required component unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Other service error before response streaming begins */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    delete_memory_agents__id: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description 浏览器发送的精确来源，必须是 PUBLIC_ORIGIN 或明确配置的可信客户端。没有会话时写入也需受信来源。 */
+                Origin?: string;
+                /** @description 登录后从 GET /api/v1/auth/me 取得。用于绑定当前会话，无 Origin 的会话写请求必须发送。 */
+                "X-CSRF-Token"?: string;
+            };
+            path: {
+                /** @description 路径中 agents 资源的标识。使用该资源响应中的 id。 */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    expected_version: number;
+                };
+            };
+        };
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        id: string;
+                        version: number;
+                        forgotten: number;
+                    };
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Authentication required or session changed */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Insufficient permission, rejected origin or missing CSRF token */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Resource not found or no longer visible */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Conflict with the current version or state */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Payload too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Unsupported media type */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Input cannot be processed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Rate or capacity limit reached */
+            429: {
+                headers: {
+                    /** @description 如有返回，按秒数或 HTTP 日期等待。仅在可安全重试时重新提交。 */
+                    "Retry-After"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Unexpected service error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Upstream service failed */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Required component unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Other service error before response streaming begins */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    patch_memory_agents__id: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description 浏览器发送的精确来源，必须是 PUBLIC_ORIGIN 或明确配置的可信客户端。没有会话时写入也需受信来源。 */
+                Origin?: string;
+                /** @description 登录后从 GET /api/v1/auth/me 取得。用于绑定当前会话，无 Origin 的会话写请求必须发送。 */
+                "X-CSRF-Token"?: string;
+            };
+            path: {
+                /** @description 路径中 agents 资源的标识。使用该资源响应中的 id。 */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    name?: string;
+                    role?: string;
+                    template_key?: string;
+                    template_version?: string;
+                    expected_version: number;
+                };
+            };
+        };
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        id: string;
+                        version: number;
+                        name: string;
+                        role: string;
+                        template_key: string | null;
+                        template_version: string | null;
+                        /** Format: date-time */
+                        created_at: string;
+                        /** Format: date-time */
+                        updated_at: string;
+                    };
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Authentication required or session changed */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Insufficient permission, rejected origin or missing CSRF token */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Resource not found or no longer visible */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Conflict with the current version or state */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Payload too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Unsupported media type */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Input cannot be processed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Rate or capacity limit reached */
+            429: {
+                headers: {
+                    /** @description 如有返回，按秒数或 HTTP 日期等待。仅在可安全重试时重新提交。 */
+                    "Retry-After"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Unexpected service error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Upstream service failed */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Required component unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Other service error before response streaming begins */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    post_memory_recall: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description 浏览器发送的精确来源，必须是 PUBLIC_ORIGIN 或明确配置的可信客户端。没有会话时写入也需受信来源。 */
+                Origin?: string;
+                /** @description 登录后从 GET /api/v1/auth/me 取得。用于绑定当前会话，无 Origin 的会话写请求必须发送。 */
+                "X-CSRF-Token"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    /** Format: uuid */
+                    project_id?: string;
+                    /** Format: uuid */
+                    agent_id?: string;
+                    q: string;
+                    limit?: number;
+                    token_budget?: number;
+                    /** @enum {string} */
+                    mode?: "fulltext" | "semantic" | "hybrid";
+                    /** Format: uuid */
+                    provider_revision_id?: string;
+                    items?: {
+                        /** Format: uuid */
+                        id: string;
+                        version: number;
+                    }[];
+                };
+            };
+        };
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: {
+                            item: {
+                                version: number;
+                                /** @enum {string} */
+                                category: "preference" | "profile" | "goal" | "decision" | "hypothesis" | "method" | "lesson" | "observation";
+                                slot: string | null;
+                                importance: number;
+                                /** @enum {string} */
+                                status: "confirmed" | "pending" | "superseded";
+                                /** @enum {string} */
+                                policy: "auto" | "selected" | "local";
+                                content: string;
+                                /** Format: date-time */
+                                expires_at: string | null;
+                                /** Format: date-time */
+                                created_at: string;
+                                /** Format: uuid */
+                                id: string;
+                                /** Format: uuid */
+                                project_id: string | null;
+                                /** Format: uuid */
+                                agent_id: string | null;
+                                /** @enum {string} */
+                                scope: "user" | "agent" | "project" | "agent_project" | "shared";
+                                /** @enum {string} */
+                                origin: "manual" | "explicit" | "inferred" | "import" | "agent" | "source" | "outcome";
+                                source: {
+                                    /** @enum {string} */
+                                    kind: "manual";
+                                } | {
+                                    /** @enum {string} */
+                                    kind: "import";
+                                } | {
+                                    /** @enum {string} */
+                                    kind: "agent";
+                                } | {
+                                    /** @enum {string} */
+                                    kind: "conversation";
+                                    /** Format: uuid */
+                                    id: string;
+                                } | {
+                                    /** @enum {string} */
+                                    kind: "message";
+                                    /** Format: uuid */
+                                    id: string;
+                                } | {
+                                    /** @enum {string} */
+                                    kind: "block";
+                                    /** Format: uuid */
+                                    document_id: string;
+                                    /** Format: uuid */
+                                    revision_id: string;
+                                    /** Format: uuid */
+                                    source_block_id: string;
+                                    fingerprint: string;
+                                    source_fingerprint: string;
+                                    content_hash: string;
+                                } | {
+                                    /** @enum {string} */
+                                    kind: "knowledge";
+                                    /** Format: uuid */
+                                    entry_id: string;
+                                    version: number;
+                                    content_hash: string;
+                                } | {
+                                    /** @enum {string} */
+                                    kind: "outcome";
+                                    job_ids: string[];
+                                    cursors: string[];
+                                    /** @enum {string} */
+                                    task: "research_task" | "workflow" | "agent_task" | "external_run";
+                                    /** @enum {string} */
+                                    result: "succeeded" | "failed";
+                                    method: string;
+                                    reason: string;
+                                };
+                                /** Format: date-time */
+                                updated_at: string;
+                                expired: boolean;
+                                confidence: number;
+                                occurrences: number;
+                                use_count: number;
+                                /** Format: date-time */
+                                last_used_at: string | null;
+                                sharing_version: number | null;
+                                indexed: boolean;
+                                /** Format: uuid */
+                                replaces: string | null;
+                                conflict: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    version: number;
+                                } | null;
+                                share: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    version: number;
+                                    /** Format: uuid */
+                                    project_id: string;
+                                    provider_revision_ids: string[];
+                                    /** Format: date-time */
+                                    created_at: string;
+                                } | null;
+                            };
+                            /** @enum {string} */
+                            reason: "fulltext" | "semantic" | "hybrid" | "preference" | "selected" | "inherited" | "capture";
+                            tokens: number;
+                        }[];
+                        tokens: number;
+                        /** @enum {string} */
+                        mode: "fulltext" | "semantic" | "hybrid" | "selected";
+                    };
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Authentication required or session changed */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Insufficient permission, rejected origin or missing CSRF token */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Resource not found or no longer visible */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Conflict with the current version or state */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Payload too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Unsupported media type */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Input cannot be processed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Rate or capacity limit reached */
+            429: {
+                headers: {
+                    /** @description 如有返回，按秒数或 HTTP 日期等待。仅在可安全重试时重新提交。 */
+                    "Retry-After"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Unexpected service error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Upstream service failed */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Required component unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Other service error before response streaming begins */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    post_memory_items__id_index: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description 浏览器发送的精确来源，必须是 PUBLIC_ORIGIN 或明确配置的可信客户端。没有会话时写入也需受信来源。 */
+                Origin?: string;
+                /** @description 登录后从 GET /api/v1/auth/me 取得。用于绑定当前会话，无 Origin 的会话写请求必须发送。 */
+                "X-CSRF-Token"?: string;
+            };
+            path: {
+                /** @description 路径中 items 资源的标识。使用该资源响应中的 id。 */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    expected_version: number;
+                    /** Format: uuid */
+                    provider_revision_id: string;
+                };
+            };
+        };
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        id: string;
+                        version: number;
+                        /** Format: uuid */
+                        space_id: string;
+                        dimensions: number;
+                    };
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Authentication required or session changed */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Insufficient permission, rejected origin or missing CSRF token */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Resource not found or no longer visible */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Conflict with the current version or state */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Payload too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Unsupported media type */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Input cannot be processed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Rate or capacity limit reached */
+            429: {
+                headers: {
+                    /** @description 如有返回，按秒数或 HTTP 日期等待。仅在可安全重试时重新提交。 */
+                    "Retry-After"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Unexpected service error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Upstream service failed */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Required component unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Other service error before response streaming begins */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    post_memory_search: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description 浏览器发送的精确来源，必须是 PUBLIC_ORIGIN 或明确配置的可信客户端。没有会话时写入也需受信来源。 */
+                Origin?: string;
+                /** @description 登录后从 GET /api/v1/auth/me 取得。用于绑定当前会话，无 Origin 的会话写请求必须发送。 */
+                "X-CSRF-Token"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    limit?: number;
+                    offset?: number;
+                    /** Format: uuid */
+                    project_id?: string;
+                    /** Format: uuid */
+                    agent_id?: string;
+                    q?: string;
+                    /** @enum {string} */
+                    status?: "confirmed" | "pending" | "superseded";
+                    /** @enum {string} */
+                    category?: "preference" | "profile" | "goal" | "decision" | "hypothesis" | "method" | "lesson" | "observation";
+                    shared?: boolean;
+                    expired?: boolean;
+                };
+            };
+        };
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: {
+                            version: number;
+                            /** @enum {string} */
+                            category: "preference" | "profile" | "goal" | "decision" | "hypothesis" | "method" | "lesson" | "observation";
+                            slot: string | null;
+                            importance: number;
+                            /** @enum {string} */
+                            status: "confirmed" | "pending" | "superseded";
+                            /** @enum {string} */
+                            policy: "auto" | "selected" | "local";
+                            content: string;
+                            /** Format: date-time */
+                            expires_at: string | null;
+                            /** Format: date-time */
+                            created_at: string;
+                            /** Format: uuid */
+                            id: string;
+                            /** Format: uuid */
+                            project_id: string | null;
+                            /** Format: uuid */
+                            agent_id: string | null;
+                            /** @enum {string} */
+                            scope: "user" | "agent" | "project" | "agent_project" | "shared";
+                            /** @enum {string} */
+                            origin: "manual" | "explicit" | "inferred" | "import" | "agent" | "source" | "outcome";
+                            source: {
+                                /** @enum {string} */
+                                kind: "manual";
+                            } | {
+                                /** @enum {string} */
+                                kind: "import";
+                            } | {
+                                /** @enum {string} */
+                                kind: "agent";
+                            } | {
+                                /** @enum {string} */
+                                kind: "conversation";
+                                /** Format: uuid */
+                                id: string;
+                            } | {
+                                /** @enum {string} */
+                                kind: "message";
+                                /** Format: uuid */
+                                id: string;
+                            } | {
+                                /** @enum {string} */
+                                kind: "block";
+                                /** Format: uuid */
+                                document_id: string;
+                                /** Format: uuid */
+                                revision_id: string;
+                                /** Format: uuid */
+                                source_block_id: string;
+                                fingerprint: string;
+                                source_fingerprint: string;
+                                content_hash: string;
+                            } | {
+                                /** @enum {string} */
+                                kind: "knowledge";
+                                /** Format: uuid */
+                                entry_id: string;
+                                version: number;
+                                content_hash: string;
+                            } | {
+                                /** @enum {string} */
+                                kind: "outcome";
+                                job_ids: string[];
+                                cursors: string[];
+                                /** @enum {string} */
+                                task: "research_task" | "workflow" | "agent_task" | "external_run";
+                                /** @enum {string} */
+                                result: "succeeded" | "failed";
+                                method: string;
+                                reason: string;
+                            };
+                            /** Format: date-time */
+                            updated_at: string;
+                            expired: boolean;
+                            confidence: number;
+                            occurrences: number;
+                            use_count: number;
+                            /** Format: date-time */
+                            last_used_at: string | null;
+                            sharing_version: number | null;
+                            indexed: boolean;
+                            /** Format: uuid */
+                            replaces: string | null;
+                            conflict: {
+                                /** Format: uuid */
+                                id: string;
+                                version: number;
+                            } | null;
+                            share: {
+                                /** Format: uuid */
+                                id: string;
+                                version: number;
+                                /** Format: uuid */
+                                project_id: string;
+                                provider_revision_ids: string[];
+                                /** Format: date-time */
+                                created_at: string;
+                            } | null;
+                        }[];
+                        has_more: boolean;
+                    };
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Authentication required or session changed */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Insufficient permission, rejected origin or missing CSRF token */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Resource not found or no longer visible */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Conflict with the current version or state */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Payload too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Unsupported media type */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Input cannot be processed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Rate or capacity limit reached */
+            429: {
+                headers: {
+                    /** @description 如有返回，按秒数或 HTTP 日期等待。仅在可安全重试时重新提交。 */
+                    "Retry-After"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Unexpected service error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Upstream service failed */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Required component unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Other service error before response streaming begins */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    post_memory_stats: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description 浏览器发送的精确来源，必须是 PUBLIC_ORIGIN 或明确配置的可信客户端。没有会话时写入也需受信来源。 */
+                Origin?: string;
+                /** @description 登录后从 GET /api/v1/auth/me 取得。用于绑定当前会话，无 Origin 的会话写请求必须发送。 */
+                "X-CSRF-Token"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    limit?: number;
+                    offset?: number;
+                    /** Format: uuid */
+                    project_id?: string;
+                    /** Format: uuid */
+                    agent_id?: string;
+                    q?: string;
+                    /** @enum {string} */
+                    status?: "confirmed" | "pending" | "superseded";
+                    /** @enum {string} */
+                    category?: "preference" | "profile" | "goal" | "decision" | "hypothesis" | "method" | "lesson" | "observation";
+                    shared?: boolean;
+                    expired?: boolean;
+                };
+            };
+        };
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        total: number;
+                        confirmed: number;
+                        pending: number;
+                        expired: number;
+                        indexed: number;
+                        uses: number;
+                    };
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Authentication required or session changed */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Insufficient permission, rejected origin or missing CSRF token */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Resource not found or no longer visible */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Conflict with the current version or state */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Payload too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Unsupported media type */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Input cannot be processed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Rate or capacity limit reached */
+            429: {
+                headers: {
+                    /** @description 如有返回，按秒数或 HTTP 日期等待。仅在可安全重试时重新提交。 */
+                    "Retry-After"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Unexpected service error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Upstream service failed */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Required component unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Other service error before response streaming begins */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    post_memory_items: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description 浏览器发送的精确来源，必须是 PUBLIC_ORIGIN 或明确配置的可信客户端。没有会话时写入也需受信来源。 */
+                Origin?: string;
+                /** @description 登录后从 GET /api/v1/auth/me 取得。用于绑定当前会话，无 Origin 的会话写请求必须发送。 */
+                "X-CSRF-Token"?: string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    content: string;
+                    /** @enum {string} */
+                    category: "preference" | "profile" | "goal" | "decision" | "hypothesis" | "method" | "lesson" | "observation";
+                    slot?: string | null;
+                    importance?: number;
+                    /** @enum {string} */
+                    policy?: "auto" | "selected" | "local";
+                    /** Format: date-time */
+                    expires_at?: string | null;
+                    /** Format: uuid */
+                    project_id?: string;
+                    /** Format: uuid */
+                    agent_id?: string;
+                    confirmed?: boolean;
+                    source?: {
+                        /** @enum {string} */
+                        kind: "block";
+                        /** Format: uuid */
+                        document_id: string;
+                        /** Format: uuid */
+                        revision_id: string;
+                        /** Format: uuid */
+                        source_block_id: string;
+                    } | {
+                        /** @enum {string} */
+                        kind: "knowledge";
+                        /** Format: uuid */
+                        entry_id: string;
+                        version: number;
+                        content_hash: string;
+                    };
+                };
+            };
+        };
+        responses: {
+            /** @description Default Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        version: number;
+                        /** @enum {string} */
+                        category: "preference" | "profile" | "goal" | "decision" | "hypothesis" | "method" | "lesson" | "observation";
+                        slot: string | null;
+                        importance: number;
+                        /** @enum {string} */
+                        status: "confirmed" | "pending" | "superseded";
+                        /** @enum {string} */
+                        policy: "auto" | "selected" | "local";
+                        content: string;
+                        /** Format: date-time */
+                        expires_at: string | null;
+                        /** Format: date-time */
+                        created_at: string;
+                        /** Format: uuid */
+                        id: string;
+                        /** Format: uuid */
+                        project_id: string | null;
+                        /** Format: uuid */
+                        agent_id: string | null;
+                        /** @enum {string} */
+                        scope: "user" | "agent" | "project" | "agent_project" | "shared";
+                        /** @enum {string} */
+                        origin: "manual" | "explicit" | "inferred" | "import" | "agent" | "source" | "outcome";
+                        source: {
+                            /** @enum {string} */
+                            kind: "manual";
+                        } | {
+                            /** @enum {string} */
+                            kind: "import";
+                        } | {
+                            /** @enum {string} */
+                            kind: "agent";
+                        } | {
+                            /** @enum {string} */
+                            kind: "conversation";
+                            /** Format: uuid */
+                            id: string;
+                        } | {
+                            /** @enum {string} */
+                            kind: "message";
+                            /** Format: uuid */
+                            id: string;
+                        } | {
+                            /** @enum {string} */
+                            kind: "block";
+                            /** Format: uuid */
+                            document_id: string;
+                            /** Format: uuid */
+                            revision_id: string;
+                            /** Format: uuid */
+                            source_block_id: string;
+                            fingerprint: string;
+                            source_fingerprint: string;
+                            content_hash: string;
+                        } | {
+                            /** @enum {string} */
+                            kind: "knowledge";
+                            /** Format: uuid */
+                            entry_id: string;
+                            version: number;
+                            content_hash: string;
+                        } | {
+                            /** @enum {string} */
+                            kind: "outcome";
+                            job_ids: string[];
+                            cursors: string[];
+                            /** @enum {string} */
+                            task: "research_task" | "workflow" | "agent_task" | "external_run";
+                            /** @enum {string} */
+                            result: "succeeded" | "failed";
+                            method: string;
+                            reason: string;
+                        };
+                        /** Format: date-time */
+                        updated_at: string;
+                        expired: boolean;
+                        confidence: number;
+                        occurrences: number;
+                        use_count: number;
+                        /** Format: date-time */
+                        last_used_at: string | null;
+                        sharing_version: number | null;
+                        indexed: boolean;
+                        /** Format: uuid */
+                        replaces: string | null;
+                        conflict: {
+                            /** Format: uuid */
+                            id: string;
+                            version: number;
+                        } | null;
+                        share: {
+                            /** Format: uuid */
+                            id: string;
+                            version: number;
+                            /** Format: uuid */
+                            project_id: string;
+                            provider_revision_ids: string[];
+                            /** Format: date-time */
+                            created_at: string;
+                        } | null;
+                    };
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Authentication required or session changed */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Insufficient permission, rejected origin or missing CSRF token */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Resource not found or no longer visible */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Conflict with the current version or state */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Payload too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Unsupported media type */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Input cannot be processed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Rate or capacity limit reached */
+            429: {
+                headers: {
+                    /** @description 如有返回，按秒数或 HTTP 日期等待。仅在可安全重试时重新提交。 */
+                    "Retry-After"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Unexpected service error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Upstream service failed */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Required component unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Other service error before response streaming begins */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    get_memory_items__id: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description 登录后从 GET /api/v1/auth/me 取得。用于绑定当前会话，无 Origin 的会话写请求必须发送。 */
+                "X-CSRF-Token"?: string;
+            };
+            path: {
+                /** @description 路径中 items 资源的标识。使用该资源响应中的 id。 */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        version: number;
+                        /** @enum {string} */
+                        category: "preference" | "profile" | "goal" | "decision" | "hypothesis" | "method" | "lesson" | "observation";
+                        slot: string | null;
+                        importance: number;
+                        /** @enum {string} */
+                        status: "confirmed" | "pending" | "superseded";
+                        /** @enum {string} */
+                        policy: "auto" | "selected" | "local";
+                        content: string;
+                        /** Format: date-time */
+                        expires_at: string | null;
+                        /** Format: date-time */
+                        created_at: string;
+                        /** Format: uuid */
+                        id: string;
+                        /** Format: uuid */
+                        project_id: string | null;
+                        /** Format: uuid */
+                        agent_id: string | null;
+                        /** @enum {string} */
+                        scope: "user" | "agent" | "project" | "agent_project" | "shared";
+                        /** @enum {string} */
+                        origin: "manual" | "explicit" | "inferred" | "import" | "agent" | "source" | "outcome";
+                        source: {
+                            /** @enum {string} */
+                            kind: "manual";
+                        } | {
+                            /** @enum {string} */
+                            kind: "import";
+                        } | {
+                            /** @enum {string} */
+                            kind: "agent";
+                        } | {
+                            /** @enum {string} */
+                            kind: "conversation";
+                            /** Format: uuid */
+                            id: string;
+                        } | {
+                            /** @enum {string} */
+                            kind: "message";
+                            /** Format: uuid */
+                            id: string;
+                        } | {
+                            /** @enum {string} */
+                            kind: "block";
+                            /** Format: uuid */
+                            document_id: string;
+                            /** Format: uuid */
+                            revision_id: string;
+                            /** Format: uuid */
+                            source_block_id: string;
+                            fingerprint: string;
+                            source_fingerprint: string;
+                            content_hash: string;
+                        } | {
+                            /** @enum {string} */
+                            kind: "knowledge";
+                            /** Format: uuid */
+                            entry_id: string;
+                            version: number;
+                            content_hash: string;
+                        } | {
+                            /** @enum {string} */
+                            kind: "outcome";
+                            job_ids: string[];
+                            cursors: string[];
+                            /** @enum {string} */
+                            task: "research_task" | "workflow" | "agent_task" | "external_run";
+                            /** @enum {string} */
+                            result: "succeeded" | "failed";
+                            method: string;
+                            reason: string;
+                        };
+                        /** Format: date-time */
+                        updated_at: string;
+                        expired: boolean;
+                        confidence: number;
+                        occurrences: number;
+                        use_count: number;
+                        /** Format: date-time */
+                        last_used_at: string | null;
+                        sharing_version: number | null;
+                        indexed: boolean;
+                        /** Format: uuid */
+                        replaces: string | null;
+                        conflict: {
+                            /** Format: uuid */
+                            id: string;
+                            version: number;
+                        } | null;
+                        share: {
+                            /** Format: uuid */
+                            id: string;
+                            version: number;
+                            /** Format: uuid */
+                            project_id: string;
+                            provider_revision_ids: string[];
+                            /** Format: date-time */
+                            created_at: string;
+                        } | null;
+                    };
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Authentication required or session changed */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Insufficient permission, rejected origin or missing CSRF token */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Resource not found or no longer visible */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Conflict with the current version or state */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Payload too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Unsupported media type */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Input cannot be processed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Rate or capacity limit reached */
+            429: {
+                headers: {
+                    /** @description 如有返回，按秒数或 HTTP 日期等待。仅在可安全重试时重新提交。 */
+                    "Retry-After"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Unexpected service error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Upstream service failed */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Required component unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Other service error before response streaming begins */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    delete_memory_items__id: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description 浏览器发送的精确来源，必须是 PUBLIC_ORIGIN 或明确配置的可信客户端。没有会话时写入也需受信来源。 */
+                Origin?: string;
+                /** @description 登录后从 GET /api/v1/auth/me 取得。用于绑定当前会话，无 Origin 的会话写请求必须发送。 */
+                "X-CSRF-Token"?: string;
+            };
+            path: {
+                /** @description 路径中 items 资源的标识。使用该资源响应中的 id。 */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    expected_version: number;
+                };
+            };
+        };
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        /** Format: uuid */
+                        id: string;
+                        version: number;
+                        /** @enum {string} */
+                        status: "forgotten" | "rejected";
+                    };
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Authentication required or session changed */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Insufficient permission, rejected origin or missing CSRF token */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Resource not found or no longer visible */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Conflict with the current version or state */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Payload too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Unsupported media type */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Input cannot be processed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Rate or capacity limit reached */
+            429: {
+                headers: {
+                    /** @description 如有返回，按秒数或 HTTP 日期等待。仅在可安全重试时重新提交。 */
+                    "Retry-After"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Unexpected service error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Upstream service failed */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Required component unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Other service error before response streaming begins */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    patch_memory_items__id: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description 浏览器发送的精确来源，必须是 PUBLIC_ORIGIN 或明确配置的可信客户端。没有会话时写入也需受信来源。 */
+                Origin?: string;
+                /** @description 登录后从 GET /api/v1/auth/me 取得。用于绑定当前会话，无 Origin 的会话写请求必须发送。 */
+                "X-CSRF-Token"?: string;
+            };
+            path: {
+                /** @description 路径中 items 资源的标识。使用该资源响应中的 id。 */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    content?: string;
+                    /** @enum {string} */
+                    category?: "preference" | "profile" | "goal" | "decision" | "hypothesis" | "method" | "lesson" | "observation";
+                    slot?: string | null;
+                    importance?: number;
+                    /** @enum {string} */
+                    policy?: "auto" | "selected" | "local";
+                    /** Format: date-time */
+                    expires_at?: string | null;
+                    expected_version: number;
+                };
+            };
+        };
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        version: number;
+                        /** @enum {string} */
+                        category: "preference" | "profile" | "goal" | "decision" | "hypothesis" | "method" | "lesson" | "observation";
+                        slot: string | null;
+                        importance: number;
+                        /** @enum {string} */
+                        status: "confirmed" | "pending" | "superseded";
+                        /** @enum {string} */
+                        policy: "auto" | "selected" | "local";
+                        content: string;
+                        /** Format: date-time */
+                        expires_at: string | null;
+                        /** Format: date-time */
+                        created_at: string;
+                        /** Format: uuid */
+                        id: string;
+                        /** Format: uuid */
+                        project_id: string | null;
+                        /** Format: uuid */
+                        agent_id: string | null;
+                        /** @enum {string} */
+                        scope: "user" | "agent" | "project" | "agent_project" | "shared";
+                        /** @enum {string} */
+                        origin: "manual" | "explicit" | "inferred" | "import" | "agent" | "source" | "outcome";
+                        source: {
+                            /** @enum {string} */
+                            kind: "manual";
+                        } | {
+                            /** @enum {string} */
+                            kind: "import";
+                        } | {
+                            /** @enum {string} */
+                            kind: "agent";
+                        } | {
+                            /** @enum {string} */
+                            kind: "conversation";
+                            /** Format: uuid */
+                            id: string;
+                        } | {
+                            /** @enum {string} */
+                            kind: "message";
+                            /** Format: uuid */
+                            id: string;
+                        } | {
+                            /** @enum {string} */
+                            kind: "block";
+                            /** Format: uuid */
+                            document_id: string;
+                            /** Format: uuid */
+                            revision_id: string;
+                            /** Format: uuid */
+                            source_block_id: string;
+                            fingerprint: string;
+                            source_fingerprint: string;
+                            content_hash: string;
+                        } | {
+                            /** @enum {string} */
+                            kind: "knowledge";
+                            /** Format: uuid */
+                            entry_id: string;
+                            version: number;
+                            content_hash: string;
+                        } | {
+                            /** @enum {string} */
+                            kind: "outcome";
+                            job_ids: string[];
+                            cursors: string[];
+                            /** @enum {string} */
+                            task: "research_task" | "workflow" | "agent_task" | "external_run";
+                            /** @enum {string} */
+                            result: "succeeded" | "failed";
+                            method: string;
+                            reason: string;
+                        };
+                        /** Format: date-time */
+                        updated_at: string;
+                        expired: boolean;
+                        confidence: number;
+                        occurrences: number;
+                        use_count: number;
+                        /** Format: date-time */
+                        last_used_at: string | null;
+                        sharing_version: number | null;
+                        indexed: boolean;
+                        /** Format: uuid */
+                        replaces: string | null;
+                        conflict: {
+                            /** Format: uuid */
+                            id: string;
+                            version: number;
+                        } | null;
+                        share: {
+                            /** Format: uuid */
+                            id: string;
+                            version: number;
+                            /** Format: uuid */
+                            project_id: string;
+                            provider_revision_ids: string[];
+                            /** Format: date-time */
+                            created_at: string;
+                        } | null;
+                    };
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Authentication required or session changed */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Insufficient permission, rejected origin or missing CSRF token */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Resource not found or no longer visible */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Conflict with the current version or state */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Payload too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Unsupported media type */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Input cannot be processed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Rate or capacity limit reached */
+            429: {
+                headers: {
+                    /** @description 如有返回，按秒数或 HTTP 日期等待。仅在可安全重试时重新提交。 */
+                    "Retry-After"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Unexpected service error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Upstream service failed */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Required component unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Other service error before response streaming begins */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    post_memory_items__id_review: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description 浏览器发送的精确来源，必须是 PUBLIC_ORIGIN 或明确配置的可信客户端。没有会话时写入也需受信来源。 */
+                Origin?: string;
+                /** @description 登录后从 GET /api/v1/auth/me 取得。用于绑定当前会话，无 Origin 的会话写请求必须发送。 */
+                "X-CSRF-Token"?: string;
+            };
+            path: {
+                /** @description 路径中 items 资源的标识。使用该资源响应中的 id。 */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    expected_version: number;
+                    /** @enum {string} */
+                    action: "confirm" | "reject";
+                    replace?: {
+                        /** Format: uuid */
+                        id: string;
+                        version: number;
+                    };
+                };
+            };
+        };
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        version: number;
+                        /** @enum {string} */
+                        category: "preference" | "profile" | "goal" | "decision" | "hypothesis" | "method" | "lesson" | "observation";
+                        slot: string | null;
+                        importance: number;
+                        /** @enum {string} */
+                        status: "confirmed" | "pending" | "superseded";
+                        /** @enum {string} */
+                        policy: "auto" | "selected" | "local";
+                        content: string;
+                        /** Format: date-time */
+                        expires_at: string | null;
+                        /** Format: date-time */
+                        created_at: string;
+                        /** Format: uuid */
+                        id: string;
+                        /** Format: uuid */
+                        project_id: string | null;
+                        /** Format: uuid */
+                        agent_id: string | null;
+                        /** @enum {string} */
+                        scope: "user" | "agent" | "project" | "agent_project" | "shared";
+                        /** @enum {string} */
+                        origin: "manual" | "explicit" | "inferred" | "import" | "agent" | "source" | "outcome";
+                        source: {
+                            /** @enum {string} */
+                            kind: "manual";
+                        } | {
+                            /** @enum {string} */
+                            kind: "import";
+                        } | {
+                            /** @enum {string} */
+                            kind: "agent";
+                        } | {
+                            /** @enum {string} */
+                            kind: "conversation";
+                            /** Format: uuid */
+                            id: string;
+                        } | {
+                            /** @enum {string} */
+                            kind: "message";
+                            /** Format: uuid */
+                            id: string;
+                        } | {
+                            /** @enum {string} */
+                            kind: "block";
+                            /** Format: uuid */
+                            document_id: string;
+                            /** Format: uuid */
+                            revision_id: string;
+                            /** Format: uuid */
+                            source_block_id: string;
+                            fingerprint: string;
+                            source_fingerprint: string;
+                            content_hash: string;
+                        } | {
+                            /** @enum {string} */
+                            kind: "knowledge";
+                            /** Format: uuid */
+                            entry_id: string;
+                            version: number;
+                            content_hash: string;
+                        } | {
+                            /** @enum {string} */
+                            kind: "outcome";
+                            job_ids: string[];
+                            cursors: string[];
+                            /** @enum {string} */
+                            task: "research_task" | "workflow" | "agent_task" | "external_run";
+                            /** @enum {string} */
+                            result: "succeeded" | "failed";
+                            method: string;
+                            reason: string;
+                        };
+                        /** Format: date-time */
+                        updated_at: string;
+                        expired: boolean;
+                        confidence: number;
+                        occurrences: number;
+                        use_count: number;
+                        /** Format: date-time */
+                        last_used_at: string | null;
+                        sharing_version: number | null;
+                        indexed: boolean;
+                        /** Format: uuid */
+                        replaces: string | null;
+                        conflict: {
+                            /** Format: uuid */
+                            id: string;
+                            version: number;
+                        } | null;
+                        share: {
+                            /** Format: uuid */
+                            id: string;
+                            version: number;
+                            /** Format: uuid */
+                            project_id: string;
+                            provider_revision_ids: string[];
+                            /** Format: date-time */
+                            created_at: string;
+                        } | null;
+                    } | {
+                        /** Format: uuid */
+                        id: string;
+                        version: number;
+                        /** @enum {string} */
+                        status: "forgotten" | "rejected";
+                    };
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Authentication required or session changed */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Insufficient permission, rejected origin or missing CSRF token */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Resource not found or no longer visible */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Conflict with the current version or state */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Payload too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Unsupported media type */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Input cannot be processed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Rate or capacity limit reached */
+            429: {
+                headers: {
+                    /** @description 如有返回，按秒数或 HTTP 日期等待。仅在可安全重试时重新提交。 */
+                    "Retry-After"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Unexpected service error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Upstream service failed */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Required component unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Other service error before response streaming begins */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    post_memory_items__id_share: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description 浏览器发送的精确来源，必须是 PUBLIC_ORIGIN 或明确配置的可信客户端。没有会话时写入也需受信来源。 */
+                Origin?: string;
+                /** @description 登录后从 GET /api/v1/auth/me 取得。用于绑定当前会话，无 Origin 的会话写请求必须发送。 */
+                "X-CSRF-Token"?: string;
+            };
+            path: {
+                /** @description 路径中 items 资源的标识。使用该资源响应中的 id。 */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": {
+                    expected_version: number;
+                    /** @enum {string} */
+                    action: "share" | "withdraw";
+                    expected_sharing_version?: number;
+                    provider_revision_ids?: string[];
+                };
+            };
+        };
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        version: number;
+                        /** @enum {string} */
+                        category: "preference" | "profile" | "goal" | "decision" | "hypothesis" | "method" | "lesson" | "observation";
+                        slot: string | null;
+                        importance: number;
+                        /** @enum {string} */
+                        status: "confirmed" | "pending" | "superseded";
+                        /** @enum {string} */
+                        policy: "auto" | "selected" | "local";
+                        content: string;
+                        /** Format: date-time */
+                        expires_at: string | null;
+                        /** Format: date-time */
+                        created_at: string;
+                        /** Format: uuid */
+                        id: string;
+                        /** Format: uuid */
+                        project_id: string | null;
+                        /** Format: uuid */
+                        agent_id: string | null;
+                        /** @enum {string} */
+                        scope: "user" | "agent" | "project" | "agent_project" | "shared";
+                        /** @enum {string} */
+                        origin: "manual" | "explicit" | "inferred" | "import" | "agent" | "source" | "outcome";
+                        source: {
+                            /** @enum {string} */
+                            kind: "manual";
+                        } | {
+                            /** @enum {string} */
+                            kind: "import";
+                        } | {
+                            /** @enum {string} */
+                            kind: "agent";
+                        } | {
+                            /** @enum {string} */
+                            kind: "conversation";
+                            /** Format: uuid */
+                            id: string;
+                        } | {
+                            /** @enum {string} */
+                            kind: "message";
+                            /** Format: uuid */
+                            id: string;
+                        } | {
+                            /** @enum {string} */
+                            kind: "block";
+                            /** Format: uuid */
+                            document_id: string;
+                            /** Format: uuid */
+                            revision_id: string;
+                            /** Format: uuid */
+                            source_block_id: string;
+                            fingerprint: string;
+                            source_fingerprint: string;
+                            content_hash: string;
+                        } | {
+                            /** @enum {string} */
+                            kind: "knowledge";
+                            /** Format: uuid */
+                            entry_id: string;
+                            version: number;
+                            content_hash: string;
+                        } | {
+                            /** @enum {string} */
+                            kind: "outcome";
+                            job_ids: string[];
+                            cursors: string[];
+                            /** @enum {string} */
+                            task: "research_task" | "workflow" | "agent_task" | "external_run";
+                            /** @enum {string} */
+                            result: "succeeded" | "failed";
+                            method: string;
+                            reason: string;
+                        };
+                        /** Format: date-time */
+                        updated_at: string;
+                        expired: boolean;
+                        confidence: number;
+                        occurrences: number;
+                        use_count: number;
+                        /** Format: date-time */
+                        last_used_at: string | null;
+                        sharing_version: number | null;
+                        indexed: boolean;
+                        /** Format: uuid */
+                        replaces: string | null;
+                        conflict: {
+                            /** Format: uuid */
+                            id: string;
+                            version: number;
+                        } | null;
+                        share: {
+                            /** Format: uuid */
+                            id: string;
+                            version: number;
+                            /** Format: uuid */
+                            project_id: string;
+                            provider_revision_ids: string[];
+                            /** Format: date-time */
+                            created_at: string;
+                        } | null;
+                    };
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Authentication required or session changed */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Insufficient permission, rejected origin or missing CSRF token */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Resource not found or no longer visible */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Conflict with the current version or state */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Payload too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Unsupported media type */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Input cannot be processed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Rate or capacity limit reached */
+            429: {
+                headers: {
+                    /** @description 如有返回，按秒数或 HTTP 日期等待。仅在可安全重试时重新提交。 */
+                    "Retry-After"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Unexpected service error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Upstream service failed */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Required component unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Other service error before response streaming begins */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    get_memory_items__id_versions: {
+        parameters: {
+            query?: {
+                /** @description 上一页返回的边界标识，用于读取更早记录。 */
+                before?: number;
+            };
+            header?: {
+                /** @description 登录后从 GET /api/v1/auth/me 取得。用于绑定当前会话，无 Origin 的会话写请求必须发送。 */
+                "X-CSRF-Token"?: string;
+            };
+            path: {
+                /** @description 路径中 items 资源的标识。使用该资源响应中的 id。 */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: {
+                            version: number;
+                            /** @enum {string} */
+                            category: "preference" | "profile" | "goal" | "decision" | "hypothesis" | "method" | "lesson" | "observation";
+                            slot: string | null;
+                            importance: number;
+                            /** @enum {string} */
+                            status: "confirmed" | "pending" | "superseded";
+                            /** @enum {string} */
+                            policy: "auto" | "selected" | "local";
+                            content: string;
+                            /** Format: date-time */
+                            expires_at: string | null;
+                            /** Format: date-time */
+                            created_at: string;
+                        }[];
+                        has_more: boolean;
+                    };
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Authentication required or session changed */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Insufficient permission, rejected origin or missing CSRF token */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Resource not found or no longer visible */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Conflict with the current version or state */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Payload too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Unsupported media type */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Input cannot be processed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Rate or capacity limit reached */
+            429: {
+                headers: {
+                    /** @description 如有返回，按秒数或 HTTP 日期等待。仅在可安全重试时重新提交。 */
+                    "Retry-After"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Unexpected service error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Upstream service failed */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Required component unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Other service error before response streaming begins */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
+    get_memory_uses__kind__targetId: {
+        parameters: {
+            query?: never;
+            header?: {
+                /** @description 登录后从 GET /api/v1/auth/me 取得。用于绑定当前会话，无 Origin 的会话写请求必须发送。 */
+                "X-CSRF-Token"?: string;
+            };
+            path: {
+                /** @description 记忆回执类别，取 conversation、message、checkpoint 或 agent_job。 */
+                kind: string;
+                /** @description 回答、消息、检查点或 Agent 节点的 run_id。 */
+                targetId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Default Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        items: {
+                            /** Format: uuid */
+                            id: string;
+                            version: number;
+                            /** @enum {string} */
+                            relation: "direct" | "inherited" | "capture";
+                            /** @enum {string} */
+                            reason: "fulltext" | "semantic" | "hybrid" | "preference" | "selected" | "inherited" | "capture";
+                            tokens: number;
+                            position: number;
+                        }[];
+                    };
+                };
+            };
+            /** @description Invalid request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Authentication required or session changed */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Insufficient permission, rejected origin or missing CSRF token */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Resource not found or no longer visible */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Conflict with the current version or state */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Payload too large */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Unsupported media type */
+            415: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Input cannot be processed */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Rate or capacity limit reached */
+            429: {
+                headers: {
+                    /** @description 如有返回，按秒数或 HTTP 日期等待。仅在可安全重试时重新提交。 */
+                    "Retry-After"?: string;
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Unexpected service error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Upstream service failed */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Required component unavailable */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+            /** @description Other service error before response streaming begins */
+            default: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApiError"];
+                };
+            };
+        };
+    };
     get_projects__projectId_constraints: {
         parameters: {
             query?: {
@@ -46611,6 +53321,18 @@ export interface operations {
                         kind: "model" | "tool" | "summary" | "plan";
                         /** Format: uuid */
                         provider_id?: string;
+                        /** @description Private background for this text model only. Select per node in static graphs. Replies cannot be published or shared downstream. */
+                        memory?: {
+                            /** @enum {string} */
+                            mode?: "off" | "auto" | "selected";
+                            /** Format: uuid */
+                            agent_id?: string;
+                            items?: {
+                                /** Format: uuid */
+                                id: string;
+                                version: number;
+                            }[];
+                        };
                         /** Format: uuid */
                         expected_provider_revision_id?: string;
                         /** @enum {string} */
@@ -46683,6 +53405,18 @@ export interface operations {
                         kind: "model" | "tool" | "summary" | "plan";
                         /** Format: uuid */
                         provider_id?: string;
+                        /** @description Private background for this text model only. Select per node in static graphs. Replies cannot be published or shared downstream. */
+                        memory?: {
+                            /** @enum {string} */
+                            mode?: "off" | "auto" | "selected";
+                            /** Format: uuid */
+                            agent_id?: string;
+                            items?: {
+                                /** Format: uuid */
+                                id: string;
+                                version: number;
+                            }[];
+                        };
                         /** Format: uuid */
                         expected_provider_revision_id?: string;
                         /** @enum {string} */
@@ -47050,7 +53784,10 @@ export interface operations {
     };
     get_agent_groups__id: {
         parameters: {
-            query?: never;
+            query?: {
+                /** @description 仅在本人查看任务组详情时返回各节点请求的记忆范围和版本。实际使用另查回执。 */
+                include_memory?: boolean;
+            };
             header?: {
                 /** @description 登录后从 GET /api/v1/auth/me 取得。用于绑定当前会话，无 Origin 的会话写请求必须发送。 */
                 "X-CSRF-Token"?: string;
@@ -47094,6 +53831,18 @@ export interface operations {
                             kind: "model" | "tool" | "summary" | "plan";
                             /** Format: uuid */
                             provider_id?: string;
+                            /** @description Private background for this text model only. Select per node in static graphs. Replies cannot be published or shared downstream. */
+                            memory?: {
+                                /** @enum {string} */
+                                mode?: "off" | "auto" | "selected";
+                                /** Format: uuid */
+                                agent_id?: string;
+                                items?: {
+                                    /** Format: uuid */
+                                    id: string;
+                                    version: number;
+                                }[];
+                            };
                             /** Format: uuid */
                             expected_provider_revision_id?: string;
                             /** @enum {string} */
@@ -47389,6 +54138,18 @@ export interface operations {
                         kind: "model" | "tool" | "summary" | "plan";
                         /** Format: uuid */
                         provider_id?: string;
+                        /** @description Private background for this text model only. Select per node in static graphs. Replies cannot be published or shared downstream. */
+                        memory?: {
+                            /** @enum {string} */
+                            mode?: "off" | "auto" | "selected";
+                            /** Format: uuid */
+                            agent_id?: string;
+                            items?: {
+                                /** Format: uuid */
+                                id: string;
+                                version: number;
+                            }[];
+                        };
                         /** Format: uuid */
                         expected_provider_revision_id?: string;
                         /** @enum {string} */
@@ -49051,6 +55812,16 @@ export interface operations {
                         version: string;
                         api_versions: "v1"[];
                         contract_version: string;
+                        memory?: {
+                            available: boolean;
+                            default_enabled: boolean;
+                            scopes: string[];
+                            modes: string[];
+                            tools: string[];
+                            export_formats: string[];
+                        } & {
+                            [key: string]: unknown;
+                        };
                         /** @enum {string} */
                         scope: "anonymous" | "account" | "project";
                         modules: ("projects" | "documents" | "reading" | "search" | "conversations" | "knowledge" | "science" | "artifacts" | "agents" | "workflows" | "external_agents" | "native_editor" | "provenance" | "constraints")[];
@@ -49091,6 +55862,7 @@ export interface operations {
                             agents: string;
                             environments: string;
                             run_tools: string;
+                            memory?: string;
                         } & {
                             [key: string]: unknown;
                         };
@@ -52009,6 +58781,17 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": {
+                    memory?: {
+                        /** @enum {string} */
+                        mode?: "off" | "auto" | "selected";
+                        /** Format: uuid */
+                        agent_id?: string;
+                        items?: {
+                            /** Format: uuid */
+                            id: string;
+                            version: number;
+                        }[];
+                    };
                     /** @enum {string} */
                     query_mode?: "keywords" | "question";
                     question: string;
@@ -52210,6 +58993,18 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": {
+                    memory?: {
+                        /** @enum {string} */
+                        mode?: "off" | "auto" | "selected";
+                        /** Format: uuid */
+                        agent_id?: string;
+                        items?: {
+                            /** Format: uuid */
+                            id: string;
+                            version: number;
+                        }[];
+                    };
+                } & {
                     [key: string]: unknown;
                 };
             };

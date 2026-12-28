@@ -47,6 +47,18 @@ export function compose(args, options = {}) {
   return typeof result.stdout === 'string' ? result.stdout.trim() : '';
 }
 
+// Use the rendered target, including overrides. Never let a backup or an
+// unquoted environment string select a database in an ALTER statement.
+export function databaseIdentity() {
+  const { services } = JSON.parse(compose(['config', '--format', 'json'], { capture: true }));
+  const { POSTGRES_DB: name, POSTGRES_USER: user } = services.db.environment;
+  if (![name, user].every(value => typeof value === 'string' && /^[a-z][a-z0-9_]{0,62}$/u.test(value))
+    || ['postgres', 'template0', 'template1'].includes(name)
+    || services.app.environment.DATABASE_NAME !== name || services.app.environment.DATABASE_USER !== user)
+    throw new Error('Check the target Compose database name and owner before backup or restore.');
+  return { name, user };
+}
+
 // Query the project, not an explicit service name. A deployment from an
 // earlier checkout may have neither the profile nor the worker service.
 export function workerRunning() {

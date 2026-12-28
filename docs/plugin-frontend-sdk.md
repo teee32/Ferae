@@ -1,6 +1,6 @@
 # Ferae 隔离插件前端 SDK v1
 
-独立客户端通过[可选扩展宿主](frontend/extension-host.md)挂载已审核的第三方工作台。宿主管理登录、版本选择、审批和任务，插件通过专用 Worker 提交界面描述。完整类型见 [`@ferae/client/platform`](../sdk/client/src/domain/platform/index.ts)。`Vibe` 是 Worker 内的兼容协议对象。[本机 HTML 开发宿主](domain-sdk.md)与 Ferae 的会话、文件 ID 及授权相互独立。下文的操作名称来自示例 Worker。宿主确认、文件选择和离开提示由接入应用提供。
+独立客户端通过[可选扩展宿主](frontend/extension-host.md)挂载已审核的第三方工作台。宿主管理登录、版本选择、审批和任务，插件通过专用 Worker 提交界面描述。完整类型见 [`@ferae/client/platform`](../sdk/client/src/domain/platform/index.ts)。Worker 通过 `Ferae` 或 `connect()` 访问获准操作。已有插件见[升级说明](plugins/README.md#升级已有插件)。[本机 HTML 开发宿主](domain-sdk.md)与 Ferae 的会话、文件 ID 及授权相互独立。下文的操作名称来自示例 Worker。宿主确认、文件选择和离开提示由接入应用提供。
 
 ## 运行两个示例
 
@@ -40,13 +40,13 @@ CSV 制图、Markdown 写作、预算分配和情景分析四个示例会在打�
 - 点击「替换 SVG 版本」，明确选择新图。保存时正文和版本记录只包含新图。
 - 点击「移除 SVG 引用」，保存不带图表的报告。原报告和原图的历史版本保留。
 
-旧报告如果有多条标记，工作台会显示总数和前几条标记，需明确选择替换全部或移除全部。所有变化都要经过宿主审阅和确认保存。此示例仅管理上述 SVG 标记，无法从任意报告自动继承其他来源的授权或枚举其输入。协议测试可运行 `node --import tsx --test tests/domain/platform-csv.test.ts tests/domain/platform-writing.test.ts`。独立浏览器用例 [platform-extension-browser.mjs](../tests/v2/platform-extension-browser.mjs) 检查内容、父版本、固定引用和撤权。历史用例见 `079661574794a3fff9b2910374d75deadf1de40f:tests/v2/platform-frontend.e2e.ts`。
+旧报告如果有多条标记，工作台会显示总数和前几条标记，需明确选择替换全部或移除全部。所有变化都要经过宿主审阅和确认保存。此示例仅管理上述 SVG 标记，无法从任意报告自动继承其他来源的授权或枚举其输入。协议测试可运行 `node --import tsx --test tests/domain/platform-csv.test.ts tests/domain/platform-writing.test.ts`。独立浏览器用例 [platform-extension-browser.mjs](../tests/browser/platform-extension-browser.mjs) 检查内容、父版本、固定引用和撤权。
 
 ## 调用包内离线程序
 
-[统计示例](../domain-sdk/examples/isolated-statistics)将同一包里的工作台和 Python 程序分别声明在 `vibe-domain` 与 `vibe-execution` 下。请按[同包程序打包与安装指引](plugin-frontend-program.md#安装与运行)在 `check` 和 `pack` 时都加上 `--programs`。工具名 `csv_summary` 需要同时出现在批准的前端和执行工具列表里，还要授权具体环境。只勾选其中一项时，工作台不会收到该工具。同包程序与内置工具重名时，该名称留给同包程序。停用或撤销授权不会触发内置工具回退。
+[统计示例](../domain-sdk/examples/isolated-statistics)将同一包里的工作台和 Python 程序分别声明在 `ferae-domain` 与 `ferae-execution` 下。请按[同包程序打包与安装指引](plugin-frontend-program.md#安装与运行)在 `check` 和 `pack` 时都加上 `--programs`。工具名 `csv_summary` 需要同时出现在批准的前端和执行工具列表里，还要授权具体环境。只勾选其中一项时，工作台不会收到该工具。同包程序与内置工具重名时，该名称留给同包程序。停用或撤销授权不会触发内置工具回退。
 
-从 `context.tools` 获取当前绑定，传给 `Vibe.run`，用 `Vibe.subscribe(run.id)` 查看状态。版本字段为安装包内容摘要，环境为获批的本机沙箱或当前用户在本项目的 Linux 环境 ID。必须指定用户已选择的固定输入和包内声明的单一文件输出类型，`base_id` 必须为空。MCP stdio、多输出、覆盖原件与自由命令不通过此接口派发。每次运行仍由宿主向用户确认。
+从 `context.tools` 获取当前绑定，传给 `Ferae.run`，用 `Ferae.subscribe(run.id)` 查看状态。版本字段为安装包内容摘要，环境为获批的本机沙箱或当前用户在本项目的 Linux 环境 ID。必须指定用户已选择的固定输入和包内声明的单一文件输出类型，`base_id` 必须为空。MCP stdio、多输出、覆盖原件与自由命令不通过此接口派发。每次运行仍由宿主向用户确认。
 
 程序使用 Ferae 的 Agent 队列，留下任务组、私有回执和产物。工作台只得到本次任务的状态、事件游标和结果 ID，无法取得 stdout、stderr、其他工作台或同账号另行发起的运行。打开新工作台前先从任务组找回已生成的版本，再重新选择。
 
@@ -64,7 +64,7 @@ node --import tsx --import ./scripts/env-development.mjs examples/vue-rc/build.m
 
 授权领域、隔离工作台和可选的 `plot_csv`。在可写项目选择 `vue-rc-filter`，计算频响后依次确认保存电路参数、导出 CSV 和生成增益图。修改参数时必须先保存新基线。工作台可读写独立 Workbench 电路工具产生的规范 `circuit.json`，通过导出、上传交换内容。文件本身不能授予跨宿主访问权。
 
-[独立浏览器验收](../tests/v2/platform-extension-browser.mjs)执行真实安装、修订、制图和 401 个频点核对。旧页面的交互检查见 `079661574794a3fff9b2910374d75deadf1de40f:tests/v2/platform-vue.e2e.ts`。插件使用理想传递函数。[独立仿真核对](../examples/vue-rc/verify-spice.mjs)由本地 Workbench 执行 ngspice。
+[独立浏览器验收](../tests/browser/platform-extension-browser.mjs)执行真实安装、修订、制图和 401 个频点核对。插件使用理想传递函数。[独立仿真核对](../examples/vue-rc/verify-spice.mjs)由本地 Workbench 执行 ngspice。
 
 ## 复用第三方 TypeScript 计算模块
 
@@ -86,7 +86,7 @@ npm run plugin:scenario -- --out work/ui-examples/scenario.zip
 
 ## 编写插件
 
-`plugin.json` 中 `extensions.vibe-domain` 的 `schema_version` 为 1，`api_versions` 包含 1，`frontend` 指向包内单个无 BOM 的 UTF-8 `.js` 文件，上限 512 KiB。参考示例的 `inputs`、`outputs`、`tools` 和 `capabilities`。必需工具都要获批，当前不接受额外的必需宿主能力。打包时请生成单文件经典 Worker，包含所需依赖。可以在 JavaScript 中使用预置的 `Vibe`，TypeScript 项目可把下列入口和 `connect` 打进同一包。
+`plugin.json` 中 `extensions.ferae-domain` 的 `schema_version` 为 1，`api_versions` 包含 1，`frontend` 指向包内单个无 BOM 的 UTF-8 `.js` 文件，上限 512 KiB。参考示例的 `inputs`、`outputs`、`tools` 和 `capabilities`。必需工具都要获批，当前不接受额外的必需宿主能力。打包时请生成单文件经典 Worker，包含所需依赖。可以在 JavaScript 中使用预置的 `Ferae`，TypeScript 项目可把下列入口和 `connect` 打进同一包。
 
 ```ts
 import { connect } from '@ferae/client/platform';
@@ -230,5 +230,5 @@ ui.ready.then(() => {
 独立安全测试运行 `node --test tests/domain/platform-isolation.mjs`。它在真实 Chromium 中执行生产桥，身份、状态、保存回执和故意损坏的文件读取接口使用测试响应。测试覆盖 Worker 直连主站及外部地址、WebSocket、Cache Storage 和 IndexedDB 的访问限制，也检查摘要不匹配、消息洪泛、超限表单、只读和过期点击、重复标记、错误与迟到回执。独立站点联调请按[平台专项验收](architecture/platform-validation.md)准备临时数据库、Chromium、两个 SDK 和 Vue 示例。使用以下命令运行真实 API 验收，检查启用、权限切换、停用、CSV、报告、Vue 及情景分析。
 
 ```sh
-VIBE_INTEGRATION_TESTS=1 node --env-file=work/v2-tests/.env --import tsx --test tests/v2/platform-extension-browser.mjs
+FERAE_INTEGRATION_TESTS=1 node --env-file=work/database-tests/.env --import tsx --test tests/browser/platform-extension-browser.mjs
 ```

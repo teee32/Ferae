@@ -20,7 +20,7 @@ test('published job-read samples retain both historical P95 decisions', () => {
 test('historical sample provenance, order and driver digest are mandatory', async t => {
   const temp = await mkdtemp(join(tmpdir(), 'ferae-job-reads-'));
   t.after(() => rm(temp, { recursive: true, force: true }));
-  const data = JSON.parse(await readFile(join(root, 'docs/backend-benchmarks/job-reads.json'), 'utf8'));
+  const data = JSON.parse(await readFile(join(root, 'docs/architecture/job-reads.json'), 'utf8'));
   const path = join(temp, 'sample.json');
   const probe = async value => {
     await writeFile(path, JSON.stringify(value));
@@ -29,14 +29,19 @@ test('historical sample provenance, order and driver digest are mandatory', asyn
   assert.equal(await probe(data), 0);
   assert.equal(await probe({ ...data, tool: '0'.repeat(64) }), 1);
   assert.equal(await probe({ ...data, results: data.results.toReversed() }), 1);
+  assert.equal(await probe({ ...data, ids: { ...data.ids, a: '0'.repeat(64) } }), 1);
+  const altered = structuredClone(data);
+  altered.results[0].samples[0][1] += 0.1;
+  assert.equal(await probe(altered), 1);
   const packed = check('--pack', temp, '--driver', path);
   assert.equal(packed.status, 1);
-  assert.match(packed.stderr, /exact historical benchmark/);
+  assert.match(packed.stderr, /Unknown option '--pack'/);
 });
 test('service measurements refuse ordinary databases before setup', () => {
-  for (const [script, args] of [['measure-ferae', ['--report', 'unused.json']], ['measure-ferae-idle', ['--mode', 'off']]]) {
+  for (const [script, args] of [['measure-ferae', ['--report', 'unused.json']], ['measure-ferae-idle', ['--mode', 'off']],
+    ['benchmark-mixed', ['--matched']], ['benchmark-job-read', ['0']]]) {
     const result = run(script, args, {
-      VIBE_INTEGRATION_TESTS: '1', DATABASE_URL: 'postgresql://127.0.0.1:1/ordinary',
+      FERAE_INTEGRATION_TESTS: '1', DATABASE_URL: 'postgresql://127.0.0.1:1/ordinary',
     });
     assert.equal(result.status, 1);
     assert.match(result.stderr, /name ends in _test/);
@@ -53,6 +58,7 @@ test('paired measurements require balanced rounds and a compiled candidate', () 
   const runPaired = args => run('benchmark-processing-matrix', ['--smoke', '--paired', ...args]);
   assert.match(runPaired(['3', '--compiled']).stderr, /even number of rounds/);
   assert.match(runPaired(['2']).stderr, /--paired N --compiled/);
+  assert.match(runPaired(['2', '--compiled', '--local', '--corpus', 'unused']).stderr, /--local or --corpus/);
 });
 test('the published service, processor and Agent measurements replay only with complete runs', async t => {
   const result = run('measure-ferae-report', []);
@@ -87,6 +93,7 @@ test('service recheck preserves the two baselines, input, CPU controls and cross
   assert.match(result.stdout, /四版交叉复测/);
   for (const mutate of [
     data => { data.builds.foundation.compiled_sha256 = '0'.repeat(64); },
+    data => { data.builds.before.source_id = '0'.repeat(64); },
     data => { data.service.transfer.sha256 = '0'.repeat(64); },
     data => { data.service.controls.service_cpus = '1,2'; },
     data => data.service.runs.at(-1).events.terminal_ms.pop(),

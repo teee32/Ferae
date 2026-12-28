@@ -1,0 +1,7 @@
+node_modules/
+.env*
+*.log
+test-results/
+playwright-report/
+preview.png
+ferae-client.tgz

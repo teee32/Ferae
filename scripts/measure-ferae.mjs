@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 // Linux, local disposable PostgreSQL, compiled releases. No external services.
 import assert from 'node:assert/strict';
-import { execFileSync, spawn } from 'node:child_process';
-import { createHash, randomBytes, randomUUID } from 'node:crypto';
-import { mkdir, mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
+import { spawn } from 'node:child_process';
+import { randomBytes, randomUUID } from 'node:crypto';
+import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { createServer } from 'node:net';
 import { cpus, tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
@@ -11,18 +11,17 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import pg from 'pg';
-import { requireDisposableDatabase } from '../tests/v2/disposable-database.mjs';
+import { requireDisposableDatabase } from '../tests/database/disposable-database.mjs';
 import { postmaster, sample } from './benchmark-processing-matrix.resources.mjs';
 import { workload } from './measure-ferae.workload.mjs';
 import { verifyRelease } from './release.mjs';
 import { client, sha } from './work-client.mjs';
 
 const { values } = parseArgs({ options: {
-  candidate: { type: 'string', default: '.' }, historical: { type: 'string' }, report: { type: 'string' },
+  candidate: { type: 'string', default: '.' }, report: { type: 'string' },
   'app-cpus': { type: 'string' }, smoke: { type: 'boolean' }, recovery: { type: 'boolean' },
   'sustain-seconds': { type: 'string', default: '0' }, 'read-rounds': { type: 'string' },
 } });
-assert.equal(process.platform, 'linux');
 assert.ok(values.report, 'Use --report with a new JSON path');
 const candidate = resolve(values.candidate), path = resolve(values.report);
 const driver = dirname(fileURLToPath(import.meta.url));
@@ -36,7 +35,8 @@ const readRounds = values['read-rounds'] === undefined ? undefined : Number(valu
 if (readRounds !== undefined) assert.ok(!values.smoke && Number.isSafeInteger(readRounds) &&
   readRounds >= 24 && readRounds <= 1024, 'Use --read-rounds 24..1024 only for full runs');
 requireDisposableDatabase();
-assert.equal(process.env.VIBE_INTEGRATION_TESTS, '1');
+assert.equal(process.env.FERAE_INTEGRATION_TESTS, '1');
+assert.equal(process.platform, 'linux');
 assert.ok(!process.env.DATABASE_URL_FILE && !process.env.DATA_DIR_FILE);
 const url = new URL(process.env.DATABASE_URL);
 assert.ok(['postgres:', 'postgresql:'].includes(url.protocol) && !url.search && !url.hash &&
@@ -51,34 +51,10 @@ async function digest(root, paths) {
 async function identity() {
   const harness_sha256 = await digest(driver, ['measure-ferae.mjs', 'measure-ferae.workload.mjs', 'release.mjs',
     'work-client.mjs', 'benchmark-processing-matrix.resources.mjs']);
-  if (!values.historical) {
-    const release = await verifyRelease(candidate);
-    assert.match(release.git_sha, /^[0-9a-f]{40}(?:[0-9a-f]{24})?$/i);
-    assert.ok(release.dirty === false || release.dirty === null);
-    return { harness_sha256, release };
-  }
-  // The pre-split build:server command emits no API-only manifest. Check
-  // Git object IDs for its original inputs and identify emitted files separately.
-  assert.ok(!values.recovery, 'Recovery switches processor plans on Ferae with a packaged worker');
-  const ref = values.historical;
-  assert.match(ref, /^[0-9a-f]{40}$/);
-  const names = ['server', 'package.json', 'package-lock.json', 'tsconfig.server.json', 'scripts/copy-server-assets.mjs'];
-  const files = execFileSync('git', ['-C', dirname(driver), 'ls-tree', '-rz', ref, '--', ...names], { encoding: 'utf8' });
-  const sources = new Set();
-  for (const record of files.split('\0').filter(Boolean)) {
-    const [entry, name] = record.split('\t');
-    const data = await readFile(join(candidate, name));
-    const hash = createHash('sha1').update('blob ' + data.length + '\0').update(data).digest('hex');
-    assert.equal(entry.split(' ')[2], hash, name);
-    sources.add(name);
-  }
-  const tree = async base => (await readdir(join(candidate, base), { recursive: true, withFileTypes: true }))
-    .filter(item => item.isFile()).map(item => join(item.parentPath, item.name).slice(candidate.length + 1));
-  assert.deepEqual(new Set(await tree('server')), new Set([...sources].filter(f => f.startsWith('server/'))));
-  const compiled = await tree('dist-server');
-  assert.ok(compiled.includes('dist-server/index.js') && !compiled.includes('dist-server/release.json'),
-    'Use a fresh historical API-only archive built with npm run build:server');
-  return { harness_sha256, historical: { git_sha: ref, compiled_sha256: await digest(candidate, compiled) } };
+  const release = await verifyRelease(candidate);
+  assert.match(release.git_sha, /^[0-9a-f]{40}(?:[0-9a-f]{24})?$/i);
+  assert.ok(release.dirty === false || release.dirty === null);
+  return { harness_sha256, release };
 }
 
 const schema = 'ferae_measure_' + randomUUID().replaceAll('-', '');
@@ -111,7 +87,7 @@ async function start(workers, changePlan = false) {
   const env = { PATH: process.env.PATH, LANG: 'C.UTF-8', TZ: 'UTC', TMPDIR: data, NODE_ENV: 'production',
     PUBLIC_ORIGIN: origin, HOST: '127.0.0.1', PORT: port, DATABASE_URL: url.href, DATA_DIR: data, MASTER_KEY: key,
     INDEX_ENRICHMENT_ENABLED: 'true', DATABASE_POOL_SIZE: '12', RATE_LIMIT_PER_MINUTE: '6000',
-    RUN_WORKER: String(workers), VIBE_BATCH_SLOTS: '1', VIBE_PROCESSING_SLOTS: '1', VIBE_PROCESSING_ROOT: data,
+    RUN_WORKER: String(workers), FERAE_BATCH_SLOTS: '1', FERAE_PROCESSING_SLOTS: '1', FERAE_PROCESSING_ROOT: data,
     ...(changePlan ? { FERAE_TEXT_PROCESSOR: 'rust' } : {}) };
   const args = ['--max-old-space-size=256', 'dist-server/index.js'];
   const begin = performance.now();
@@ -147,7 +123,7 @@ async function start(workers, changePlan = false) {
   return { api: client(origin, token), ready_ms };
 }
 async function observe(label, work) {
-  const finish = sample(current.child.pid, pgRoot, join(candidate, 'dist-server/native/vibe-processing-worker'));
+  const finish = sample(current.child.pid, pgRoot, join(candidate, 'dist-server/native/ferae-processing-worker'));
   let value;
   try { value = await work(); }
   finally {

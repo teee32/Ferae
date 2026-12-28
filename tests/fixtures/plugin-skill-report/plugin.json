@@ -2,11 +2,11 @@
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "skill-report",
   "description": "Offline report from the skill-creator benchmark history",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "license": "Apache-2.0",
   "repository": "https://github.com/anthropics/skills/tree/719bc4d770751e89b8937629f83a2f87bcdef070/skills/skill-creator",
   "extensions": {
-    "vibe-execution": {
+    "ferae-execution": {
       "schema_version": 1,
       "tools": [{
         "name": "generate_report",

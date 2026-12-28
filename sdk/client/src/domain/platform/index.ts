@@ -100,7 +100,8 @@ export interface PluginSDK {
 
 /** The host supplies the implementation inside each isolated worker. */
 export function connect(): PluginSDK {
-  const sdk = (globalThis as typeof globalThis & { Vibe?: PluginSDK }).Vibe;
+  const host = globalThis as typeof globalThis & { Ferae?: PluginSDK; Vibe?: PluginSDK };
+  const sdk = host.Ferae ?? host.Vibe;
   if (!sdk) throw new Error('A Ferae frontend host is required');
   return sdk;
 }

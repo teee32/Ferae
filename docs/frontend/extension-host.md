@@ -5,7 +5,7 @@
 ## 发行与安装
 
 ```sh
-npm install ./ferae-client-1.0.0.tgz ./ferae-extension-host-1.0.0.tgz
+npm install ./ferae-client-1.0.1.tgz ./ferae-extension-host-1.0.1.tgz
 ```
 
 宿主复用同一个 `@ferae/client` 1.x 实例，避免多个会话或重复的错误类型。以下示例要求完成 `client.auth.me()` 或正式 Passkey 登录。由用户主动选定项目和插件，应用提供交互界面。
@@ -66,7 +66,7 @@ async function open(client: FeraeClient, frame: HTMLIFrameElement, ui: Shell,
 
 可信渲染器运行在无同源权的 sandbox iframe 中。它只接受受限的声明式组件、有限长度表单及显式用户动作。插件本身运行在该帧的独立 Worker 中，不能作为主页面脚本执行。通信用专用 MessageChannel，宿主按挂载维护已选版本及本次运行集合。应用不得向插件转发会话对象、CSRF 令牌、Cookie、密钥、任意 HTML 或直接网络访问能力。
 
-部署页面须支持浏览器的 `srcdoc`、Worker、Blob URL、Web Crypto 和结构化消息机制。嵌入页更严格的 CSP 可能阻止隔离帧启动，应用应显示不可用原因并关闭该功能，不能降级为同源执行。原协议 v1 中的 `Vibe` 消息标识保留以兼容已授权插件。新插件优先从 `@ferae/client/platform` 导入 `connect()`。语言跟随文档 `lang`，配色跟随根元素 `data-theme="dark"` 或旧主题属性。字号和配色可通过已有 `--vr-*` 设计令牌覆盖。
+部署页面须支持浏览器的 `srcdoc`、Worker、Blob URL、Web Crypto 和结构化消息机制。嵌入页更严格的 CSP 可能阻止隔离帧启动，应用应显示不可用原因并关闭该功能，不能降级为同源执行。宿主向隔离环境提供 `Ferae`。旧插件访问的 `Vibe` 指向相同的冻结对象，权限和会话边界相同。新插件优先从 `@ferae/client/platform` 导入 `connect()`。语言跟随文档 `lang`，配色跟随根元素 `data-theme="dark"` 或旧主题属性。字号和配色可通过`--ferae-*` 设计令牌覆盖。同名新令牌为空时才读取 `--vr-*`。
 
 ## 从源码验收
 

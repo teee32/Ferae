@@ -1,0 +1,23 @@
+[Unit]
+Description=Ferae SSH execution service
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=ferae-execution
+Group=ferae-execution
+RuntimeDirectory=ferae-execution
+RuntimeDirectoryMode=0750
+LoadCredential=research-key:/etc/ferae-execution/private/research-key
+ExecStart=/usr/bin/python3 -B /opt/ferae-execution/service.py /etc/ferae-execution/bindings.json /run/ferae-execution/service.sock
+Restart=on-failure
+RestartSec=3
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectHome=yes
+ProtectSystem=strict
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+
+[Install]
+WantedBy=multi-user.target

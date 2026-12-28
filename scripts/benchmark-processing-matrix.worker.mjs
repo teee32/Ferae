@@ -8,13 +8,13 @@ import { monitorEventLoopDelay, PerformanceObserver } from 'node:perf_hooks';
 import { Readable } from 'node:stream';
 import { setTimeout as delay, setImmediate as yieldTurn } from 'node:timers/promises';
 import { pathToFileURL } from 'node:url';
-import { requireDisposableDatabase } from '../tests/v2/disposable-database.mjs';
+import { requireDisposableDatabase } from '../tests/database/disposable-database.mjs';
 import { sha } from './benchmark-processing-matrix.corpus.mjs';
 import { verifier } from './benchmark-processing-matrix.verify.mjs';
 
 assert.ok(process.send, 'Launch through the matrix driver');
 requireDisposableDatabase();
-assert.equal(process.env.VIBE_INTEGRATION_TESTS, '1');
+assert.equal(process.env.FERAE_INTEGRATION_TESTS, '1');
 assert.ok(!process.env.DATABASE_URL_FILE && !process.env.DATA_DIR_FILE);
 const [{ schema, samples, input, compiled, profile, arm, rust }] = await once(process, 'message');
 assert.match(schema, /^processing_matrix_[a-f0-9]{32}$/);

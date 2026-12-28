@@ -12,7 +12,7 @@ async function upstream<T>(signal: AbortSignal, run: (client: Client) => Promise
     requestInit: { redirect: 'error', headers: { authorization } },
     reconnectionOptions: { maxRetries: 0, initialReconnectionDelay: 1000, maxReconnectionDelay: 1000, reconnectionDelayGrowFactor: 1 },
   });
-  const client = new Client({ name: 'vibe-stdio', version: '2' }, {
+  const client = new Client({ name: 'ferae-stdio', version: '2' }, {
     capabilities: {}, logger: {}, versionNegotiation: { mode: 'auto', probe: { maxRetries: 0 } },
     inputRequired: { autoFulfill: false },
   });

@@ -6,8 +6,8 @@ import { connectReading } from '../../domain-sdk/reading.js';
 import { fixture } from './database.js';
 
 // Requires the project artifact API from feat/backend-performance-foundation.
-test('Reading browser transport uses authorized, durable versions and run cursors', {
-  skip: process.env.VIBE_INTEGRATION_TESTS !== '1',
+test('Ferae browser transport uses authorized, durable versions and run cursors', {
+  skip: process.env.FERAE_INTEGRATION_TESTS !== '1',
 }, async t => {
   let enabled = true, unbound = '';
   const executor: Executor = {
@@ -112,7 +112,7 @@ test('Reading browser transport uses authorized, durable versions and run cursor
   await assert.rejects(sdk.task(run.id), { status: 404 });
 });
 
-test('Reading cancel and subscription keep the selected run when the host returns a different receipt', async t => {
+test('Ferae cancel and subscription keep the selected run when the host returns a different receipt', async t => {
   const id = randomUUID(), project_id = randomUUID();
   const sdk = connectReading({ project_id });
   const selected = { id, project_id };

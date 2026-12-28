@@ -1,10 +1,10 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "isolated-writing",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "在隔离工作台编辑 Markdown，明确选择并固定图表版本。",
   "extensions": {
-    "vibe-domain": {
+    "ferae-domain": {
       "schema_version": 1,
       "api_versions": [1],
       "inputs": ["text/markdown", "image/svg+xml"],

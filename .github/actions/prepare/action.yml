@@ -20,6 +20,7 @@ runs:
           sdk/client/package-lock.json
           sdk/extension-host/package-lock.json
           examples/acceptance/package-lock.json
+          examples/memory-notebook/package-lock.json
           examples/vue-rc/package-lock.json
     - uses: dtolnay/rust-toolchain@1.91.1
       with:

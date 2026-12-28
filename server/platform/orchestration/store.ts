@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { getProject, projectReadSql } from '../../access.js';
 import { db, transaction, type PoolClient } from '../../db.js';
 import { HttpError } from '../../errors.js';
+import { hasMemoryTargets, unavailableTargets } from '../../memory/bridge.js';
 import { processingPlan, type ProcessingPlan } from '../../processing/context.js';
 import { validateTarget } from '../../runs/versions.js';
 import type { User } from '../../types.js';
@@ -37,7 +38,7 @@ export interface TaskRow extends Prepared {
   started_at: Date | null;
   finished_at: Date | null;
   attempts: number;
-  progress: { stage?: string; unconfirmed_model?: boolean };
+  progress: { stage?: string; unconfirmed_model?: boolean; private_memory?: boolean };
   result: AgentResult | null;
   error_code: string | null;
   lease_owner: string | null;
@@ -62,7 +63,10 @@ export async function lockGroup(client: PoolClient, id: string) {
 
 /** The group lock precedes all child locks. No network call runs under this lock. */
 export async function taskRows(client: PoolClient, group: GroupRow): Promise<TaskRow[]> {
-  return (await client.query<TaskRow>(`SELECT t.*,j.attempts,j.progress,j.result,j.error_code,
+  // Scheduling, cancellation and dependency traversal never need a private
+  // reply. Load it separately only for the authorized owner's view.
+  return (await client.query<TaskRow>(`SELECT t.*,j.attempts,j.progress,j.error_code,
+      CASE WHEN j.progress->>'private_memory'='true' THEN NULL ELSE j.result END AS result,
       j.lease_owner,j.lease_until,j.available_at,j.available_at='infinity' AS waiting_budget,j.processing_plan
     FROM agent_tasks t JOIN research_jobs j ON j.id=t.job_id
     WHERE t.group_id=$1 AND j.project_id=$2 AND j.user_id=$3 AND j.kind='agent_task' AND j.queue='agent'
@@ -276,6 +280,21 @@ async function groupView(client: PoolClient, user: User, id: string, host?: Agen
   if (!group) throw missing();
   const items = await taskRows(client, group);
   await checkInputs(client, user, group.project_id, items, false);
+  const privateJobs = items.filter(item => item.progress.private_memory && item.phase === 'succeeded')
+    .map(item => item.job_id);
+  if (privateJobs.length) {
+    const tracked = await hasMemoryTargets(user, 'agent_job', privateJobs, client);
+    const blocked = await unavailableTargets(user, 'agent_job', privateJobs, undefined, client);
+    const visible = privateJobs.filter(job => tracked.has(job) && !blocked.has(job));
+    if (visible.length) {
+      const { rows } = await client.query<{ id: string; result: AgentResult | null }>(
+        `SELECT id,result FROM research_jobs WHERE id=ANY($1::uuid[]) AND user_id=$2 AND workspace_id=$3
+          AND project_id=$4 AND kind='agent_task' AND queue='agent' AND status='succeeded' AND NOT cancel_requested`,
+        [visible, user.id, user.workspace_id, group.project_id]);
+      const replies = new Map(rows.map(row => [row.id, row.result]));
+      for (const item of items) if (item.progress.private_memory) item.result = replies.get(item.job_id) ?? null;
+    }
+  }
   const settled = sum(items.map(item => item.charged));
   const tasks = items.map(task => visibleTask(task, group, settled, host));
   // Use the same snapshot as the graph. A node-level resume or a later

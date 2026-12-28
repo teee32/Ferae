@@ -334,10 +334,10 @@ export function connectReading({ project_id: projectId, ...connection }: Reading
     },
     /** One evidence-grounded question using the authorized project sources. */
     ask(question: string, {
-      provider_id, document_ids, include_archived, retrieval_mode = 'fulltext', embedding_provider_id,
-    }: Pick<Question, 'provider_id' | 'document_ids' | 'include_archived' | 'retrieval_mode' | 'embedding_provider_id'> = {}) {
+      provider_id, document_ids, include_archived, retrieval_mode = 'fulltext', embedding_provider_id, memory,
+    }: Pick<Question, 'provider_id' | 'document_ids' | 'include_archived' | 'retrieval_mode' | 'embedding_provider_id' | 'memory'> = {}) {
       return post<Core['schemas']['Conversation']>('/conversations', {
-        project_id, question, provider_id, document_ids, include_archived, retrieval_mode, embedding_provider_id,
+        project_id, question, provider_id, document_ids, include_archived, retrieval_mode, embedding_provider_id, memory,
       });
     },
     /** Pin an exact document revision. Never fall back to the current revision. */
@@ -369,13 +369,18 @@ export function connectReading({ project_id: projectId, ...connection }: Reading
     newThread: async (title: string) => scoped(await post<Thread>('/threads', { project_id, title })),
     thread,
     async sendMessage(id: string, {
-      question, query_mode, provider_id, embedding_provider_id, document_ids, retrieval_mode,
+      question, query_mode, provider_id, embedding_provider_id, document_ids, retrieval_mode, memory,
     }: TurnInput, key: string = crypto.randomUUID()) {
       if (!key.trim() || key.trim().length > 200) throw new DomainError(400, 'invalid_idempotency_key');
       await thread(id, 1);
       return post<TurnResult>('/threads/' + id + '/messages', {
-        question, query_mode, provider_id, embedding_provider_id, document_ids, retrieval_mode,
+        question, query_mode, provider_id, embedding_provider_id, document_ids, retrieval_mode, memory,
       }, key);
+    },
+    async compactThread(id: string, { memory }: Body<'post_threads__id_compact'> = {}, key: string = crypto.randomUUID()) {
+      if (!key.trim() || key.trim().length > 200) throw new DomainError(400, 'invalid_idempotency_key');
+      await thread(id, 1);
+      return post<TurnResult>('/threads/' + uuid(id) + '/compact', { memory }, key);
     },
     async cancelMessage(id: string, message: string) {
       await thread(id, 1);

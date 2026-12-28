@@ -8,6 +8,7 @@
 | 资料列表、分片与恢复进度、原件、原文块、阅读位置、笔记、标注、检索 | [独立调用函数](browser/public/flows.js) 的 `documents` 至 `finishUpload` |
 | Agent、人工确认、工作流审批、服务器任务取消、下载产物 | [独立调用函数](browser/public/flows.js) 的 `prepareCsv` 至 `artifact`，配合[操作步骤](browser/README.md) |
 | 模型配置、短期授权、SSE 进度、答案及引用 | [授权和提问](browser/public/app.js) 的 `question`，及 [SSE 消费](browser/public/flows.js) 的 `ask` |
+| 个人偏好、来源、双用户协作和撤回 | [札记与独立验收](memory-notebook/README.md)，需要完整的 `client:kit` 开发包 |
 | 正式协议、其他语言和 SDK 类型 | [前端接入文档](../docs/frontend/sdk.md)、[SDK](../docs/sdk/README.md)、[OpenAPI](../docs/openapi.json) |
 
 ## 从仓库构建本地发行物

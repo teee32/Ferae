@@ -1,10 +1,10 @@
 # 用现有项目做一次悬臂梁有限元计算
 
-这个应用展示如何把一个固定程序、可信校验和文件版本接到已有项目。使用者可以在「项目交接 → 梁计算」选择材料、试验质量和尺寸。默认不启用梁计算。已保存的文件、来源和旧报告始终按当前项目权限读取。
+Ferae 将固定求解器、独立校验和项目文件版本连在一起。梁计算默认关闭。应用可通过 SDK 提交材料、试验质量与尺寸，已保存的文件、来源和报告仍按当前项目权限读取。
 
-## 五分钟体验
+## 本地求解和项目服务
 
-开发自己的前端时，可以从[独立宽度对比页面](../examples/beam-study/web/README.md)开始。它可在开发服务器直接打开，也能编译为同源静态文件。
+要从浏览器比较宽度，先导出[独立工程](../examples/standalone.md)，再按[对比页说明](../examples/beam-study/web/README.md)登录试验项目。`npm run build:beam` 在导出的工程根目录执行。后端仓库只提供 API 和客户端示例。
 
 只想尝试一个无数据库的程序时，在根目录使用 Python 3 标准库即可。结果是未发布的 JSON，**这条本地命令没有项目权限、审批或限值检查**。
 
@@ -17,25 +17,25 @@ printf '%s\n' '{"material":"6061-T6","length_mm":500,"width_mm":40,"height_mm":5
 
 在仓库根目录运行 `python3 -I -S tests/domain/check_beam.py -v` 可复核 11 个算例和 14 组无效输入。测试用 N、mm、kg 直接计算有理数参考值，逐点比较位移，再用位移差分核算固定端剪力、力矩、斜率和自由端力矩。求解器内部用 SI 单位。两个程序都只依赖 Python 3 标准库。
 
-需要版本、权限、撤销、任务或报告时，使用 V2 服务。首次开发可按[空库启动步骤](agent-capabilities-v2.md#从空库启动-ferae)配置数据库与登录。开发环境在后端终端执行 `VIBE_BEAM_ENABLED=true npm run dev:server`，另一个终端执行 `npm run dev:web -- --host localhost --port 5173 --strictPort`。本机执行器只在 `/usr/bin:/bin` 中查找 `python3`，请用 `PATH=/usr/bin:/bin python3 --version` 在实际运行环境确认。无需 LLM、MCP、额外数据库或可视化编辑器。`plot_csv` 仍由项目交接提供。
+需要项目版本、审批、取消和报告时，按[空库启动步骤](agent-capabilities.md#从空库启动-ferae)配置数据库和登录，在仓库根目录执行 `FERAE_BEAM_ENABLED=true npm run dev:server`。本机执行器只在 `/usr/bin:/bin` 中查找 `python3`，请用 `PATH=/usr/bin:/bin python3 --version` 在实际运行环境确认。完整报告需要项目工具 `plot_csv`。确定性求解无需配置模型或 MCP。
 
-默认 `RUN_WORKER=true`，同一服务提供目录、任务提交和执行。多副本部署时，在所有 API 和工作者进程设置 `VIBE_BEAM_ENABLED=true`，注册同一版本的梁验证器。默认入口的 `RUN_WORKER=false` 副本会校验手动提交的结果，但没有执行器目录。请把工具查询、运行申请和依赖这些工具的工作流提交路由到安装了相应执行器且启用工作者的实例。
+默认 `RUN_WORKER=true`，同一服务提供目录、准入和任务执行。多副本部署时，所有 API 和 Worker 实例都要设置 `FERAE_BEAM_ENABLED=true`，并注册同一版本的验证器和执行器。按[服务入口](../server/index.ts)启动的 `RUN_WORKER=false` 实例仍提供目录、提交和校验。请确保另有启用 Worker 的实例消费任务。
 
-按[部署手册](deployment.md)使用 Compose 时，在部署配置里设置 `VIBE_BEAM_ENABLED=true`，然后按原部署流程重新构建并更新 `app`。该参数同时控制镜像中的 Python 3 安装和进程中的执行器注册。默认镜像省略解释器。把 `beam-analysis` 加入 `VIBE_DISABLED_DOMAIN_PACKAGES` 可停用工具，已封存的历史版本仍可按权限访问。
+按[部署手册](deployment.md)使用 Compose 时，在部署配置中设置 `FERAE_BEAM_ENABLED=true`，重新构建应用镜像并更新 `app` 和已启用的独立 `worker`。该参数同时控制镜像中的 Python 3 安装和进程中的执行器注册。默认镜像省略解释器。把 `beam-analysis` 加入 `FERAE_DISABLED_DOMAIN_PACKAGES` 可停用工具，已封存的历史版本仍可按权限访问。
 
-要在全新测试环境里验证整条路径，可用仓库的测试数据库。该命令使用 Node 24、Docker 与空闲端口，应用直接调用随机回环端口上的真实服务。只在独立测试检出执行。
+在未加载部署变量的全新测试检出中可用 Node 24、Docker Compose 和两个空闲端口验证整条路径。以下端口只在首次生成 `work/database-tests/.env` 时写入。先确认 Compose 项目名未被其他服务使用，测试结束时 `--down` 会清理这个测试项目的卷。
 
 ```sh
 npm ci
-export COMPOSE_PROJECT_NAME=beam-example VIBE_TEST_DB_PORT=47811 VIBE_TEST_APP_PORT=47812
-node scripts/test-v2-db.mjs
-VIBE_INTEGRATION_TESTS=1 node --env-file=work/v2-tests/.env --import tsx --test tests/domain/engineering.test.ts
-node scripts/test-v2-db.mjs --down
+export FERAE_TEST_PROJECT="ferae-test-beam-$$" FERAE_TEST_DB_PORT=47811 FERAE_TEST_APP_PORT=47812
+node scripts/test-database.mjs
+FERAE_INTEGRATION_TESTS=1 node --env-file=work/database-tests/.env --import tsx --test tests/domain/engineering.test.ts
+node scripts/test-database.mjs --down
 ```
 
 ## 两个方案和一个只改报告的操作
 
-同源已登录的前端可以直接使用下列代码。`project_id` 是当前 Reading 项目的 UUID。保留 `report.id` 后，即使项目头已改变，仍可精确打开之前的版本。
+同源已登录的前端可以直接使用下列代码。`project_id` 是当前 Ferae 项目的 UUID。保留 `report.id` 后，即使项目头已改变，仍可精确打开之前的版本。
 
 ```ts
 import { connectReading } from './domain-sdk/reading.js'
@@ -51,30 +51,30 @@ const original = await openBeamStudy(client, a.report.id)
 const bytes = await client.download(c.report.id)
 ```
 
-[独立 TypeScript 客户端](../examples/beam-study/run.ts) 从可信终端连接同一服务。通过受保护的进程环境提供 `VIBE_ORIGIN`（精确的 HTTPS 源或回环 HTTP 源）、`VIBE_PROJECT` 及当前用户的 `VIBE_SESSION`。代理层不同源时另设可信的 `VIBE_PUBLIC_ORIGIN`。不要把登录 Cookie 交给外部 Agent。受限客户端使用[外部授权](external-agents.md)。
+[独立 TypeScript 客户端](../examples/beam-study/run.ts)从可信终端连接同一服务。在受保护的进程环境中配置 `FERAE_ORIGIN`（精确的 HTTPS 源或回环 HTTP 源）、`FERAE_PROJECT` 和 `FERAE_SESSION_FILE`（仅当前用户可读的会话令牌文件）。也可由受信任的启动程序注入 `FERAE_SESSION`。代理层不同源时另设可信的 `FERAE_PUBLIC_ORIGIN`。不要把登录 Cookie 交给外部 Agent。受限客户端使用[外部授权](external-agents.md)。
 
 ```sh
 node --import tsx examples/beam-study/run.ts
-VIBE_WIDTH_MM=42 node --import tsx examples/beam-study/run.ts
-VIBE_REPORT=指定的报告版本UUID node --import tsx examples/beam-study/run.ts
-VIBE_MODEL_VERSION=指定的模型版本UUID node --import tsx examples/beam-study/run.ts
+FERAE_WIDTH_MM=42 node --import tsx examples/beam-study/run.ts
+FERAE_REPORT=指定的报告版本UUID node --import tsx examples/beam-study/run.ts
+FERAE_MODEL_VERSION=指定的模型版本UUID node --import tsx examples/beam-study/run.ts
 ```
 
 - 初次计算按顺序保存 `beam-model`、`beam-result`、CSV、SVG、Markdown。每份报告含四个固定输入版本和 SHA-256。重算使用每个文件自己的预期头，冲突返回 `version_conflict`。每步独立持久化，失败前的已封存输入和中间结果仍可查看。缺少最终报告时不能视为整套方案已通过。
-- 可在「历史模型与报告」旁点击「更早的报告」翻页。在「项目产物」打开对应版本，沿「查看上一版本」或「引用的输入版本」选择历史模型或报告，点击「在梁计算中选择此版本」后「读取所选版本」。选择本身不会运行程序。
+- 查阅历史报告时，将用户选定的不可变报告版本 ID 传给 `openBeamStudy(client, reportVersionId)`。该调用只读取和核对版本，不会触发求解。
 - 指定 `{ version_id }` 会读取该模型的原字节，建立独立的结果链。不会把当前头替换成历史输入。只重生成报告时只提交一个新任务，复核先前计算、CSV、图表与现行限制。旧检查记录保持原样。
-- 客户端可传 `{ key, signal, detach, onProgress }`。用同一请求键重连原操作，改变输入后应使用新键。切换同一交接页的标签时计算会继续。离开交接页时中止 `detach`，停止观察与后续步骤，已经提交的任务仍在服务器上执行，可在任务页查看。只有主动点击「取消分析」中止 `signal` 时才请求取消当前未完成的运行。
+- 客户端可传 `{ key, signal, detach, onProgress }`。用同一请求键重连原操作，改变输入后使用新键。中止 `detach` 会停止观察与后续步骤，已提交的任务仍可能在服务器执行。中止 `signal` 会请求取消当前未完成的运行，最终状态以服务端回执为准。
 - 若某步要求审批，SDK 抛出 `BeamApprovalRequired`，`error.operation` 是待审查的完整目标。调用 `client.approvals.request(error.operation)`，由有权人员审阅。批准后用原 `key` 重试，保留此前各步的批准 ID 并设置 `approvals[error.operation.kind]`。界面可检查真实输入并明确批准本步一次，或等项目负责人审批。归档、撤权、过期、输入改变及额度用尽都会使不适用的批准失效。
 
 ### 一次核对多组宽度
 
-项目管理者在「梁计算」中选定材料、长度、高度和试验质量，点「比较多组宽度」。若已固定历史模型，先点「复制参数并编辑」。输入 2 至 5 个不同宽度，例如 40、41、42、43、44 mm。点「保存模型并提交申请」后，每组都有独立的模型版本和待审记录。此时还没有求解任务。
+指定材料、长度、高度和试验质量，向 `requestBeamWidths` 传入 2 至 5 个不同宽度。下例用 40、42、44 mm。每组分别保存独立的模型版本并申请许可，此时还没有求解任务。
 
-下载并核对每组模型，填写本批许可依据，再点「批准并求解」。同一批只批准列出的输入，每份限用一次，15 分钟内有效。若任一项要求逐次人工审批，整批都不会获批。可在「找回审批中的分析」中逐一核对申请。选中「仅求解这一组」，可单独继续尚未使用的授权或审批一份待审申请。未勾选时沿用单组分析，会继续制表、绘图和生成报告。
+逐一核对模型版本、输入和目标，再由有权审批的用户明确确认本批许可的范围、有效期与理由。下例通过 `approveBatch` 将每份许可限定为一次，设置 15 分钟有效期。若任一项要求逐次人工审批，整批都不会获批。对尚未用过的单项许可，可在核对后用 `solveBeamApproval` 单独求解。
 
-本批按顺序执行 `beam.solve`，每组只生成一份 `beam-result`。比较表列出质量、端部挠度、根部应力和结果版本。点版本可查看计算结果和固定输入。每个结果发布前仍须满足当时有效的全部刚性约束。遇到错误停止后续提交，已经保存的版本可以在「项目产物」中打开。单独完成求解不能视为已发布报告。
+下例按顺序执行 `beam.solve`，每组只生成一份 `beam-result`。比较时保留质量、端部挠度、根部应力和结果版本。每个结果发布前仍须满足当时有效的全部刚性约束。遇到错误停止后续提交，已保存的版本仍可查阅。求解完成后如需制表、绘图和生成报告，另走完整分析流程。
 
-「停止本批」会请求取消当前未完成的求解，并停止后续提交。离开项目交接页只停止观察和后续提交。若准备期间中断，已保存的模型和已发出的申请仍然保留。中断后请先核对「后台任务」和「项目知识 → 操作审批」。未使用的许可可单独撤销，页面不会自动补交任务。
+调用 `stop.abort()` 会请求取消当前未完成的求解并停止后续提交。准备期间中断后，已保存的模型和申请仍然保留。先核对服务端的任务和审批记录，再决定是否继续，未使用的许可可单独撤销。
 
 在同源页面复用上面的 `client` 和 `sampleBeam`。从当前登录会话取得 `userId`。仅在用户核对 `rows` 中的参数、版本和执行范围并填写理由后，才从确认按钮调用 `approveWidths`。
 
@@ -96,17 +96,17 @@ async function approveWidths(reason: string) {
 }
 ```
 
-### 切换项目页面或刷新后继续审批
+### 重新连接后继续审批
 
-1. 在「项目交接 → 梁计算」点「申请执行本步」。可以留在本页等待，也可以到「项目知识 → 操作审批」核对输入、填写理由并审批。
-2. 返回「梁计算」后点「找回审批中的分析」，按日期和申请编号找到本人的记录，点「核对申请」。审批列表可以翻页。查看申请不会消耗执行许可。
-3. 核对程序、运行环境、固定输入和写入目标。未批准时可等负责人审批，有权审批的用户也可以直接批准一次。已批准时点「检查许可并继续」。服务端在提交、派发和保存时继续检查当前权限与约束。
+1. 捕获 `BeamApprovalRequired` 后，使用 `client.approvals.request(error.operation)` 提交本步申请，记录服务返回的 ID。
+2. 重新登录同一项目后，按申请 ID 调用 `client.approvals.list({ id })`。用 `isBeamRequest` 确认项目和当前用户，再用 `inspectBeamApproval` 核对程序、运行环境、固定输入和写入目标。查看申请不会消耗许可。
+3. 等待有权人员审批。只有状态为 `approved` 并且用户明确确认后，才用 `resumeBeamApproval` 继续分析。服务端在提交、派发和保存时继续检查当前权限与约束。
 
-恢复依据是服务器的项目审批记录。浏览器不持久化许可、凭据或文件内容。求解步骤读取原模型，CSV 步骤沿用已有求解结果，绘图步骤沿 CSV 反查模型和结果，报告步骤直接使用原来的模型、结果、CSV、图表四个版本。程序版本和来源链必须匹配。恢复点保留申请中的目标和预期版本，后续步骤若没有已确定的写入目标，会另存新产物。遇到新的审批要求时须再申请。
+恢复时以服务器的项目审批记录为准。求解步骤读取原模型，CSV 步骤沿用已有求解结果，绘图步骤沿 CSV 反查模型和结果，报告步骤直接使用原来的模型、结果、CSV、图表四个版本。程序版本和来源链必须匹配。恢复点保留申请中的目标和预期版本，后续步骤若没有已确定的写入目标，会另存新产物。遇到新的审批要求时须再申请。
 
-外部客户端和其他成员的许可不能在此接续。失效或已使用的许可不会发起新的运行。已经提交的任务请从「后台任务」或「历史模型与报告」查看。尚未提交申请就关闭页面的表单没有服务器记录可供找回。
+外部客户端和其他成员的许可不能在此接续。失效或已使用的许可不会发起新的运行。已提交的任务请按运行 ID 查询。未发到服务器的表单无法由审批接口恢复。
 
-在 TypeScript 中可用现有 Reading 客户端重新打开并核对指定申请。以下代码放在已登录的同源项目页面中，`userId` 从当前会话 `/auth/me` 读取，`id` 由用户明确选定。只有用户确认本次操作后才调用恢复函数。
+以下代码适用于已登录的同源页面。`userId` 取自当前会话 `GET /api/v1/auth/me`，`id` 由用户明确选定。
 
 ```ts
 import { inspectBeamApproval, isBeamRequest, resumeBeamApproval } from './domain-sdk/engineering.js'
@@ -122,7 +122,7 @@ if (row && isBeamRequest(row, project_id, userId)) {
 }
 ```
 
-界面对照本次与上次的材料、几何尺寸和试验质量，并用两次计算的原始数值计算结果的相对变化。输入发生变化、尚未得到新结果时，会提示下方仍显示上次完成的方案。只重建报告时继续使用原方案保存的输入。
+展示两次计算的差异时，先列出材料、尺寸和试验质量的变化，再用未舍入的结果计算相对变化。输入已修改但尚未求解时，请标明当前展示的结果版本。只重建报告时继续使用原方案保存的输入。
 
 ## 算例、限值与适用范围
 
@@ -130,7 +130,7 @@ if (row && isBeamRequest(row, project_id, userId)) {
 
 [独立的 TypeScript 检查](../server/engineering/beam.ts) 对照 `I = b h³/12`、`w(x) = F x² (3L − x) / (6 E I)`、`σ = F L h / (2 I)` 和 `m = ρ L b h`。内部为 SI，位移按向下为正。校验每个样点的横坐标、挠度、总质量和根部应力。数值复核容差为 `1e-10 + 1e-7 × |参考值|`。限值比较使用独立计算的量，不使用容差放宽界限。原始数值和展示用的舍入值分开处理。
 
-下表取 L = 500 mm，h = 50 mm，6061-T6，E = 68.9 GPa，ρ = 2700 kg/m³。5 kg 是自由端施加的**试验质量**，按 9.80665 m/s² 换算为 49.03325 N。指定「梁质量上限 3 kg」并确认生效后再比较。
+下表取 L = 500 mm，h = 50 mm，6061-T6，E = 68.9 GPa，ρ = 2700 kg/m³。5 kg 是自由端施加的**试验质量**，按 9.80665 m/s² 换算为 49.03325 N。表中发布判定以项目已生效的 3 kg 梁质量上限为前提。
 
 | 宽度 | 梁质量 | 端部挠度约值 | 处理 |
 | --- | ---: | ---: | --- |
@@ -155,12 +155,12 @@ const request = { kind: 'beam-result', input_version_ids: [model.id] }
 const submitSelected = (key: string) => client.run(beamTool, request, key)
 ```
 
-[可运行的 Agent 示例](../examples/beam-study/agent.ts)使用现有 `drive` 和 `invoke`。在可信终端配置上文的项目会话和 `VIBE_MODEL_VERSION`，后者取用户明确选中的 `beam-model` 版本。设置 `WORKBENCH_MODEL_URL` 与 `WORKBENCH_MODEL`，指向支持 Chat Completions 工具调用的服务。密钥仅由受信进程提供。运行
+[可运行的 Agent 示例](../examples/beam-study/agent.ts)使用[受信任的模型适配器](../examples/lib/beam-provider.ts)。在可信终端配置上文的项目会话和 `FERAE_MODEL_VERSION`，后者取用户明确选中的 `beam-model` 版本。设置 `FERAE_WORKBENCH_MODEL_URL` 与 `FERAE_WORKBENCH_MODEL`。地址应指向支持工具调用的 API 基址，适配器会追加 `/chat/completions`。需要密钥时，用 `FERAE_WORKBENCH_MODEL_KEY_FILE` 指向仅受信进程可读的文件。
 
 ```sh
 node --import tsx examples/beam-study/agent.ts
 ```
 
-程序只把固定任务描述和一个无参数工具交给模型。模型最多请求一次分析，返回其他工具、尝试传入新版本、批量调用或只给自然语言结论都会停止。宿主按用户所选版本依次完成有限元求解、CSV、图表和报告。返回值取自服务验证并封存的版本。重新连接时同一次操作使用首次打印的 `VIBE_REQUEST_KEY`。审批未完成时由宿主处理 `BeamApprovalRequired`，不要把批准凭据传给模型。直接运行的确定性示例不需要这些模型配置。
+程序只把固定任务描述和一个无参数工具交给模型。模型最多请求一次分析，返回其他工具、尝试传入新版本、批量调用或只给自然语言结论都会停止。宿主按用户所选版本依次完成有限元求解、CSV、图表和报告。返回值取自服务验证并封存的版本。重新连接时同一次操作使用首次打印的 `FERAE_REQUEST_KEY`。审批未完成时由宿主处理 `BeamApprovalRequired`，不要把批准凭据传给模型。直接运行的确定性示例不需要这些模型配置。
 
 需要外部客户端独立组织计算时，签发 `run.submit`、`run.read`、`file.read`，工具只选 `beam.solve / 1 / local`，输入只选这个模型版本，输出只选 `beam-result`。可以另勾选 `approval.request`。每次调用仍受项目刚性约束。使用[真实 Linux 与 SSH 的 Agent 客户端](agent-linux.md)时切换为该工作区准确的工具三元组。需要流程图时将一个「产物版本」连到「执行程序」，指定同一个工具、绑定和输出类型。项目服务不会把新输出自动加入受限客户端的输入白名单。

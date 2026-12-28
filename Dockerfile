@@ -16,7 +16,7 @@ RUN --mount=type=bind,source=Cargo.toml,target=/build/Cargo.toml \
     cargo build --locked --release --workspace; \
     cargo metadata --locked --format-version 1 --filter-platform "$(rustc -vV | sed -n 's/^host: //p')" > metadata.json; \
     mkdir /native; \
-    install -m 0755 target/release/vibe-processing-worker target/release/vibe-pdf-service /native/; \
+    install -m 0755 target/release/ferae-processing-worker target/release/ferae-pdf-service /native/; \
     node notices.mjs metadata.json Cargo.lock /native/licenses /usr/local/cargo/registry/src /usr/local/cargo/registry/src "$(rustc --print sysroot)/share/doc/rust"; \
     rm -rf target metadata.json
 
@@ -40,6 +40,7 @@ RUN --mount=type=bind,source=.,target=/src \
     npm prune --omit=dev --offline; \
     node scripts/sanitize-release-dependencies.mjs node_modules; \
     mkdir -p /runtime/data; \
+    if grep -qx 'license = "Apache-2.0"' Cargo.toml; then cp /src/LICENSE /src/NOTICE /runtime/; fi; \
     mv package.json package-lock.json node_modules dist-server /runtime/; \
     ln -s dist-server/native /runtime/native
 

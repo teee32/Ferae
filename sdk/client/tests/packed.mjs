@@ -19,8 +19,9 @@ export async function install(t) {
   t.after(() => rm(cwd, { recursive: true, force: true }));
   const [pkg] = JSON.parse(await run('npm', ['pack', '--json', '--ignore-scripts', '--pack-destination', cwd]));
   assert.equal(pkg.name, '@ferae/client');
+  for (const name of ['LICENSE', 'NOTICE']) assert(pkg.files.some(f => f.path === name));
   for (const file of pkg.files) {
-    assert.match(file.path, /^(dist\/.+\.(js|d\.ts|txt)|README\.md|examples\/check\.mjs|package\.json)$/);
+    assert.match(file.path, /^(dist\/.+\.(js|d\.ts|txt)|README\.md|LICENSE|NOTICE|examples\/check\.mjs|package\.json)$/);
     assert.doesNotMatch(file.path, /(^|\/)(server|src|node_modules|tests?|\.env)\//);
   }
   await writeFile(join(cwd, 'package.json'), '{"private":true,"type":"module"}\n');

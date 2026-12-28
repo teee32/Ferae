@@ -2,6 +2,8 @@
 
 [接入指南](README.md) · [事件 Schema](../api/events.json) · [异常处理](errors.md) · [浏览器完整示例](../../examples/browser/public/flows.js)
 
+[个人记忆的后台任务](memory.md)独立使用 `/api/v1/memory/jobs/{id}/events`。通过 `client.memory.jobEvents` 读取 `memory_job` 快照，`client.memory.job` 重新查询，`client.memory.cancelJob` 取消。不要传给普通研究作业接口。
+
 下表的路径省略各自宿主的 `/api/v1`。先判断用户在观察的是后台作业、项目运行、协作节点、单次问答，还是独立环境中的实验。选择对应资源的状态接口和事件通道。仅凭连接结束、HTTP 200 或进度达到 100% 都不能判断成功。
 
 | 对象 | 从哪取得 ID，如何恢复 | 实时通道与结果 |

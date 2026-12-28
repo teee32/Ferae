@@ -18,7 +18,8 @@ async function add(name, type, url) {
   assets.set(name, { type, body: await readFile(url) });
 }
 await add('/', 'text/html', new URL('./public/index.html', import.meta.url));
-for (const name of ['http.js', 'app.js', 'flows.js']) {
+await add('/memory.html', 'text/html', new URL('./public/memory.html', import.meta.url));
+for (const name of ['http.js', 'app.js', 'flows.js', 'memory.js']) {
   await add('/' + name, 'text/javascript', new URL('./public/' + name, import.meta.url));
 }
 await add('/app.css', 'text/css', new URL('./public/app.css', import.meta.url));

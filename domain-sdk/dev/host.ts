@@ -58,7 +58,7 @@ type Session = {
   extension: ReturnType<typeof localExtension>;
 };
 
-/** In-memory subset of Workbench v1 for trusted local examples. Never mounted by Reading. */
+/** In-memory subset of Workbench v1 for trusted local examples. Never mounted by Ferae. */
 export async function createHost(env: Environment, log: (line: string) => void = console.log, seconds = 30) {
   z.int().min(1).max(600).parse(seconds);
   const app = Fastify({ forceCloseConnections: true, bodyLimit: 2 * 1024 ** 2 });

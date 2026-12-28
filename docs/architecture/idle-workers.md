@@ -2,10 +2,7 @@
 
 **五秒空闲窗口的数据库调用由 156、153 次降至 51、57 次。** 在较低负载的独立复测中，应用与数据库合计占用从单核的 4.72% 降至 2.12%。轮询周期保持原值。
 
-[第一轮整机测量](performance.md#空闲数据库调用)发现，增加 Agent 和外部执行器后，即使队列为空，数据库仍会反复开始和提交领取事务。这里对照两个后续提交，原报告中的测量数据保持不变。
-
-- 改动前为 `ac5f86246332e34f9fc764abcb781ce94ab34145`，构建标识 `5d35b18a756f5559398fdbc0a3a87082c0d0f7c3456504e4ce6ef2fff945d350`。
-- 改动后为 `659f68e9a11bc26a88b9463688434d7b83a52a2a`，构建标识 `806441fd0d19df7629afad9e4e3fa5e6b9068e3b2959f5265fea099fdd64c80f`。
+[第一轮整机测量](performance.md#空闲数据库调用)发现，增加 Agent 和外部执行器后，即使队列为空，数据库仍会反复开始和提交领取事务。下面的历史样本对照空事务检查引入前后的独立构建。当前检出的测量命令见[复测](#复测)。
 
 ## 何时可以跳过空事务
 
@@ -107,138 +104,27 @@
 
 ## 业务验证
 
-使用提交 `659f68e` 的[整机探针](../../scripts/measure-ferae.mjs)对两版运行 `--smoke`。每版均通过实际 HTTP 的 16 MiB 分片断点重启与原件校验、四路订阅与取消、两份原件的六个解析和索引任务、检索、原文分页和进度核验。此处只判定功能，不用冒烟流程推断交互吞吐。
+使用同一[整机探针](../../scripts/measure-ferae.mjs)对两版运行 `--smoke`。每版均通过实际 HTTP 的 16 MiB 分片断点重启与原件校验、四路订阅与取消、两份原件的六个解析和索引任务、检索、原文分页和进度核验。此处只判定功能，不用冒烟流程推断交互吞吐。
 
-新实现通过以下 111 项真实数据库与调度测试，无跳过。
+同一轮验证中 111 项真实数据库与调度测试全部通过，覆盖下列行为。
 
-- [空闲专项](../../tests/v2/idle-workers.test.mjs)覆盖否定结果与通知竞态、提示失败、延迟任务、授权等待、租约重新领取、终态外部任务的取消、Agent 暂停与终态回执。
+- [空闲专项](../../tests/jobs/idle-workers.test.mjs)覆盖否定结果与通知竞态、提示失败、延迟任务、授权等待、租约重新领取、终态外部任务的取消、Agent 暂停与终态回执。
 - 现有队列、预算、租约与执行器测试覆盖多个进程竞争、项目轮换、老任务等待资源、两实例停机、过期租约与旧持有者发布拒绝、撤权后仍保留的本地预算和丢失回执的取消重试。
 - Agent 套件覆盖四个任务重叠运行、不同组公平领取、取消堵塞不妨碍独立任务、私有组权限、崩溃重领和外部回执去重。
 
 ## 复测
 
-需要与数据库同一 PID 命名空间的 Linux 主机、Node.js 24、Rust 1.91.1、Poppler、`taskset` 和可读的 cgroup v2。准备专用 PostgreSQL 17 实例，数据库名以 `_test` 结尾，公共 schema 内只装 pgvector、pg_trgm 扩展，不连接其他数据库客户端。把 `DATABASE_URL` 指向该空白库的 `postgresql://127.0.0.1` 回环地址，连接串不带附加参数。不得使用生产库或服务密钥。
+在有 PostgreSQL 和扩展的干净 Linux 检出，按[服务测量条件](performance.md#复现)使用非 root 账户。每次调用启动独立临时数据库，测量进程的 V8 旧生代上限为 256 MiB。先正序、再反序，避免把不同的预热顺序误当成某一类 Worker 的影响。
 
-在有 Git 历史的干净检出执行。为两份源码分别设置下列 `sha`，每次使用新的目录和新报告文件名。示例核号需改为本机实际允许的核。两次发行物使用同一套原生源码。本次通过 `--prebuilt-native` 复用同一份已核对的原生二进制和许可清单。此处从源码完整构建，编译平台或工具链变化可能改变发行摘要。
-
-```sh
+```bash
+set -eu
 npm ci
-export VIBE_INTEGRATION_TESTS=1
-sha=ac5f86246332e34f9fc764abcb781ce94ab34145
-# 第二份归档使用 659f68e9a11bc26a88b9463688434d7b83a52a2a
-candidate=$(mktemp -d)
-git archive "$sha" | tar -xf - -C "$candidate"
-export FERAE_REVISION="$sha"
-(cd "$candidate" && npm ci && npm run build)
-mkdir -p work/benchmarks
-for mode in off research agent executor all all executor agent research off
-do
-  taskset -c 3 node --max-old-space-size=256 scripts/measure-ferae-idle.mjs \
-    --candidate "$candidate" --mode "$mode"
-done > "work/benchmarks/$sha-idle.jsonl"
-taskset -c 2 node scripts/measure-ferae.mjs --candidate "$candidate" --smoke \
-  --app-cpus 3 --report "work/benchmarks/$sha-smoke.json"
+npm run build
+out=$(mktemp -d)
+for mode in off research agent executor all all executor agent research off; do
+  bash scripts/verify-local-load.sh idle --mode "$mode"
+done > "$out/idle.jsonl"
+bash scripts/verify-local-load.sh service --smoke --report "$out/service.json"
 ```
 
-集成测试在修改后的检出执行。这组命令使用 Bash 展开文件名。另建一次性测试库，设置其 `DATABASE_URL`，保留 `VIBE_INTEGRATION_TESTS=1`。运行结束后清理测试库、数据目录与一次性归档。
-
-```sh
-export NODE_ENV=test DATA_DIR="$(mktemp -d)"
-node --import tsx --test --test-concurrency=1 \
-  tests/v2/{queue-availability,local-scheduling,job-lease,platform-orchestration-dispatch}.test.ts \
-  tests/v2/{executor-bindings,executor-revocation,queue-budget-peers,idle-workers}.test.mjs \
-  tests/v2/platform-orchestration-{db,interruption,receipts,review}.test.ts
-```
-
-<details>
-<summary>复现单次生产进程空闲采样</summary>
-
-从仓库根目录运行，保持 `candidate`、`FERAE_REVISION` 对应同一版归档。每次只运行一个实例，交替顺序见上表。代码中的核号与命令行核号、数据库绑定核需一起调整。采样只测新进程启动、通过健康检查并预热之后的二十秒。
-
-```sh
-taskset -c 2 node --input-type=module - "$candidate" <<'NODE'
-import assert from 'node:assert/strict';
-import { spawn } from 'node:child_process';
-import { randomBytes, randomUUID } from 'node:crypto';
-import { once } from 'node:events';
-import { mkdtemp, readFile, rm } from 'node:fs/promises';
-import { createServer } from 'node:net';
-import { tmpdir } from 'node:os';
-import { join, resolve } from 'node:path';
-import { setTimeout as delay } from 'node:timers/promises';
-import pg from 'pg';
-import { verifyRelease } from './scripts/release.mjs';
-import { postmaster, sample } from './scripts/benchmark-processing-matrix.resources.mjs';
-
-assert.equal(process.env.VIBE_INTEGRATION_TESTS, '1');
-assert.ok(!process.env.DATABASE_URL_FILE && !process.env.DATA_DIR_FILE);
-const url = new URL(process.env.DATABASE_URL);
-assert.ok(url.protocol === 'postgresql:' && url.hostname === '127.0.0.1' &&
-  /^\/[A-Za-z0-9_]+_test$/.test(url.pathname) && !url.search && !url.hash);
-const root = resolve(process.argv[2]);
-const release = await verifyRelease(root);
-assert.ok(release.git_sha && release.dirty !== true);
-const schema = 'idle_cpu_' + randomUUID().replaceAll('-', '');
-const admin = new pg.Client({ connectionString: url.href, statement_timeout: 30000 });
-const clean = new AsyncDisposableStack();
-let metrics;
-try {
-  await admin.connect();
-  clean.defer(() => admin.end());
-  const { rows: [info] } = await admin.query(`SELECT pg_backend_pid() pid,
-    (SELECT count(*)::int FROM pg_tables WHERE schemaname='public') n,
-    (SELECT count(*)::int FROM pg_stat_activity WHERE backend_type='client backend' AND datname IS NOT NULL AND pid<>pg_backend_pid()) others`);
-  assert.equal(info.n + info.others, 0, 'Use a dedicated idle PostgreSQL instance');
-  const pgRoot = postmaster(info.pid);
-  await admin.query('CREATE SCHEMA ' + schema);
-  clean.defer(() => admin.query('DROP SCHEMA ' + schema + ' CASCADE'));
-  url.searchParams.set('options', '-csearch_path=' + schema + ',public');
-  const data = await mkdtemp(join(tmpdir(), 'ferae-idle-cpu-'));
-  clean.defer(() => rm(data, { recursive: true, force: true }));
-  const socket = createServer().listen(0, '127.0.0.1');
-  await once(socket, 'listening');
-  const port = String(socket.address().port);
-  await new Promise(done => socket.close(done));
-  const origin = 'http://127.0.0.1:' + port;
-  const env = { PATH: process.env.PATH, LANG: 'C.UTF-8', TZ: 'UTC', TMPDIR: data,
-    NODE_ENV: 'production', HOST: '127.0.0.1', PORT: port, PUBLIC_ORIGIN: origin,
-    RUN_WORKER: 'true', DATA_DIR: data, DATABASE_URL: url.href, MASTER_KEY: randomBytes(32).toString('base64'),
-    INDEX_ENRICHMENT_ENABLED: 'true', DATABASE_POOL_SIZE: '12', VIBE_BATCH_SLOTS: '1', VIBE_PROCESSING_SLOTS: '1' };
-  const app = spawn('taskset', ['-c', '3', process.execPath, '--max-old-space-size=256', 'dist-server/index.js'],
-    { cwd: root, env, stdio: 'ignore' });
-  const closed = once(app, 'close');
-  clean.defer(async () => {
-    const timer = setTimeout(() => app.kill('SIGKILL'), 15000);
-    try { app.kill('SIGTERM'); assert.deepEqual(await closed, [0, null]); }
-    finally { clearTimeout(timer); }
-  });
-  const start = performance.now();
-  for (;;) {
-    assert.ok(app.pid && app.exitCode === null && performance.now() - start < 60000);
-    const response = await fetch(origin + '/health', { signal: AbortSignal.timeout(3000) })
-      .catch(e => { if (e.cause?.code !== 'ECONNREFUSED') throw e; });
-    if (response) { assert.equal((await response.json()).status, 'ok'); break; }
-    await delay(30);
-  }
-  await delay(5000);
-  const affinity = async pid => (await readFile('/proc/' + pid + '/status', 'utf8')).match(/^Cpus_allowed_list:\s*(.*)$/m)[1];
-  const cpus = await Promise.all([process.pid, app.pid, pgRoot].map(affinity));
-  assert.deepEqual(cpus, ['2', '3', '4']);
-  const cgroup = async () => Object.fromEntries((await readFile('/sys/fs/cgroup/cpu.stat','utf8')).trim()
-    .split('\n').map(row => row.split(' ')).map(([k,v]) => [k,Number(v)]));
-  const before = await cgroup();
-  const started = new Date().toISOString();
-  const stop = sample(app.pid, pgRoot, join(root, 'dist-server/native/vibe-processing-worker'));
-  await delay(20000);
-  const { points, ...window } = stop();
-  const after = await cgroup();
-  metrics = { git_sha: release.git_sha, build_id: release.build_id, started, cpus, ...window,
-    cgroup_cpu_us: after.usage_usec - before.usage_usec,
-    cgroup_throttled_us: after.throttled_usec - before.throttled_usec, app_end: points.at(-1).application.rss };
-} finally { await clean.disposeAsync(); }
-assert.deepEqual(await verifyRelease(root), release);
-console.log(JSON.stringify(metrics));
-NODE
-```
-
-</details>
+运行器把当前检出标识写至标准错误，标准输出只保留每种模式的统计。五秒窗口用于比较应用连接池调用，整机冒烟用于验证服务行为。上面独立的 20 秒 CPU 窗口、历史队列执行计划均是不同测法。更长的常驻进程观察参见[持续负载](soak.md)。运行[调度回归](../local-scheduling.md#验证)时使用独立测试库，与计时窗口分开。

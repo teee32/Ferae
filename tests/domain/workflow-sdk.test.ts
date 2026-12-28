@@ -7,7 +7,7 @@ import { fixture } from './database.js';
 test(
   'domain SDK resumes the same pending job and transfers only reviewed workflow structure',
   {
-    skip: process.env.VIBE_INTEGRATION_TESTS !== '1',
+    skip: process.env.FERAE_INTEGRATION_TESTS !== '1',
   },
   async (t) => {
     const { app, owner, login } = await fixture(t);

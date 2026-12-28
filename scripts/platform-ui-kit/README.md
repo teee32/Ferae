@@ -8,7 +8,7 @@
 
 1. 通过可信渠道取得发布者提供的 SHA-256，先核对 `ferae-ui-kit.zip`，再将其解压到新的目录。进入 `ferae-ui-kit` 执行 `sha256sum -c SHA256SUMS`。
 2. 检查 `SOURCE.json` 中记录的提交、源文件路径、文件摘要及各 ZIP 的摘要。同包校验只能发现内容变化，真实性要通过可信来源核对。
-3. 检查 `plugin.json` 和 `ui/main.js`，确认两个包都没有额外程序和外部工具服务。清单内的 `vibe-domain` 是协议 v1 兼容字段。修改代码后应递增插件版本并重新审核。
+3. 检查 `plugin.json` 和 `ui/main.js`，确认两个包都没有额外程序和外部工具服务。新清单使用 `ferae-domain`。已安装包中的 `vibe-domain` 仍按原协议读取。修改代码后应递增插件版本并重新审核。
 
 ## 安装与批准
 

@@ -4,7 +4,8 @@ import { join } from 'node:path';
 import { zipSync } from 'fflate';
 import { unpackPlugin } from '../../server/plugins/archive.js';
 import { inspectPackage } from '../../server/plugins/adapters.js';
-import { readText } from '../../server/plugins/adapter-input.js';
+import { json, readText } from '../../server/plugins/adapter-input.js';
+import { readExtension } from '../../server/plugins/extensions.js';
 import type { ToolRegistry } from '../tools.js';
 
 export type Environment = { registry: ToolRegistry; capabilities: Set<string>; programs?: Set<string>; reasons?: Map<string, string> };
@@ -47,25 +48,26 @@ export async function archivePlugin(dir: string, programs = false) {
 
 export async function archive(dir: string) {
   const { zip, files, model } = await archivePlugin(dir);
-  if (!model.domain) throw new Error('plugin.json.extensions.vibe-domain missing');
+  if (!model.domain) throw new Error('plugin.json.extensions.ferae-domain missing');
   return { zip, files, name: model.name, version: model.version ?? '1', domain: model.domain };
 }
 
 export async function loadPackage(dir: string, env: Environment) {
   const pkg = await archive(dir);
   const { domain, files } = pkg;
+  const path = 'plugin.json.extensions.' + readExtension(json(files, 'plugin.json').extensions, 'ferae-domain')!.key;
   const warnings: string[] = [];
   // The Workbench v1 file contract caps the full type, including the slash.
   for (const key of ['inputs', 'outputs'] as const) {
     const index = domain[key].findIndex(media => media.length > 100);
-    if (index >= 0) throw new Error(`plugin.json.extensions.vibe-domain.${key}[${index}]: Workbench media types are limited to 100 characters`);
+    if (index >= 0) throw new Error(`${path}.${key}[${index}]: Workbench media types are limited to 100 characters`);
   }
   function available(key: 'tools' | 'capabilities') {
     return domain[key].flatMap(({ name, required }, index) => {
       const reserved = key === 'tools' && name === 'agent';
       if (!reserved && (key === 'tools' ? env.registry.get(name) : env.capabilities.has(name))) return [name];
       const reason = reserved ? 'reserved Workbench template' : env.reasons?.get(name);
-      const issue = `plugin.json.extensions.vibe-domain.${key}[${index}]: ${name}` + (reason ? ' · ' + reason : '');
+      const issue = `${path}.${key}[${index}]: ${name}` + (reason ? ' · ' + reason : '');
       if (required) throw new Error('Missing required dependency ' + issue);
       warnings.push('Missing optional dependency ' + issue);
       return [];

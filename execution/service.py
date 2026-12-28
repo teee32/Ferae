@@ -56,7 +56,7 @@ def probe_without_python(host, prefix, base):
     script = """
 root=$1
 case "$root" in '~') root=$HOME ;; '~/'*) root="$HOME/${root#??}" ;; esac
-if mkdir -p -- "$root" 2>/dev/null && tmp=$(mktemp "$root/.vibe-probe-XXXXXXXX" 2>/dev/null); then
+if mkdir -p -- "$root" 2>/dev/null && tmp=$(mktemp "$root/.ferae-probe-XXXXXXXX" 2>/dev/null); then
     rm -f -- "$tmp" && echo writable
 fi
 if test -r /dev/kvm && test -w /dev/kvm; then echo kvm; fi

@@ -4,7 +4,7 @@ import type { Block, PluginSDK } from '../../domain-sdk/platform/index.js';
 // Vue owns components, refs, computed values, lifecycle and keyed reconciliation.
 // Only a flat array of protocol blocks leaves this Worker. Text, HTML attributes,
 // event listeners and target URLs are deliberately not part of this renderer.
-export const block = (key: string, value: Block) => h('vibe-block', { key, value });
+export const block = (key: string, value: Block) => h('ferae-block', { key, value });
 
 interface Node {
   kind: 'root' | 'anchor' | 'block';
@@ -45,7 +45,7 @@ export function mount(ui: Pick<PluginSDK, 'render'>, component: Component) {
 
   const renderer = createRenderer<Node, Node>({
     createElement(type) {
-      if (type !== 'vibe-block') throw new Error('Only SDK blocks can be rendered');
+      if (type !== 'ferae-block') throw new Error('Only SDK blocks can be rendered');
       return make('block');
     },
     // Vue uses comments and empty text as fragment boundaries.

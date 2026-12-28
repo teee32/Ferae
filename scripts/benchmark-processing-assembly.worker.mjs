@@ -7,12 +7,12 @@ import { lstat, readFile, readdir } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { Readable } from 'node:stream';
 import { pathToFileURL } from 'node:url';
-import { requireDisposableDatabase } from '../tests/v2/disposable-database.mjs';
+import { requireDisposableDatabase } from '../tests/database/disposable-database.mjs';
 import { assemblyCsv, chunkBytes } from './benchmark-processing-assembly.corpus.mjs';
 
 assert.ok(process.send);
 requireDisposableDatabase();
-assert.equal(process.env.VIBE_INTEGRATION_TESTS, '1');
+assert.equal(process.env.FERAE_INTEGRATION_TESTS, '1');
 assert.ok(!process.env.DATABASE_URL_FILE && !process.env.DATA_DIR_FILE);
 const [{ schema, bytes, digest, arm }] = await once(process, 'message');
 assert.match(schema, /^assembly_[a-f0-9]{32}$/);

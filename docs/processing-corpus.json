@@ -1,7 +1,49 @@
 {
   "schema_version": 1,
-  "baseline_sha": "94661605f048356df7adb9c55a5c00b7e3f92135",
-  "acquired_on": "2026-11-17",
+  "local": [
+    {
+      "id": "turbine-markdown",
+      "file": "turbine.md",
+      "format": "markdown",
+      "fixture": "markdown",
+      "bytes": 8722,
+      "sha256": "df46eaf7df1f15afc99a4bd919e7679caa6fe603d389fe71fbf839b33f435335",
+      "source": "Ferae synthetic research document fixtures",
+      "notice": "Generated from the Ferae project test fixtures.",
+      "expected": {
+        "block_count": 5,
+        "range_count": 109,
+        "blocks": "100e4995f6390b4a8ac3704cbad3ca073538033c7d72d9a76db5f75dcef97540",
+        "structure": "eb9edaf82cb1a17ca3aabbda07aa8df45cf3b096249f9fdd24c69f5e57adcab1"
+      }
+    },
+    {
+      "id": "turbine-epub",
+      "file": "turbine.epub",
+      "format": "epub",
+      "fixture": "epub",
+      "bytes": 1969,
+      "sha256": "3903bf88e886110b406dffc8d1abe6a6b0d04e2f4bf3920febdd50b7dd4efc25",
+      "source": "Ferae synthetic research document fixtures",
+      "notice": "Generated from the Ferae project test fixtures.",
+      "expected": {
+        "block_count": 1,
+        "range_count": 4,
+        "blocks": "44aa3f8ef67d2696b805c8801a5c7fd083f8c5236115bade252e93f63eed3338",
+        "structure": "7dccb106a21e48a528b6c7296900ada2525dd7cf3e38714f0c5eddf0c4d763a6"
+      }
+    },
+    {
+      "id": "turbine-pdf",
+      "file": "turbine.pdf",
+      "format": "pdf",
+      "fixture": "pdf",
+      "bytes": 666,
+      "sha256": "c93d1c62b958825319b53a1aada99fe4e6804ffd90687bf292b329478564949d",
+      "source": "Ferae synthetic research document fixtures",
+      "notice": "Generated from the Ferae project test fixtures."
+    }
+  ],
   "entries": [
     {
       "id": "gutenberg-alice-11",
@@ -19,7 +61,14 @@
       "license": "Public domain in the USA; retain the Project Gutenberg license and notices included in the unmodified EPUB.",
       "license_source": "EPUB OEBPS/content.opf dc:rights and embedded Project Gutenberg license",
       "source_modified_at": "2026-11-16T02:57:39Z",
-      "notice": "Alice's Adventures in Wonderland, Lewis Carroll. Project Gutenberg ebook 11. Source: https://www.gutenberg.org/ebooks/11 . OPF rights: Public domain in the USA. The full Project Gutenberg license remains inside this unmodified EPUB. Acquired from the Gutenberg/PGLAF mirror; the primary endpoint returned HTTP 503. Gutenberg regenerates EPUB files; a future different checksum is an explicit corpus change, never an automatic update."
+      "notice": "Alice's Adventures in Wonderland, Lewis Carroll. Project Gutenberg ebook 11. Source: https://www.gutenberg.org/ebooks/11 . OPF rights: Public domain in the USA. The full Project Gutenberg license remains inside this unmodified EPUB. Acquired from the Gutenberg/PGLAF mirror; the primary endpoint returned HTTP 503. Gutenberg regenerates EPUB files; a future different checksum is an explicit corpus change, never an automatic update.",
+      "acquired_on": "2026-11-17",
+      "expected": {
+        "blocks": "bee352133eb2ad27b2f01a16d1633b38a50953fe2f2ab547cb4f9d07490b8478",
+        "structure": "b7a2dc452355c892eaa23d119acf2c28046807db67a41fcc2d811737f5e9d7cc",
+        "block_count": 99,
+        "range_count": 830
+      }
     },
     {
       "id": "w3c-dummy-pdf",
@@ -30,23 +79,13 @@
       "bytes": 13264,
       "sha256": "3df79d34abbca99308e79cb94461c1893582604d68329a41fd4bec1885e6adb4",
       "source": "https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf",
-      "download_urls": ["https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf"],
+      "download_urls": [
+        "https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf"
+      ],
       "license": "W3C Document License; source document copied unmodified with attribution.",
       "license_source": "https://www.w3.org/copyright/document-license-2023/",
-      "notice": "Copyright © 2007 World Wide Web Consortium. Author: Evangelos Vlachogiannis (PDF metadata). Source: https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf . https://www.w3.org/copyright/document-license-2023/ . This local regression corpus contains the unmodified public W3C PDF document. W3C documents are provided AS IS without warranties; the license and its disclaimers apply."
-    },
-    {
-      "id": "repository-readme",
-      "file": "README-base.md",
-      "format": "markdown",
-      "title": "Vibe Reading README at the pinned frontend baseline",
-      "bytes": 7105,
-      "sha256": "7493f9c2ddf81f6bcf9dea85122a994ff82521674521ed631a321741844b14b7",
-      "source": "git:94661605f048356df7adb9c55a5c00b7e3f92135:README.md",
-      "git_object": "94661605f048356df7adb9c55a5c00b7e3f92135:README.md",
-      "license": "Repository-local regression input under the repository owner's authorization; no LICENSE file exists at this baseline.",
-      "license_source": "Pinned repository tree",
-      "notice": "Vibe Reading repository README, commit 94661605f048356df7adb9c55a5c00b7e3f92135. This copy is a local regression input; no separate redistribution license is asserted. The copied bytes remain ignored and are not committed."
+      "notice": "Copyright © 2007 World Wide Web Consortium. Author: Evangelos Vlachogiannis (PDF metadata). Source: https://www.w3.org/WAI/ER/tests/xhtml/testfiles/resources/pdf/dummy.pdf . https://www.w3.org/copyright/document-license-2023/ . This local regression corpus contains the unmodified public W3C PDF document. W3C documents are provided AS IS without warranties; the license and its disclaimers apply.",
+      "acquired_on": "2026-11-17"
     }
   ]
 }

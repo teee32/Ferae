@@ -1,6 +1,6 @@
 # Ferae 科研执行环境部署与接口
 
-本文使用 `FERAE_*` 配置。已有部署可继续用同名 `VIBE_*` 旧选项。已安装的 systemd 单元、系统用户、目录和套接字路径可保留原名，避免迁移时改变属主或丢失已绑定环境。
+新装使用 `FERAE_*` 配置。升级前核对[变量的兼容顺序](../docs/migration/branding.md)，保留现有 systemd 单元、用户和组、宿主目录、镜像引用与凭据路径。已有虚拟机应继续使用原状态目录和磁盘。替换这些值可能导致服务找不到已绑定环境。
 
 ## 最小本机工作区
 
@@ -28,18 +28,23 @@ python3 execution/service.py work/research-service/bindings.json "$FERAE_EXECUTI
 
 ## SSH 部署示例
 
-在 SSH 主机上准备普通账号及公钥。核实主机公钥时使用可信的带外信息，例如在主机控制台运行 `ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub`。把相同公钥写入受保护的单行 known_hosts 文件。端口 22 使用主机名，其他端口使用 `[compute.example.org]:2222`。检查 `ssh-keygen -lf /etc/vibe-execution/compute.known_hosts` 的 SHA256 指纹与带外信息一致。执行端不自动接受新密钥。
+在 SSH 主机上准备普通账号及公钥。核实主机公钥时使用可信的带外信息，例如在主机控制台运行 `ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub`。把相同公钥写入受保护的单行 known_hosts 文件。端口 22 使用主机名，其他端口使用 `[compute.example.org]:2222`。检查 `ssh-keygen -lf /etc/ferae-execution/compute.known_hosts` 的 SHA256 指纹与带外信息一致。执行端不自动接受新密钥。
 
-1. 将 execution 目录内的 Python 文件和 examples 子目录安装到 /opt/vibe-execution。执行服务端需要 Linux、Python 3.11+ 及 OpenSSH 客户端。使用专属服务账号和同名组 vibe-execution。
+1. 将 execution 目录内的 Python 文件和 examples 子目录安装到 /opt/ferae-execution。执行服务端需要 Linux、Python 3.11+ 及 OpenSSH 客户端。使用专属服务账号和同名组 ferae-execution。
 2. 复制 [bindings.json](examples/bindings.json)，只保留要使用的 hosts 和 targets。为 personal 绑定真实 owner、SSH 主机、端口、登录名、指纹和凭据引用。远端无需事先安装 Agent。SSH 普通工作区不执行 sudo、runuser 或容器命令来创建工作区。能力探测会检查可选工具。
-3. [systemd 示例](examples/vibe-execution.service) 适用于纯 SSH 接入。将部署配置放入 /etc/vibe-execution/bindings.json，实际私钥由管理员在 /etc/vibe-execution/private/research-key 以 0400 保存。LoadCredential 给服务提供只读的运行时凭据。部署配置只包含路径及引用。SSH 采用 BatchMode 非交互公钥认证，不转发认证代理。
-4. 将单元安装为 /etc/systemd/system/vibe-execution.service。执行 `systemctl daemon-reload` 和 `systemctl enable --now vibe-execution.service`。应用只需访问 /run/vibe-execution/service.sock。只允许受信任的业务进程加入该组，组成员有权代表用户调用执行服务。调整绑定后重启执行服务，原工作区中的任务不以该服务的进程内状态为依据。
+3. [systemd 示例](examples/ferae-execution.service) 适用于纯 SSH 接入。将部署配置放入 /etc/ferae-execution/bindings.json，实际私钥由管理员在 /etc/ferae-execution/private/research-key 以 0400 保存。LoadCredential 给服务提供只读的运行时凭据。部署配置只包含路径及引用。SSH 采用 BatchMode 非交互公钥认证，不转发认证代理。
+4. 将单元安装为 /etc/systemd/system/ferae-execution.service。执行 `systemctl daemon-reload` 和 `systemctl enable --now ferae-execution.service`。应用只需访问 /run/ferae-execution/service.sock。只允许受信任的业务进程加入该组，组成员有权代表用户调用执行服务。调整绑定后重启执行服务，原工作区中的任务不以该服务的进程内状态为依据。
 5. 使用 Compose 时，可用 [可选覆盖文件](../deploy/compose.execution.yaml)。先启动执行服务，选择应用容器内实际映射到该套接字的 GID。下例适用于宿主与容器 GID 一致的部署。按原部署方式提供业务环境变量和密钥，仅在原有 Compose 命令上追加覆盖文件。无需向业务应用挂载 SSH 目录或 Docker socket。
 
 ```sh
-export FERAE_EXECUTION_GID="$(stat -c %g /run/vibe-execution/service.sock)"
-docker compose -f compose.yaml -f deploy/compose.execution.yaml config --quiet
+export FERAE_EXECUTION_DIR=/run/ferae-execution
+test -S "$FERAE_EXECUTION_DIR/service.sock" && \
+  FERAE_EXECUTION_GID="$(stat -c %g "$FERAE_EXECUTION_DIR/service.sock")" && \
+  export FERAE_EXECUTION_GID && \
+  docker compose -f compose.yaml -f deploy/compose.execution.yaml config --quiet
 ```
+
+`config --quiet` 只核对 Compose 配置。将已确认的目录与组 ID 保存到部署环境并用于后续启动。`FERAE_EXECUTION_DIR` 指向**宿主机**上实际含 `service.sock` 的目录。旧部署若从未指定此项，覆盖文件保留 `/run/vibe-execution` 回退值。新装请显式设置上例目录。应用和 Worker 都在**容器内**从只读挂载点访问 `/run/ferae-execution/service.sock`。
 
 JupyterLab 绑定目标运行环境的 127.0.0.1，执行服务经 OpenSSH 标准输入输出建立加密通道，或在本地通过容器内的回环连接访问。执行服务也只在 127.0.0.1 提供入口。若浏览器与执行服务不在同一机器，使用获准访问执行服务主机的账号转发 API 返回的本地端口，再打开原链接。请勿把含 token 的链接发到日志或项目交接中。
 
@@ -58,7 +63,7 @@ ssh -NT -o ExitOnForwardFailure=yes -L "127.0.0.1:$PORT:127.0.0.1:$PORT" user@ex
 
 有活动任务时先显式取消或等待完成。删除需要相同环境 ID 二次确认。只删除环境内数据，已发布副本和公共版本仍依赖所属项目的访问权限。普通工作区的隔离边界是 Linux 账号。需要独立虚拟机的任务在提交时声明 `"requireMode":"vm"`，运行方式不匹配会拒绝提交。
 
-容器镜像用 `docker build -t vibe-linux:1 execution` 在目标主机构建。内置镜像为 Debian 12，使用无特权的 scientist 用户，入口由 tini 管理。项目根在 /project，卷名为 vibe-加环境 UUID。容器不发布 Jupyter 端口。用户自备镜像应有非 root 用户、Python、venv、可写的 /project 和常驻入口。
+容器镜像用 `docker build -t ferae-linux:1 execution` 在目标主机构建。内置镜像为 Debian 12，使用无特权的 scientist 用户，入口由 tini 管理。项目根在 `/project`。[执行服务](service.py)按 `vibe-<环境 UUID>` 定位容器和卷。这个前缀用于持久资源标识，升级时应保留现有卷及其名称。容器不发布 Jupyter 端口。用户自备镜像应有非 root 用户、Python、venv、可写的 /project 和常驻入口。
 
 ### 工具预约与操作系统限制
 
@@ -83,7 +88,7 @@ export FERAE_LOCAL_CHILD_SLOTS=2 FERAE_LOCAL_IO_SLOTS=1
 {
   "workspace": { "base": "~/research", "max_threads": 2 },
   "container": {
-    "image": "vibe-linux:1", "max_threads": 2,
+    "image": "ferae-linux:1", "max_threads": 2,
     "limits": { "cpu_cores": 2, "memory_mb": 1024, "pids": 128 }
   }
 }
@@ -98,8 +103,8 @@ export FERAE_LOCAL_CHILD_SLOTS=2 FERAE_LOCAL_IO_SLOTS=1
 仅在有权管理本机 Docker 的独立非 root 账号下运行。使用可信的本地镜像，要求内置 Python 3 并可用普通用户执行。以下命令从仓库根目录运行，使用一次性工作区、容器及卷，不需要将 Docker 套接字挂入 Web 服务。
 
 ```sh
-python3 execution/accept_limits.py --image vibe-linux:1
-python3 execution/accept_limits.py --image vibe-linux:1 --cooperative-only
+python3 execution/accept_limits.py --image ferae-linux:1
+python3 execution/accept_limits.py --image ferae-linux:1 --cooperative-only
 ```
 
 第一条命令要求 2 核、256 MiB、64 个 PID，并检查工作进程所在组实际生效的限制。退出 0 表示通过。退出 77 时查看 JSON 的 `status`，区分缺少引擎或镜像和因无法确认限额而拒绝。退出 77 不能计为硬限额通过。若引擎记录了配置而进程仍能在更宽松的组内启动，该检查会失败。
@@ -112,7 +117,7 @@ python3 execution/accept_limits.py --image vibe-linux:1 --cooperative-only
 
 联网安装时，pip 在项目的 .venv 里安装软件。模板用 apt-get 的下载模式获取缺失的 .deb 包，将其解到项目的 .tools 目录。这个过程需要可读的 Debian 软件索引、dpkg-deb 和相应的网络访问权限，不会修改系统包数据库。若主机使用组织内的证书颁发机构，应在主机或镜像里配好信任链。
 
-离线主机可预备与来宾发行版和架构匹配的可信软件包。验收用的 SSH 来宾已将 Python 安装包及传递依赖放在 /opt/wheels，pip 配置指向该只读目录。CalculiX 2.20-1 及其依赖放在 /opt/debs，缺失的图形库包放在 ~/.cache/vibe-gl。配置前主机没有安装 JupyterLab、Gmsh 或 CalculiX。若只有用户目录可写，可将这些文件放在自己的目录中并相应修改安装命令或 pip 配置。只复制下载好的软件包，不复制已创建的虚拟环境。
+离线主机可预备与来宾发行版和架构匹配的可信软件包。验收用的 SSH 来宾已将 Python 安装包及传递依赖放在 /opt/wheels，pip 配置指向该只读目录。CalculiX 2.20-1 及其依赖放在 /opt/debs，[有限元模板](examples/fem.json)会先在 `~/.cache/ferae-gl` 查找缺失的图形库包，目录不存在时兼容 `~/.cache/vibe-gl`。配置前主机没有安装 JupyterLab、Gmsh 或 CalculiX。若只有用户目录可写，可将这些文件放在自己的目录中并相应修改安装命令或 pip 配置。只复制下载好的软件包，不复制已创建的虚拟环境。
 
 例如在可联网的同平台主机中下载 Python 包，然后在目标普通账号的 pip 配置中使用准备好的路径。使用前应核对来源和校验和。模板锁定直接依赖的版本，重新解析传递依赖可能得到更新的版本。要求字节级复现时还需保留实际下载包和基础镜像摘要。
 
@@ -181,7 +186,7 @@ Content-Type: application/json
 {"state":"succeeded","code":0,"artifacts":["output.csv","points.csv"],"log":""}
 ```
 
-业务 API 负责项目读写权限与环境归属，记录占用的请求 ID 和确定的输入。终态还有 failed、cancelled 和 interrupted。相同任务 ID 的重投只返回已知状态。已完成的任务需要新的 ID 才会重新执行。中断后无法确定进程状态时保留 interrupted，先核对原文件。状态返回最近 32 KiB 日志与至多 256 个顶层文件名。只允许普通文件，单件上限 8 MiB。使用新会话时在「我的环境」中选择原环境并点「连接 / 恢复」，再从历史记录选择任务。
+业务 API 负责项目读写权限与环境归属，记录占用的请求 ID 和确定的输入。终态还有 failed、cancelled 和 interrupted。相同任务 ID 的重投只返回已知状态。已完成的任务需要新的 ID 才会重新执行。中断后无法确定进程状态时保留 interrupted，先核对原文件。状态返回最近 32 KiB 日志与至多 256 个顶层文件名。只允许普通文件，单件上限 8 MiB。更换会话后用授权用户请求 `GET /environments/{id}/tasks`，再按原任务 ID 查询状态。
 
 | 现象 | 对外结果 |
 | --- | --- |
@@ -197,7 +202,7 @@ Content-Type: application/json
 
 | 对象 | 签发和校验 |
 | --- | --- |
-| 项目 ID | Reading 项目服务创建。业务 API 重新检查当前会话和项目权限 |
+| 项目 ID | Ferae 项目服务创建。业务 API 重新检查当前会话和项目权限 |
 | 主机引用 | 部署配置按用户分配。客户端只接收授权别名和显示名称 |
 | 环境 ID、个人任务 ID | 调用方用随机 UUID 创建。业务后端先持久化占位，执行服务按原 ID 恢复或去重 |
 | 公共运行 ID | 公共运行服务创建，Linux 适配器沿用该值作为工具任务 ID |

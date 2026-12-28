@@ -1,8 +1,8 @@
 import { invalid, readText, type Files } from './adapter-input.js';
 import { schema, type Domain } from './domain-model.js';
 
-export function inspectDomain(value: unknown, files: Files): Domain {
-  const path = 'plugin.json.extensions.vibe-domain';
+export function inspectDomain(value: unknown, files: Files, key = 'ferae-domain'): Domain {
+  const path = 'plugin.json.extensions.' + key;
   const parsed = schema.safeParse(value);
   if (!parsed.success) {
     const issue = parsed.error.issues[0];

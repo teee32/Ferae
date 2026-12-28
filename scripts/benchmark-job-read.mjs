@@ -1,17 +1,21 @@
-// Synthetic HTTP reads only. Run from work/ in a compiled checkout with a fresh test database.
+// Synthetic HTTP reads only. Run from a compiled checkout root with a fresh test database.
 import assert from 'node:assert/strict';
 import { execFileSync, fork } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { once } from 'node:events';
 import { setTimeout as delay } from 'node:timers/promises';
 import { monitorEventLoopDelay } from 'node:perf_hooks';
-import { mkdtemp, rm } from 'node:fs/promises';
-import { requireDisposableDatabase } from '../tests/v2/disposable-database.mjs';
+import { mkdtemp, mkdir, rm } from 'node:fs/promises';
+import { requireDisposableDatabase } from '../tests/database/disposable-database.mjs';
 
 const types = ['document', 'project', 'both'];
 const ms = (v) => Math.round(v * 1000) / 1000;
 if (process.argv[2] === 'client') {
-  execFileSync('taskset', ['-pc', '3', String(process.pid)]);
+  const clientCpu = process.env.FERAE_BENCH_CLIENT_CPU;
+  if (clientCpu) {
+    assert.match(clientCpu, /^\d+$/);
+    execFileSync('taskset', ['-pc', clientCpu, String(process.pid)]);
+  }
   process.send('ready');
   const [{ origin, token, jobs, offset }] = await once(process, 'message');
   // One request per 20 ms. Rotate the first scope across fresh processes.
@@ -23,7 +27,7 @@ if (process.argv[2] === 'client') {
     await delay(Math.max(0, start + at - performance.now()));
     const sent = performance.now();
     const res = await fetch(origin + '/api/v1/jobs/' + entry.id, {
-      headers: { cookie: 'vibe_session=' + token },
+      headers: { cookie: 'ferae_session=' + token },
       signal: AbortSignal.timeout(10000),
     });
     assert.equal(res.status, 200);
@@ -38,10 +42,11 @@ if (process.argv[2] === 'client') {
   process.disconnect();
 } else {
   requireDisposableDatabase();
-  assert.equal(process.env.VIBE_INTEGRATION_TESTS, '1');
+  assert.equal(process.env.FERAE_INTEGRATION_TESTS, '1');
   assert.ok(!process.env.DATABASE_URL_FILE && !process.env.DATA_DIR_FILE);
   const offset = Number(process.argv[2]);
   assert.ok([0, 1, 2].includes(offset));
+  await mkdir('work', { recursive: true });
   const dir = await mkdtemp('work/read-scope-');
   Object.assign(process.env, {
     PUBLIC_ORIGIN: 'http://127.0.0.1', DATA_DIR: dir, RUN_WORKER: 'false', RATE_LIMIT_PER_MINUTE: '6000',

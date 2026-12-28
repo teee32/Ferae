@@ -70,8 +70,8 @@ static HANDLE parentProcess() {
 }
 int wmain(int argc, wchar_t** argv) {
   if (argc == 2 && std::wstring(argv[1]) == L"--probe") {
-    Profile profile; profile.name = L"VibeReading.Probe." + std::to_wstring(GetCurrentProcessId()) + L"." + std::to_wstring(GetTickCount64());
-    return SUCCEEDED(CreateAppContainerProfile(profile.name.c_str(), L"VibeReading sandbox probe", L"Capability probe", nullptr, 0, &profile.sid)) ? 0 : 1;
+    Profile profile; profile.name = L"Ferae.Probe." + std::to_wstring(GetCurrentProcessId()) + L"." + std::to_wstring(GetTickCount64());
+    return SUCCEEDED(CreateAppContainerProfile(profile.name.c_str(), L"Ferae sandbox probe", L"Capability probe", nullptr, 0, &profile.sid)) ? 0 : 1;
   }
   const bool binaryPipes = argc > 1 && std::wstring(argv[1]) == L"--binary-pipes";
   const int first = binaryPipes ? 2 : 1;
@@ -81,8 +81,8 @@ int wmain(int argc, wchar_t** argv) {
     Profile profile; profile.work = fullPath(argv[first]); profile.root = fullPath(argv[first + 1]);
     const std::wstring executable = fullPath(argv[first + 2]);
     if (!within(executable, profile.root) || within(profile.root, profile.work) || within(profile.work, profile.root)) return 3;
-    profile.name = L"VibeReading.Document." + std::to_wstring(GetCurrentProcessId()) + L"." + std::to_wstring(GetTickCount64());
-    if (FAILED(CreateAppContainerProfile(profile.name.c_str(), L"VibeReading document conversion", L"Isolated document task", nullptr, 0, &profile.sid))) return 4;
+    profile.name = L"Ferae.Document." + std::to_wstring(GetCurrentProcessId()) + L"." + std::to_wstring(GetTickCount64());
+    if (FAILED(CreateAppContainerProfile(profile.name.c_str(), L"Ferae document conversion", L"Isolated document task", nullptr, 0, &profile.sid))) return 4;
     if (!acl(profile.root, profile.sid, FILE_GENERIC_READ | FILE_GENERIC_EXECUTE, GRANT_ACCESS) || !acl(profile.work, profile.sid, FILE_ALL_ACCESS, GRANT_ACCESS)) return 5;
     Handle job; job.value = CreateJobObjectW(nullptr, nullptr); if (!job.value) return 6;
     JOBOBJECT_EXTENDED_LIMIT_INFORMATION limits{};

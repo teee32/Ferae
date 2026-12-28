@@ -1,6 +1,6 @@
 # 从一次成功操作保存个人模板
 
-Ferae 线性模板从已经成功的步骤提取输入和依赖。用户在独立应用中选择步骤、保存模板、预览跨项目复制，再为目标项目重新选择文件。需要画布和人工复核时，另见[可视工作流](visual-workflows.md)。首版升级基线为 `c1a9360752fca8a096d10a9dcf28b7240635b0e2`，升级前停止旧 worker。[迁移 036](../server/migrations/036-workflow-templates.sql) 新增个人模板版本表，扩展作业类型和文件格式约束。该制图示例不需要模型、SSH、插件授权或外发预算。
+Ferae 线性模板从已经成功的步骤提取输入和依赖。用户在独立应用中选择步骤、保存模板、预览跨项目复制，再为目标项目重新选择文件。需要画布和人工复核时，另见[可视工作流](visual-workflows.md)。[迁移 036](../server/migrations/036-workflow-templates.sql)新增个人模板版本表，扩展作业类型和文件格式约束。升级按[数据库迁移说明](migration/database.md)停用旧 Worker 并验证现有数据。该制图示例无需模型、SSH、插件授权或外发预算。
 
 ## 在两个测试项目间复制模板
 
@@ -93,13 +93,13 @@ console.log(await call(path + '?version=1'))
 
 当前可提取 CSV 读取、选列、绘图，以及原研究任务中已成功的内置 `library.search`。每个模板上限 12 步，研究任务只展示前 12 个合格检索步骤。不推断模型回复、任意脚本、插件、草稿或远程会话之间的依赖。
 
-新领域在 `server/research/workflows/definition.ts` 声明带版本的工具、字段、允许的上游类型和单一输出。在 `files.ts` 加入文件类型、版本与授权检查，在 `execute.ts` 通过 ToolGateway 调用已注册的幂等实现。新增来源须在 `store.ts` 明确限定成功记录和输入白名单。新输出补充详情渲染和脱敏测试。不能让客户端提供可执行代码、命令、路径或授权。已有工具行为不兼容时新增版本并保留旧版解释能力。
+在[工具定义](../server/research/workflows/definition.ts)声明新领域的版本、字段、允许的上游类型和单一输出。在[文件检查](../server/research/workflows/files.ts)核验文件类型、版本与权限。[执行器](../server/research/workflows/execute.ts)通过 ToolGateway 调用已注册的幂等实现。[模板存储](../server/research/workflows/store.ts)明确限定成功记录和允许的输入。新增输出需补充展示和脱敏测试。客户端不能提供可执行代码、命令、路径或授权。已有工具行为不兼容时新增版本并保留旧版解释能力。
 
-在仓库根目录用 Node.js 24 运行。先执行 `npm ci`。首行默认只做契约断言。第二行在已准备的独立临时库运行，严禁指向真实数据。若没有测试库，可改用 `npm run test:integration -- --db-port 55463`，由脚本创建和回收测试实例。
+按[贡献指南](../CONTRIBUTING.md)准备 Node.js 24 和依赖，在仓库根目录运行。第一条命令默认只运行契约断言。第二条命令使用 Docker 创建并回收独立数据库，运行含真实事务的服务端和领域测试。
 
 ```sh
-node --import tsx --test tests/v2/workflows.test.ts
-VIBE_INTEGRATION_TESTS=1 node --env-file=work/v2-tests/.env --import tsx --test --test-concurrency=1 tests/v2/workflows.test.ts tests/v2/research-task.test.ts
+node --import ./scripts/env-test.mjs --import tsx --test tests/workflow/workflows.test.ts
+npm run test:integration
 ```
 
-断言包括参数与依赖、跨项目复制、并发重放、失败步骤、停用工具与撤权。旧产品界面交互保留在 `31833182a68e2ae5123aac5ef394507264eea9f7:tests/v2/workflows.e2e.ts`。当前浏览器开发入口见[独立客户端工作流示例](frontend/workflows.md#从资料-csv-生成可复用模板)。
+[工作流回归](../tests/workflow/workflows.test.ts)与[研究任务回归](../tests/research/research-task.test.ts)涵盖参数与依赖、跨项目复制、并发重放、步骤失败、停用工具与撤权。浏览器接入见[从资料 CSV 生成可复用模板](frontend/workflows.md#从资料-csv-生成可复用模板)。

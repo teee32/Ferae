@@ -10,14 +10,14 @@ import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import pg from 'pg';
-import { requireDisposableDatabase } from '../tests/v2/disposable-database.mjs';
+import { requireDisposableDatabase } from '../tests/database/disposable-database.mjs';
 import { postmaster, sample } from './benchmark-processing-matrix.resources.mjs';
 import { client, sha } from './work-client.mjs';
 import { scenario } from './benchmark-local-load.scenario.mjs';
 import { assemblySizes } from './benchmark-processing-assembly.corpus.mjs';
 
 requireDisposableDatabase();
-assert.equal(process.env.VIBE_INTEGRATION_TESTS, '1');
+assert.equal(process.env.FERAE_INTEGRATION_TESTS, '1');
 const url = new URL(process.env.DATABASE_URL);
 assert.ok(['postgres:', 'postgresql:'].includes(url.protocol) && ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname) && !url.search);
 const { values } = parseArgs({ options: {
@@ -49,7 +49,7 @@ if (values.csv) {
   assert.match(values.csv, /^(configured|auto|rust)$/);
   assert.match(values.size, /^[0-4]$/);
 }
-const worker = values.csv ? resolve(process.env.VIBE_PROCESSING_WORKER ?? 'target/release/vibe-processing-worker') : undefined;
+const worker = values.csv ? resolve(process.env.FERAE_PROCESSING_WORKER ?? 'target/release/ferae-processing-worker') : undefined;
 const git = (...args) => execFileSync('git', args, { encoding: 'utf8' }).trim();
 const revision = git('rev-parse', 'HEAD');
 const release = values.source ? null : JSON.parse(await readFile(resolve('dist-server/release.json'), 'utf8'));
@@ -87,7 +87,7 @@ await writeFile(output, JSON.stringify(report) + '\n', { mode: 0o600, flag: 'wx'
 const observer = new pg.Client({ connectionString: url.href });
 await observer.connect();
 const schema = 'load_' + randomUUID().replaceAll('-', '');
-const scratch = await mkdtemp(join(tmpdir(), 'vr-load-'));
+const scratch = await mkdtemp(join(tmpdir(), 'ferae-load-'));
 const publicOrigin = 'http://127.0.0.1';
 const actors = Object.fromEntries(['reader', 'writer', 'solver'].map(name => [name, { id: randomUUID(), tokens: [randomUUID(), randomUUID()] }]));
 const projects = Object.fromEntries(Object.entries({ read: 'reader', large: 'writer', small: 'writer', solve: 'reader' })
@@ -109,20 +109,20 @@ try {
   Object.assign(env, {
     DATABASE_URL: url.href, DATA_DIR: scratch, MASTER_KEY: randomBytes(32).toString('base64'),
     PUBLIC_ORIGIN: publicOrigin, WEBAUTHN_RP_ID: '127.0.0.1', NODE_ENV: 'test', RUN_WORKER: 'false',
-    VIBE_INTEGRATION_TESTS: '1', VIBE_BATCH_SLOTS: values.slots, DATABASE_POOL_SIZE: values.pool,
-    RATE_LIMIT_PER_MINUTE: '600', VIBE_PROCESSING_SLOTS: '1',
+    FERAE_INTEGRATION_TESTS: '1', FERAE_BATCH_SLOTS: values.slots, DATABASE_POOL_SIZE: values.pool,
+    RATE_LIMIT_PER_MINUTE: '600', FERAE_PROCESSING_SLOTS: '1',
   });
   if (worker) {
-    env.VIBE_PROCESSING_WORKER = worker;
-    env.VIBE_PROCESSING_ROOT = scratch;
-    env.VIBE_PROCESSING_POLICY = values.csv === 'auto' ? 'auto' : 'configured';
-    if (values.csv === 'rust') env.VIBE_FILE_PROCESSOR = 'rust';
+    env.FERAE_PROCESSING_WORKER = worker;
+    env.FERAE_PROCESSING_ROOT = scratch;
+    env.FERAE_PROCESSING_POLICY = values.csv === 'auto' ? 'auto' : 'configured';
+    if (values.csv === 'rust') env.FERAE_FILE_PROCESSOR = 'rust';
   }
-  if (values.chart) env.VIBE_LOCAL_RESULT_CACHE_MB = values.chart;
+  if (values.chart) env.FERAE_LOCAL_RESULT_CACHE_MB = values.chart;
   if (values.tools) {
     const { launch } = await import('./benchmark-local-load.tools.mjs');
     service = await launch(scratch, actors, values.cpus);
-    env.VIBE_EXECUTION_SOCKET = service.socket;
+    env.FERAE_EXECUTION_SOCKET = service.socket;
   }
   const script = fileURLToPath(new URL('./benchmark-local-load.app.mjs', import.meta.url));
   child = spawn('taskset', ['-c', values.cpus, process.execPath, '--max-old-space-size=' + values.heap,

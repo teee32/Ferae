@@ -11,17 +11,17 @@ import { fixture } from './database.js';
 import { selectedProject } from '../../examples/project-session.js';
 
 test('terminal commands retain the original issuer argument and reject ambiguous project settings', () => {
-  assert.equal(selectedProject({ VIBE_PROJECT: 'selected' }), 'selected');
-  assert.equal(selectedProject({ VIBE_PROJECT_ID: 'original' }), 'original');
-  assert.equal(selectedProject({ VIBE_PROJECT: 'one', VIBE_PROJECT_ID: 'one' }), 'one');
-  assert.throws(() => selectedProject({ VIBE_PROJECT: 'one', VIBE_PROJECT_ID: 'two' }), /different projects/);
-  assert.throws(() => selectedProject({}), /Set VIBE_PROJECT/);
+  assert.equal(selectedProject({ FERAE_PROJECT: 'selected' }), 'selected');
+  assert.equal(selectedProject({ FERAE_PROJECT_ID: 'original' }), 'original');
+  assert.equal(selectedProject({ FERAE_PROJECT: 'one', FERAE_PROJECT_ID: 'one' }), 'one');
+  assert.throws(() => selectedProject({ FERAE_PROJECT: 'one', FERAE_PROJECT_ID: 'two' }), /different projects/);
+  assert.throws(() => selectedProject({}), /Set FERAE_PROJECT/);
 });
 
 test(
   'published TypeScript commands work in independent processes with only HTTP session access',
   {
-    skip: process.env.VIBE_INTEGRATION_TESTS !== '1',
+    skip: process.env.FERAE_INTEGRATION_TESTS !== '1',
   },
   async (t) => {
     const { app, owner, db } = await fixture(t, async () => {
@@ -38,7 +38,7 @@ test(
     });
     assert.equal(create.statusCode, 201, create.body);
     const project_id = create.json().id as string;
-    const token = owner.cookie.replace(/^vibe_session=/, '');
+    const token = owner.cookie.replace(/^ferae_session=/, '');
     const client = connectReading({ project_id, api: origin + '/api/v1', headers: owner });
     const { startResearchWorker } = await import('../../server/research/worker.js');
     const stop = await startResearchWorker();
@@ -50,10 +50,10 @@ test(
           // No database, server key, model credential, or worker privileges in the developer process.
           env: {
             PATH: process.env.PATH,
-            VIBE_ORIGIN: origin,
-            VIBE_PUBLIC_ORIGIN: owner.origin,
-            VIBE_PROJECT: project_id,
-            VIBE_SESSION: token,
+            FERAE_ORIGIN: origin,
+            FERAE_PUBLIC_ORIGIN: owner.origin,
+            FERAE_PROJECT: project_id,
+            FERAE_SESSION: token,
             ...options,
           },
         },
@@ -71,7 +71,7 @@ test(
           const ids = table.match(/[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}/gi);
           assert.equal(ids?.length, 2);
           assert.notEqual(ids![0], ids![1]);
-          const historical = await example('beam-study', { VIBE_REPORT: ids![0] });
+          const historical = await example('beam-study', { FERAE_REPORT: ids![0] });
           assert.ok(historical.includes(ids![0]) && !historical.includes(ids![1]));
           assert.equal((await db.query('SELECT 1 FROM executor_runs')).rowCount, 9);
         },
@@ -140,7 +140,7 @@ test(
         await assert.rejects(example('evidence-comparison', {}, ['--pdf-revisions', project_id]), /Usage: run.ts/);
         assert.equal(await count(), before);
       });
-      const dir = process.env.VIBE_PUBLISHED_PDF_DIR;
+      const dir = process.env.FERAE_PUBLISHED_PDF_DIR;
       await t.test('two full published PDFs keep their existing versions and page coordinates', {
         skip: !dir,
       }, async () => {
@@ -195,7 +195,7 @@ test(
       await t.test('a separate invocation observes the same approved job without resubmitting', async () => {
         const first = await example('visual-workflow');
         assert.match(first, /waiting_approval/);
-        const id = first.match(/VIBE_WORKFLOW_RUN=([a-f0-9-]{36})/)?.[1];
+        const id = first.match(/FERAE_WORKFLOW_RUN=([a-f0-9-]{36})/)?.[1];
         assert.ok(id);
         const { job } = await client.workflows.status(id);
         const review = client.workflows.pendingApproval(job);
@@ -207,7 +207,7 @@ test(
         assert.equal(node, 'n4');
         assert.ok(typeof operation_hash === 'string');
         await client.workflows.control(id, { action: 'approve', node, operation_hash });
-        const second = await example('visual-workflow', { VIBE_WORKFLOW_RUN: id });
+        const second = await example('visual-workflow', { FERAE_WORKFLOW_RUN: id });
         assert.match(second, /succeeded/);
         assert.equal((await db.query("SELECT 1 FROM research_jobs WHERE kind='workflow'")).rowCount, 1);
       });
@@ -239,7 +239,7 @@ test(
             { node: 'n3', kind: 'approval', automatic: false },
           ],
         });
-        const env = { VIBE_WORKFLOW_RUN: id };
+        const env = { FERAE_WORKFLOW_RUN: id };
         const marker = (output: string) => {
           const token = output.match(/--approve ([1-9][0-9]*:[0-9a-f]{64})/)?.[1];
           assert.ok(token);
@@ -249,8 +249,8 @@ test(
         assert.match(first, /"node": "n2"/);
         assert.match(first, /"value": 7/);
         const confirm = ['--approve', marker(first)];
-        await assert.rejects(example('visual-workflow', {}, confirm), /VIBE_WORKFLOW_RUN/);
-        await assert.rejects(example('visual-workflow', env, ['--approve']), /VIBE_WORKFLOW_RUN/);
+        await assert.rejects(example('visual-workflow', {}, confirm), /FERAE_WORKFLOW_RUN/);
+        await assert.rejects(example('visual-workflow', env, ['--approve']), /FERAE_WORKFLOW_RUN/);
         const second = await example('visual-workflow', env, confirm);
         assert.match(second, /waiting_approval/);
         assert.match(second, /"node": "n3"/);

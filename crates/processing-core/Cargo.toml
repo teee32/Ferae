@@ -1,5 +1,5 @@
 [package]
-name = "vibe-processing-core"
+name = "ferae-processing-core"
 version.workspace = true
 description = "Ferae source processing and stable evidence locators"
 repository.workspace = true

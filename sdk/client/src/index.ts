@@ -3,12 +3,14 @@ import type { operations } from './generated-api.js';
 import { authentication } from './auth.js';
 import { credentials } from './credentials.js';
 import { streams } from './events.js';
+import { memory } from './memory.js';
 import { connectReading } from './domain/reading.js';
 import { connectPluginAdmin } from './domain/plugin-admin.js';
 import { UploadStore } from './uploads/store.js';
 import { ImportBatchStore } from './uploads/batches.js';
 import type { UploadTarget, UploadResult } from './uploads/types.js';
 
+export type * from './memory.js';
 export type { paths, components, operations } from './generated-api.js';
 export type { Session, SignedInSession, ClientOptions } from './api.js';
 export { ApiError } from './api.js';
@@ -41,6 +43,8 @@ export interface FeraeClient extends ReturnType<typeof streams> {
   readonly api: Transport['api'];
   readonly auth: ReturnType<typeof authentication>;
   readonly credentials: ReturnType<typeof credentials>;
+  /** Personal long-term memory. Project workflow memory stays at project(id).memory. */
+  readonly memory: ReturnType<typeof memory>;
   readonly uploads: UploadStore;
   readonly imports: ImportBatchStore;
   capabilities(options?: { projectId?: string; signal?: AbortSignal }): Promise<ServiceCapabilities>;
@@ -101,6 +105,7 @@ export function createFeraeClient(options: ClientOptions = {}): FeraeClient {
     api: transport.api,
     auth: authentication(transport),
     credentials: secrets,
+    memory: memory(transport, subscriptions),
     uploads,
     imports,
     capabilities({ projectId, signal } = {}) {

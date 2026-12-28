@@ -8,6 +8,10 @@ const error = obj({ code: str, message: str }, ['code', 'message']);
 const complete = (states: string[]) => obj({ id: str, status: choice(...states) }, ['id', 'status']);
 const end = complete(['succeeded', 'failed', 'cancelled']);
 const contracts: Record<string, JsonSchema> = {
+  'GET /memory/jobs/:id/events': {
+    mode: 'snapshot', resume, id_field: 'event_cursor', replay_terminal: true,
+    events: { memory_job: { $ref: snapshot('memory~1jobs~1{id}') }, complete: end, error },
+  },
   'GET /jobs/:id/events': {
     mode: 'snapshot', resume, id_field: 'event_cursor', replay_terminal: true,
     events: { job: { $ref: '#/components/schemas/Job' }, complete: end, error },

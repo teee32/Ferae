@@ -17,6 +17,8 @@ export function assemblyRoute(source: ProcessingSource | undefined, file: 'legac
   if (file === 'rust') return 'native';
   return source.bytes <= uploadChunkBytes ? 'promote' : 'stream';
 }
+// Protocol 1 workers and persisted plans compare both identifiers byte-for-byte.
+export const NATIVE_PARSER = 'vibe-native-1';
 export const PROCESSING_ENGINE = 'vibe-processing-1';
 export type ProcessingModule = 'text' | 'structure' | 'file' | 'epub' | 'pdf_text';
 export function processor(module: ProcessingModule): 'legacy' | 'rust' {
@@ -27,7 +29,7 @@ export function processor(module: ProcessingModule): 'legacy' | 'rust' {
 export function workerExecutable(): string {
   const override = feraeSetting('PROCESSING_WORKER');
   if (override) return resolve(override);
-  const filename = 'vibe-processing-worker' + (process.platform === 'win32' ? '.exe' : '');
+  const filename = 'ferae-processing-worker' + (process.platform === 'win32' ? '.exe' : '');
   const distributed = fileURLToPath(new URL('../native/' + filename, import.meta.url));
   return existsSync(distributed) ? distributed : resolve('target/release', filename);
 }

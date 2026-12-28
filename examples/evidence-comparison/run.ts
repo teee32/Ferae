@@ -123,7 +123,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const sdk = createFeraeClient({
     baseUrl: origin,
     fetch(request) {
-      request.headers.set('cookie', 'vibe_session=' + token);
+      request.headers.set('cookie', 'ferae_session=' + token);
       request.headers.set('origin', publicOrigin);
       return fetch(request);
     },

@@ -2,6 +2,8 @@
 
 [前端接入](README.md) · [SDK](sdk.md) · [工作流](workflows.md) · [OpenAPI](../openapi.json)
 
+[独立纯文本模型的个人记忆](memory.md)在 `tasks[i].memory` 控制。多节点分别选择，含记忆的结果不能通过 `share_from` 流出。使用任务的 `run_id` 读取 `agent_job` 回执。
+
 以下 HTTP 路径相对 `/api/v1`。已有会话的浏览器可以使用 `@ferae/client`。先执行 `await client.auth.me()` 并确认返回了当前用户，再调用 `client.project(projectId)`。切换账号时关闭旧客户端、丢弃私有缓存和未提交的确认。
 
 ## 选择入口和保存标识
@@ -61,7 +63,7 @@ export function startReport(project, csv, groupKey, approvalId) {
 1. 从 `await openProject(projectId)` 取出 `client` 和 `project`。为保存文件和创建任务组各生成一次 `crypto.randomUUID()`，分别作为 `saveKey`、`groupKey`。发送前将键和本次操作对应起来。
 2. 执行 `const csv = await prepareInput(project, saveKey)`。这里的 `csv.id` 是封存的产物版本 ID，资料库的 `document_id` 不能直接填入。
 3. 执行 `const group = await startReport(project, csv, groupKey)`。若项目强制审批，先按下节取得 `approvalId` 再传给第四个参数。收到 HTTP 202 后保存 `group.id`。网络中断时保持请求体和幂等键一致。同键不同内容返回 409 `idempotency_conflict`。
-4. 读取 `await project.agents.show(group.id)`。第一项成功后，`stats.result.text` 中的 JSON 应显示两条记录，`reading` 列均值为 3。节点结果的 `version_id` 指向 JSON 产物。第二项会等用户确认，下面演示如何持续观察并批准。
+4. 读取 `await project.agents.show(group.id)`。只有需要核对[个人记忆](memory.md)的提交选择时才传第二个参数 `{ includeMemory: true }`。第一项成功后，`stats.result.text` 中的 JSON 应显示两条记录，`reading` 列均值为 3。节点结果的 `version_id` 指向 JSON 产物。第二项会等用户确认，下面演示如何持续观察并批准。
 
 ```js
 export async function observe(project, id, signal, onEvent = () => {}) {

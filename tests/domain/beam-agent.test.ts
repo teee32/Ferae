@@ -11,7 +11,7 @@ import { fixture } from './database.js';
 test(
   'a model can request the pinned beam calculation but cannot set scope or declare success',
   {
-    skip: process.env.VIBE_INTEGRATION_TESTS !== '1',
+    skip: process.env.FERAE_INTEGRATION_TESTS !== '1',
   },
   async (t) => {
     const { app, owner, db } = await fixture(t, async () => {
@@ -67,7 +67,7 @@ test(
     await t.test(
       'real local model chooses a single operation through the standalone client',
       {
-        skip: process.env.VIBE_BEAM_AGENT_TESTS !== '1',
+        skip: process.env.FERAE_BEAM_AGENT_TESTS !== '1',
       },
       async () => {
         const url = new URL(process.env.WORKBENCH_MODEL_URL!);
@@ -78,11 +78,11 @@ test(
           {
             env: {
               PATH: process.env.PATH,
-              VIBE_PROJECT: project_id,
-              VIBE_ORIGIN: origin,
-              VIBE_PUBLIC_ORIGIN: owner.origin,
-              VIBE_SESSION: owner.cookie.replace(/^vibe_session=/, ''),
-              VIBE_MODEL_VERSION: model.id,
+              FERAE_PROJECT: project_id,
+              FERAE_ORIGIN: origin,
+              FERAE_PUBLIC_ORIGIN: owner.origin,
+              FERAE_SESSION: owner.cookie.replace(/^ferae_session=/, ''),
+              FERAE_MODEL_VERSION: model.id,
               WORKBENCH_MODEL_URL: url.href,
               WORKBENCH_MODEL: process.env.WORKBENCH_MODEL,
             },

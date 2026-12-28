@@ -34,7 +34,7 @@ export async function withSandbox({ example = false, fixture: withFixture = fals
   const envFile = join(stateDir, '.env');
   const env = { PATH: process.env.PATH, HOME: process.env.HOME, NODE_ENV: 'test' };
   const dbEnv = {
-    ...env, COMPOSE_PROJECT_NAME: label, FERAE_TEST_STATE_DIR: stateDir,
+    ...env, FERAE_TEST_PROJECT: label, FERAE_TEST_STATE_DIR: stateDir,
     FERAE_TEST_DB_PORT: String(ports.pg), FERAE_TEST_APP_PORT: String(ports.api),
   };
   const stop = new AbortController();
@@ -92,7 +92,7 @@ export async function withSandbox({ example = false, fixture: withFixture = fals
     return folder;
   }
   async function database(down = false) {
-    await run(process.execPath, ['scripts/test-v2-db.mjs', ...(down ? ['--down'] : [])], { cwd: root, env: dbEnv });
+    await run(process.execPath, ['scripts/test-database.mjs', ...(down ? ['--down'] : [])], { cwd: root, env: dbEnv });
   }
   async function startServices(folder) {
     const reserved = [ports.pg, ports.api, ...(example ? [ports.example] : []), ...(withFixture ? [ports.model] : [])];
@@ -107,7 +107,7 @@ export async function withSandbox({ example = false, fixture: withFixture = fals
     createdDatabase = true;
     await database();
     if (withFixture) {
-      const { createModelFixture } = await import('../tests/v2/model-fixture.mjs');
+      const { createModelFixture } = await import('../tests/support/model-fixture.mjs');
       fixture = createModelFixture({ key: testKey });
       fixture.listen(ports.model, '127.0.0.1');
       await once(fixture, 'listening');
@@ -177,8 +177,8 @@ export async function withSandbox({ example = false, fixture: withFixture = fals
   }
 }
 
-export function sandboxOptions() {
-  const { values } = parseArgs({ options: {
+export function sandboxOptions(args = process.argv.slice(2)) {
+  const { values } = parseArgs({ args, options: {
     example: { type: 'boolean' }, fixture: { type: 'boolean' }, release: { type: 'boolean' },
     'api-port': { type: 'string' }, 'client-port': { type: 'string' },
     'db-port': { type: 'string' }, 'model-port': { type: 'string' },

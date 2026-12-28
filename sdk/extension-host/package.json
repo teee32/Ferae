@@ -1,10 +1,12 @@
 {
   "name": "@ferae/extension-host",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Optional browser host for Ferae protocol v1, isolated frontend workers and explicit user approval",
   "private": true,
+  "license": "Apache-2.0",
+  "repository": { "type": "git", "url": "git+https://github.com/1GggG1/Ferae.git", "directory": "sdk/extension-host" },
   "type": "module",
-  "files": ["dist/"],
+  "files": ["NOTICE", "dist/"],
   "types": "./dist/index.d.ts",
   "exports": {
     ".": { "types": "./dist/index.d.ts", "import": "./dist/index.js" }

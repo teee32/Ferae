@@ -1,6 +1,6 @@
 {
-  "state": "/var/lib/vibe-execution/vm1",
-  "disk": "/var/lib/vibe-execution/vm1/linux.qcow2",
+  "state": "/var/lib/ferae-execution/vm1",
+  "disk": "/var/lib/ferae-execution/vm1/linux.qcow2",
   "format": "qcow2",
   "accel": "kvm",
   "args": ["-m", "4096", "-smp", "2", "-nic", "user,model=virtio-net-pci,hostfwd=tcp:127.0.0.1:22022-:22"]

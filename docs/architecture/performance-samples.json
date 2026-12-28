@@ -3,19 +3,19 @@
   "units": {"latency":"ms","rss":"bytes","cpu":"ms"},
   "builds": {
     "foundation": {
-      "git_sha": "408a5f5103b77d07ec03244b0632b891d75af01a",
+      "source_id": "bd8c9681987ee48768ac310d05feb14ed5de05e93ab14a9b59cd7365ddf695f6",
       "compiled_sha256": "9fe81ff62c27173935e97bde7cfbc317b224f12d985daa4d3f0068fc7598248d",
       "migrations": 24
     },
     "ferae": {
-      "git_sha": "d57385bc044bcbfab432c4fc959838cf0d6d3500",
+      "source_id": "8f083253f670a3e44055cca779ea1e30c6b64c12064342e97b168aee51ece5bf",
       "build_id": "e691931f4da60339a4946bcbc198bcf73d0102b4b32c5056809a4b1d4c0d5584",
       "source_sha256": "27ec0017f1dba2f81e0bd70189de6f4a336f03885aca2038d665b97155881c46",
       "dirty": null,
       "migrations": 59
     },
     "main": {
-      "git_sha": "c1a9360752fca8a096d10a9dcf28b7240635b0e2",
+      "source_id": "14aefad750bb98c2fa4c43e92e6cfa967aad26e63a4d41e0887bfacc0f445293",
       "compiled_sha256": "07353c7ecc3613001e0e7947496a88fc9dee41caf343ef699a8a4a711431f9ff",
       "migrations": 21
     }
@@ -1518,7 +1518,7 @@
     ]
   },
   "agent": {
-    "git_sha": "d57385bc044bcbfab432c4fc959838cf0d6d3500",
+    "source_id": "8f083253f670a3e44055cca779ea1e30c6b64c12064342e97b168aee51ece5bf",
     "n": 10,
     "startup_off": [
       {"ready_ms":1310.877,"cpu_ms":1310.008,"rss_mib":163.813},
@@ -1803,7 +1803,7 @@
   },
   "idle_diagnostic": {
     "driver_sha256": "82388e2924d9391f07dd6aa4fb8e46b665f68d2a396e4d7193076d5fae108a84",
-    "git_sha": "d57385bc044bcbfab432c4fc959838cf0d6d3500",
+    "source_id": "8f083253f670a3e44055cca779ea1e30c6b64c12064342e97b168aee51ece5bf",
     "build_id": "e691931f4da60339a4946bcbc198bcf73d0102b4b32c5056809a4b1d4c0d5584",
     "runs": [
       {
@@ -1879,7 +1879,7 @@
     ]
   },
   "sustained": {
-    "git_sha": "7067b782ae8769c982f26ae552110da68ddc9e80",
+    "source_id": "226ac91ce0a476db50f7be66086f2f03c7b8203329c4d40c33537e604da44565",
     "build_id": "3c4fe65b07177f9b6d03d94700596162d990202d1ad36b61edea2927b4e48b47",
     "source_sha256": "aa020e1b1e7daa2a5d45e5626331420bb58baec4b89682d4c04a55b7de25ba0b",
     "dirty": null,

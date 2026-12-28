@@ -42,5 +42,5 @@ node --import tsx --test examples/vue-rc/verify-spice.mjs
 要验证独立浏览器交互，按[平台验收说明](../../docs/architecture/platform-validation.md)准备一次性 PostgreSQL、Chromium、两个 SDK 包和本示例的依赖。执行下列测试。驱动会现场构建并安装插件，核对两个电路修订、401 个频率点和图表标签。无需启动产品页面。
 
 ```sh
-VIBE_INTEGRATION_TESTS=1 node --env-file=work/v2-tests/.env --import tsx --test tests/v2/platform-extension-browser.mjs
+FERAE_INTEGRATION_TESTS=1 node --env-file=work/database-tests/.env --import tsx --test tests/browser/platform-extension-browser.mjs
 ```

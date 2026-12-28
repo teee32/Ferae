@@ -2,11 +2,14 @@ import { randomUUID } from 'node:crypto';
 import { checkRunExpiry } from '../../constraints/approvals.js';
 import { transaction, type PoolClient } from '../../db.js';
 import { HttpError } from '../../errors.js';
+import { checkMemory, type MemoryContext } from '../../memory/bridge.js';
 import { canonicalJson, digest } from '../../research/text.js';
 import { lockWriter } from '../../runs/versions.js';
 import type { User } from '../../types.js';
 import { intentMeter, reserve, sum } from './budget.js';
-import { maxAttempts, requireSummaryInput, sharedResult, type Prepared } from './policy.js';
+import {
+  maxAttempts, privateTextModel, rejectMemoryTransfer, requestsMemory, requireSummaryInput, sharedResult, type Prepared,
+} from './policy.js';
 import {
   checkInputs, effectiveSpec, emit, groupColumns, lockGroup, reconcile, taskRows, type GroupRow, type TaskRow,
 } from './store.js';
@@ -23,6 +26,8 @@ export interface Claim {
   dispatched: boolean;
   prepared?: User;
   attempt: number;
+  /** Attempt-local only. Never include this in specs, intent digests or receipts. */
+  memory?: MemoryContext;
 }
 
 const lost = () => new HttpError(409, 'lease_lost', '任务已取消或由其他工作进程接管');
@@ -159,13 +164,43 @@ export function selectedInputs(claim: Claim) {
     selected.add(task);
     for (const key of task.spec.share_from ?? []) {
       const parent = claim.tasks.find(t => t.spec.key === key);
-      if (!parent || parent.phase !== 'succeeded' || !parent.result)
+      if (!parent || parent.phase !== 'succeeded' || !parent.result ||
+          parent.progress.private_memory || requestsMemory(parent.spec))
         throw new HttpError(409, 'context_forbidden', '上游结果不可用');
       add(parent);
     }
   }
   add(claim.task);
   return [...selected];
+}
+
+export function mayUseMemory({ group, task, tasks }: Claim) {
+  if (group.mode !== 'graph' || !privateTextModel(task.spec) ||
+      tasks.some(item => item.spec.share_from?.includes(task.spec.key))) return false;
+  return requestsMemory(task.spec) || (!!task.pin.auto_memory && task.spec.memory?.mode !== 'off' && tasks.length === 1);
+}
+
+// Serialize with add under the group lock. A sibling may have been added
+// while context was being prepared. Once marked, even an in-flight reply
+// cannot become a source for a new share_from edge.
+export async function reservePrivateReply(host: AgentHost, claim: Claim, memory: MemoryContext) {
+  if (!mayUseMemory(claim) || !memory.text) rejectMemoryTransfer();
+  await transaction(async client => {
+    const { group, deadline } = await fence(client, claim);
+    const actor = await authorize(client, host, claim);
+    const marked = await client.query(`UPDATE research_jobs
+      SET progress=progress || '{"private_memory":true}'::jsonb
+      WHERE id=$1 AND NOT EXISTS (
+        SELECT 1 FROM agent_tasks WHERE group_id=$2 AND job_id<>$1
+          AND ($3 OR (spec->'share_from') ? $4)
+      )`, [claim.task.job_id, group.id, !requestsMemory(claim.task.spec), claim.task.spec.key]);
+    if (!marked.rowCount) rejectMemoryTransfer();
+    await checkMemory(client, actor, memory);
+    // A source lock may have outlived the model grant or the lease.
+    await authorize(client, host, claim);
+    await checkLeaseDeadline(client, deadline);
+  });
+  claim.memory = memory;
 }
 
 export async function fence(client: PoolClient, claim: Claim) {
@@ -189,6 +224,7 @@ export async function authorize(client: PoolClient, host: AgentHost, claim: Clai
   const { group } = claim;
   const user = await lockWriter(client, group.user_id, group.project_id);
   await checkSelection(client, host, claim, user, reserveOperation);
+  if (claim.memory) await checkMemory(client, user, claim.memory);
   return user;
 }
 
@@ -196,6 +232,7 @@ async function checkSelection(client: PoolClient, host: AgentHost, claim: Claim,
   const { task, group } = claim;
   // Also guard queued tasks persisted by an older host.
   requireSummaryInput(task.spec);
+  if (requestsMemory(task.spec) && !mayUseMemory(claim)) rejectMemoryTransfer();
   await checkInputs(client, user, group.project_id, selectedInputs(claim));
   await host.authorize({
     user, project_id: group.project_id, task: task.spec, pin: task.pin, run_id: task.job_id, client,
@@ -272,7 +309,9 @@ export async function renew(claim: Claim, host: AgentHost, stage?: string) {
     const { group } = await fence(client, claim);
     const user = await authorize(client, host, claim);
     if (stage) {
-      await client.query('UPDATE research_jobs SET progress=$2 WHERE id=$1', [claim.task.job_id, { stage }]);
+      // Preserve a private result reservation across any subsequent stage.
+      await client.query('UPDATE research_jobs SET progress=progress || $2::jsonb WHERE id=$1',
+        [claim.task.job_id, { stage }]);
       await emit(client, group, 'progress', claim.task.spec.key, stage);
       // A progress event can wait after the adapter's last authorization.
       await checkRunExpiry(client, claim.task.spec);
@@ -297,7 +336,8 @@ export async function closeAttempt(
       error_code=$5,result=$6,lease_owner=NULL,lease_until=NULL,updated_at=clock_timestamp(),
       available_at=clock_timestamp()+$7::int*interval '1 millisecond'
     WHERE id=$1 AND lease_owner=$2 AND lease_until>clock_timestamp() AND NOT cancel_requested`,
-  [claim.task.job_id, claim.owner, status, { stage: state, unconfirmed_model: options.unconfirmedModel },
+  [claim.task.job_id, claim.owner, status, { stage: state, unconfirmed_model: options.unconfirmedModel,
+    ...(state === 'succeeded' && claim.memory && { private_memory: true }) },
     code, result, options.delayMs ?? 0]);
   if (!closed.rowCount) throw lost();
   await client.query(`UPDATE research_job_attempts SET status=$3,error_code=$4,finished_at=clock_timestamp()

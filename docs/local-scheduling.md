@@ -4,7 +4,7 @@
 
 ## 选择并发
 
-保守配置沿用一个后台槽。已有的交互消费者独立运行。在[已完成构建并加载服务配置](deployment.md)的环境中运行下列命令。`FERAE_*` 设置优先，兼容同后缀的 `VIBE_*` 旧名。`DATABASE_POOL_SIZE` 始终不带前缀。使用 Compose 时，未在 [Compose 共享运行环境](../compose.yaml)声明的设置需显式传入容器。
+保守配置沿用一个后台槽。已有的交互消费者独立运行。在[已完成构建并加载服务配置](deployment.md)的环境中运行下列命令。`FERAE_*` 设置优先，兼容同后缀的 `FERAE_*` 旧名。`DATABASE_POOL_SIZE` 始终不带前缀。使用 Compose 时，未在 [Compose 共享运行环境](../compose.yaml)声明的设置需显式传入容器。
 
 ```sh
 FERAE_BATCH_SLOTS=auto FERAE_BATCH_MAX_SLOTS=4 npm start
@@ -43,7 +43,7 @@ FERAE_BATCH_SLOTS=2 npm start
 
 ## 预算和恢复边界
 
-允许小任务重叠，有助于覆盖数据库与文件等待时间。小任务按 0.5 核和 48 MiB 估算，调用 Rust 的小任务另占用一个子进程名额。达到 256 KiB 的修订、PDF、EPUB、Office 和 TeX 解析、OCR、Docling、编译、工作流、科研任务及任务类型 `vibe`按 1 核、256 MiB、一个重 I/O 名额和一个子进程名额保守估算。内存预算低于 256 MiB 时一次只容许一个此类任务独占内存预算。小型 Office 文件可能启动转换进程，TeX 文件可能解压或读取关联的 PDF，因此这两类解析也预留完整名额。这些值是调度策略，不能预测单个文件解码后的实际占用。
+允许小任务重叠，有助于覆盖数据库与文件等待时间。小任务按 0.5 核和 48 MiB 估算，调用 Rust 的小任务另占用一个子进程名额。达到 256 KiB 的修订、PDF、EPUB、Office 和 TeX 解析、OCR、Docling、编译、工作流、科研任务及综合分析任务按 1 核、256 MiB、一个重 I/O 名额和一个子进程名额保守估算。内存预算低于 256 MiB 时一次只容许一个此类任务独占内存预算。小型 Office 文件可能启动转换进程，TeX 文件可能解压或读取关联的 PDF，因此这两类解析也预留完整名额。这些值是调度策略，不能预测单个文件解码后的实际占用。
 
 事务锁限定在同一 PostgreSQL 数据库的同一研究任务表内。领取后台任务前，在短事务中按有效租约和本地工具预约计算总量，然后用 `FOR UPDATE SKIP LOCKED` 领取并记录新的尝试。每次尝试的开始时刻在分配成功时用数据库时钟记录，避免把等待预算锁的时间误计作执行时间。租约仍为 60 秒，过期任务重新计算成本并取得新的所有者。等待外部执行时保留本地工具预约，取消尚未送达的工具仍计费。执行本身不持有调度锁。任一服务重启均不需要重建进程内令牌。
 
@@ -66,20 +66,20 @@ FERAE_BATCH_SLOTS=2 npm start
 
 [一次性本机负载验收](local-load.md)提供独立 PostgreSQL 启停、交互负载、真实工具并发、CSV 续读、图表复用和千文件诊断命令。
 
-以下命令要求显式的、可丢弃的 PostgreSQL 测试库，库名以 `_test` 结尾，已安装 pgvector 和 pg_trgm。在独立测试终端显式设置 `DATABASE_URL` 与临时 `DATA_DIR`，清除来自生产环境的凭据、文件覆盖和调度参数。测试标志及历史对照脚本保留 `VIBE_*` 参数。
+以下命令要求显式的、可丢弃的 PostgreSQL 测试库，库名以 `_test` 结尾，已安装 pgvector 和 pg_trgm。在独立测试终端显式设置 `DATABASE_URL` 与临时 `DATA_DIR`，清除来自生产环境的凭据、文件覆盖和调度参数。也可用[临时测试库运行器](local-queue-results.md#复现)直接测量领取开销。
 
 ```sh
-NODE_ENV=test VIBE_INTEGRATION_TESTS=1 node --import tsx --test tests/v2/local-scheduling.test.ts
-NODE_ENV=test VIBE_INTEGRATION_TESTS=1 node --import tsx scripts/benchmark-scheduling.mjs
+NODE_ENV=test FERAE_INTEGRATION_TESTS=1 node --import tsx --test tests/jobs/local-scheduling.test.ts
+NODE_ENV=test FERAE_INTEGRATION_TESTS=1 node --import tsx scripts/benchmark-scheduling.mjs
 ```
 
-诊断脚本在临时 schema 中为四个项目各自关联文档，按总排队量 1,000、3,000、10,000 依次采集 40 次真实领取耗时、SQL 条数和入队耗时。另一次探测捕获实际 SQL 后，在回滚事务里单独运行 `EXPLAIN (ANALYZE, BUFFERS, WAL)`。输出为每档一行的 JSON。该诊断只执行任务领取和状态关闭，跳过解析与发布计算。完整导入需另行执行 [千文件入口](processing-import-scale.md)，原入口固定使用兼容变量 `VIBE_BATCH_SLOTS=1` 以保留原有资源断言。
+诊断脚本在临时 schema 中为四个项目各自关联文档，按总排队量 1,000、3,000、10,000 依次采集 40 次真实领取耗时、SQL 条数和入队耗时。另一次探测捕获实际 SQL 后，在回滚事务里单独运行 `EXPLAIN (ANALYZE, BUFFERS, WAL)`。输出为每档一行的 JSON。该诊断只执行任务领取和状态关闭，跳过解析与发布计算。完整导入需另行执行 [千文件入口](processing-import-scale.md)，原入口固定使用兼容变量 `FERAE_BATCH_SLOTS=1` 以保留原有资源断言。
 
 ### 同输入多槽实验
 
 `scripts/measure-import.mjs` 不传并发参数时使用原单槽入口，保留同时上传不超过两份、同时后台作业不超过一项的断言。显式传入 `--batch-slots` 时使用独立入口，复用原始文件、清单、故障注入、重启、搜索和逐字节校验。并发入口校验主机实际预算和轮询峰值，计时结束后再按每次尝试的开始与完成时间核对重叠峰值。报告按任务类型统计首次排队时间。显存、内存和线程等限制不会因指定更多槽位而自动放宽。
 
-例如在具备对应亲和性、已安装 vector 和 pg_trgm 的本机独占 PostgreSQL 测试实例上，先设置 `NODE_ENV=test`、`VIBE_INTEGRATION_TESTS=1`、`VIBE_PRIVATE_PG=1` 和可丢弃数据库的 `DATABASE_URL`，再依次运行各配置。示例将观察器固定在 CPU 4，应用固定在 CPU 0、1。报告记录应用、观察器与数据库的实际 CPU 掩码。工作目录必须分别为空。
+例如在具备对应亲和性、已安装 vector 和 pg_trgm 的本机独占 PostgreSQL 测试实例上，先设置 `NODE_ENV=test`、`FERAE_INTEGRATION_TESTS=1`、`FERAE_PRIVATE_PG=1` 和可丢弃数据库的 `DATABASE_URL`，再依次运行各配置。示例将观察器固定在 CPU 4，应用固定在 CPU 0、1。报告记录应用、观察器与数据库的实际 CPU 掩码。工作目录必须分别为空。
 
 ```sh
 for slots in 1 2 4 8 auto; do
@@ -95,13 +95,13 @@ done
 以下诊断需分别在独占测试实例运行。小队列档在每次计时结束、关闭任务后重新提交同一修订，保持 10 或 100 项排队直至采满 40 次。历史档依次观测空表、一万项已完成、再叠加一万项未到期时的空轮询，并验证其中一项到期后能被领取。默认串行、小队列、历史和争用档都输出预算锁查询与实际领取的 SQL 计划。争用档另外在每个规模内发起八组请求，每组八个领取者同时竞争。它核实租约唯一、运行数不超过配置预算，另用独立事务锁定队首检查 `SKIP LOCKED`。最后比较已有零个和一万个无关历史项目时的新项目领取计划。争用诊断的连接池至少需要两个连接。
 
 ```sh
-NODE_ENV=test VIBE_INTEGRATION_TESTS=1 VIBE_BATCH_SLOTS=4 node --import tsx scripts/benchmark-scheduling.mjs --small
-NODE_ENV=test VIBE_INTEGRATION_TESTS=1 VIBE_BATCH_SLOTS=4 node --import tsx scripts/benchmark-scheduling.mjs --history
-NODE_ENV=test VIBE_INTEGRATION_TESTS=1 VIBE_BATCH_SLOTS=4 node --import tsx scripts/benchmark-scheduling.mjs --contention
-NODE_ENV=test VIBE_INTEGRATION_TESTS=1 VIBE_BATCH_SLOTS=4 node --import tsx scripts/benchmark-scheduling.mjs --wake
+NODE_ENV=test FERAE_INTEGRATION_TESTS=1 FERAE_BATCH_SLOTS=4 node --import tsx scripts/benchmark-scheduling.mjs --small
+NODE_ENV=test FERAE_INTEGRATION_TESTS=1 FERAE_BATCH_SLOTS=4 node --import tsx scripts/benchmark-scheduling.mjs --history
+NODE_ENV=test FERAE_INTEGRATION_TESTS=1 FERAE_BATCH_SLOTS=4 node --import tsx scripts/benchmark-scheduling.mjs --contention
+NODE_ENV=test FERAE_INTEGRATION_TESTS=1 FERAE_BATCH_SLOTS=4 node --import tsx scripts/benchmark-scheduling.mjs --wake
 ```
 
-对照两个版本时，可在同一项目根目录运行上述命令，分别设置 `VIBE_MATRIX_CHECKOUT` 指向相应的可信本地源码根目录。脚本从该目录加载服务代码与迁移，两次使用相同诊断脚本。比较前应核对依赖、CPU 掩码、预算和 PostgreSQL 参数。
+对照两个版本时，可在同一项目根目录运行上述命令，分别设置 `FERAE_MATRIX_CHECKOUT` 指向相应的可信本地源码根目录。脚本从该目录加载服务代码与迁移，两次使用相同诊断脚本。比较前应核对依赖、CPU 掩码、预算和 PostgreSQL 参数。
 
 通知诊断按一个和四个同进程 Worker 分组，记录启动、空闲轮询、一次空提示和突发入队时的领取探测数。每组真实写入并解析 24 个微型 Markdown 修订，关闭附加索引增强以单独计数解析任务。两项诊断记录事务锁查询的客户端往返耗时，同时每 10 毫秒尝试采样本次连接的数据库锁等待和池排队数。往返时间包含传输与执行，短暂的锁等待可能落在两次采样之间。
 
@@ -110,7 +110,7 @@ NODE_ENV=test VIBE_INTEGRATION_TESTS=1 VIBE_BATCH_SLOTS=4 node --import tsx scri
 沿用上述独占测试库、开发依赖及环境。默认命令仍测 1,000、3,000、10,000 项。`--larger` 只运行三万项档，可与一个诊断选项组合。`--small` 是独立的回补实验，不能与 `--larger` 同用。每次调用各建一个临时 schema，结果按行输出 JSON。请依次运行，保留标准错误和退出状态。
 
 ```sh
-export NODE_ENV=test VIBE_INTEGRATION_TESTS=1 VIBE_BATCH_SLOTS=4 DATABASE_POOL_SIZE=12
+export NODE_ENV=test FERAE_INTEGRATION_TESTS=1 FERAE_BATCH_SLOTS=4 DATABASE_POOL_SIZE=12
 node --import tsx scripts/benchmark-scheduling.mjs --larger
 node --import tsx scripts/benchmark-scheduling.mjs --larger --contention
 node --import tsx scripts/benchmark-scheduling.mjs --larger --history

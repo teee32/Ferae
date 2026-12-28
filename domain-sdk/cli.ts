@@ -6,7 +6,7 @@ import { parseArgs } from 'node:util';
 
 const help = `npm run domain -- init DIR [--name my-domain] [--reading]
   Use an empty directory. The default HTML starter runs in the local dev host.
-  --reading creates a Reading Worker for check and pack. Its name defaults to the directory name.
+  --reading creates an isolated Ferae Worker for check and pack. Its name defaults to the directory name.
 npm run domain -- check DIR... [--tools HOST.mjs | --programs]
 npm run domain -- dev DIR... [--tools HOST.mjs] [--port 4179]
 npm run domain -- smoke DIR [--tools HOST.mjs] [--tool text_stats]

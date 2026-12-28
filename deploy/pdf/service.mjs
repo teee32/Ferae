@@ -129,7 +129,7 @@ export async function createPdfServer(options = {}) {
   const buildIdentity = engineBuildId === undefined ? {} : { engine_build_id: engineBuildId };
   const { token } = options;
   if (typeof token !== 'string' || token.length < 32) throw new Error('PDF_SERVICE_TOKEN must contain at least 32 characters.');
-  const dataDir = resolve(options.dataDir ?? '/var/lib/vibe-pdf');
+  const dataDir = resolve(options.dataDir ?? '/var/lib/ferae-pdf');
   const maxSourceBytes = positive(options.maxSourceBytes, 2 * 1024 * MIB, 2 * 1024 * MIB);
   const maxCacheBytes = positive(options.maxCacheBytes, 4 * 1024 * MIB);
   const maxSources = positive(options.maxSources, 2, 16);

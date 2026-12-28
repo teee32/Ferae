@@ -3,6 +3,7 @@ import type { JsonSchema } from './api-schema.js';
 // Path names are stable wire identifiers. Explain the resource selected by
 // each placeholder instead of implying that every identifier is a UUID.
 const pathNames: Record<string, string> = {
+  kind: '记忆回执类别，取 conversation、message、checkpoint 或 agent_job。', targetId: '回答、消息、检查点或 Agent 节点的 run_id。',
   userId: '工作空间用户 ID', noteId: '项目笔记 ID', documentId: '资料 ID',
   boundaryId: '编辑保护边界 ID', version: '来源版本标识', session: '当前操作的会话标识',
   itemId: '批量导入项 ID', index: '从 0 开始的分片序号', page: '从 1 开始的 PDF 页码',
@@ -21,10 +22,12 @@ const parameterNames: Record<string, string> = {
   'if-none-match': '缓存响应的 ETag。匹配时返回 304。',
   status: '仅返回具有指定状态的记录。', version: '最近一次读取的版本号，用于写入时的并发检查。',
   project_id: '项目 ID。服务端根据当前成员权限限制范围。', document_id: '资料 ID，区别于其修订 ID。',
+  include_memory: '仅在本人查看任务组详情时返回各节点请求的记忆范围和版本。实际使用另查回执。',
   include_archived: '是否纳入归档项。', include_deleted: '是否返回删除标记。', include_completed: '是否包含已完成项。',
   q: '查询文本，使用 URL 查询参数编码。', year_from: '出版年份下界（含）。', year_to: '出版年份上界（含）。',
   format: '限定资料格式。', limit: '请求的最大条数。仍须检查响应是否还有下一页。', offset: '从 0 开始跳过的条目数。',
   revision_id: '资料的不可变修订 ID。定位历史原文时应显式传入。', before: '上一页返回的边界标识，用于读取更早记录。',
+  after: '同一查询上一页返回的 next_after，原样传递。',
   cursor: '上一次成功处理的游标，不做数值运算。', block_id: '当前修订中的原文块 ID。', view: '结构投影，outline 只取大纲。',
   query_mode: '关键词检索或面向问题的检索。', mode: '本操作采用的处理或检索方式。',
   provider_id: '当前账号有权使用的提供商配置 ID。', author: '作者筛选条件。', tag: '资料标签筛选条件。',
@@ -56,6 +59,8 @@ export function describeParameters(schema: JsonSchema): JsonSchema {
 const project = 'd8435d11-9387-4cae-a483-09836e45e0ea';
 const revision = '288dc992-1ae8-47a1-82b5-15b2e0787b0e';
 const question = { project_id: project, question: '文中如何定义样本范围？', retrieval_mode: 'fulltext' };
+const choice = { id: '4ea8d779-d78e-401e-82b9-f432bf1188c6', version: 3 };
+const persona = 'd1936493-5389-4351-a9ff-2fcf3c8ae3a1';
 const locator = { type: 'markdown', path: 'sample.md', start: 0, end: 4 };
 export const bodyExamples: Record<string, JsonSchema> = {
   'POST /auth/login/options': {},
@@ -67,6 +72,22 @@ export const bodyExamples: Record<string, JsonSchema> = {
   'POST /jobs': { kind: 'parse', document_id: '68a17b20-222a-4479-b682-9e00d1e0b5f2', revision_id: revision },
   'POST /conversations': question, 'POST /conversations/stream': question,
   'POST /threads': { project_id: project, title: '证据复核' },
+  'PATCH /memory/settings': { expected_version: 0, enabled: true, provider_revision_ids: [] },
+  'POST /memory/agents': { name: '文献复核助手', role: '研究助理', template_key: 'review' },
+  'PATCH /memory/agents/:id': { expected_version: 1, name: '方法复核助手' },
+  'POST /memory/search': { project_id: project, status: 'pending', offset: 0, limit: 20 },
+  'POST /memory/stats': { project_id: project, category: 'preference' },
+  'POST /memory/items': { project_id: project, content: '我喜欢先看编号列表，再读方法原文。', slot: 'format',
+    category: 'preference', policy: 'auto', confirmed: false },
+  'PATCH /memory/items/:id': { expected_version: 1, content: '我喜欢先读方法原文，再看编号列表。' },
+  'POST /memory/items/:id/review': { action: 'confirm', expected_version: 2, replace: choice },
+  'POST /memory/items/:id/share': { action: 'share', expected_version: 3, expected_sharing_version: 0, provider_revision_ids: [] },
+  'POST /memory/recall': { project_id: project, q: '如何呈现研究方法？', items: [choice] },
+  'DELETE /memory/items/:id': { expected_version: 3 },
+  'POST /memory/jobs': { kind: 'organize' },
+  'POST /memory/jobs/:id/cancel': {},
+  'POST /memory/tools': { agent_id: persona, tool: 'recall', project_id: project, q: '样本复核方法' },
+  'POST /memory/export': { project_id: project, agent_id: persona },
   'POST /projects/:projectId/agent-groups': {
     goal: '复核样本范围', tasks: [
       { key: 'stats', kind: 'tool', goal: '统计每一列', tool: 'csv.stats',

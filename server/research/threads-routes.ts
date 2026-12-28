@@ -29,8 +29,7 @@ export async function registerThreadRoutes(app: FastifyInstance): Promise<void> 
   app.put('/api/v1/threads/:id/draft', async request => saveThreadDraft(requireUser(request), id(request), request.body));
   app.post('/api/v1/threads/:id/messages', async (request, reply) => reply.code(202).send(await queueThreadMessage(requireUser(request), id(request), request.body, key(request))));
   app.post('/api/v1/threads/:id/compact', async (request, reply) => {
-    parse(z.object({}).strict(), request.body ?? {});
-    return reply.code(202).send(await queueThreadMessage(requireUser(request), id(request), {}, key(request), 'compaction'));
+    return reply.code(202).send(await queueThreadMessage(requireUser(request), id(request), request.body ?? {}, key(request), 'compaction'));
   });
   app.post('/api/v1/threads/:id/messages/:messageId/cancel', async request => {
     const params = parse(z.object({ id: uuid, messageId: uuid }), request.params);

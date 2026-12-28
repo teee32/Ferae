@@ -5,11 +5,11 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { LocalEnvironment } from '../../server/workbench/environment.js';
 
 test('independent local sessions share a cancellable FIFO and bound solver thread pools', async t => {
-  const old = process.env.VIBE_LOCAL_CHILD_SLOTS;
-  process.env.VIBE_LOCAL_CHILD_SLOTS = '1';
+  const old = process.env.FERAE_LOCAL_CHILD_SLOTS;
+  process.env.FERAE_LOCAL_CHILD_SLOTS = '1';
   t.after(() => {
-    if (old === undefined) delete process.env.VIBE_LOCAL_CHILD_SLOTS;
-    else process.env.VIBE_LOCAL_CHILD_SLOTS = old;
+    if (old === undefined) delete process.env.FERAE_LOCAL_CHILD_SLOTS;
+    else process.env.FERAE_LOCAL_CHILD_SLOTS = old;
   });
   const hosts = [new LocalEnvironment(), new LocalEnvironment()];
   const task = (code: string) => ({ id: randomUUID(), program: 'node', args: ['-e', code], inputs: {}, outputs: [] });

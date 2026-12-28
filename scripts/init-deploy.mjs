@@ -27,6 +27,9 @@ for (const name of ['Caddyfile', 'Caddyfile.internal', 'Caddyfile.client']) {
   const file = path.join(root, 'deploy', name);
   if (existsSync(file)) chmodSync(file, 0o644);
 }
+// A copied secret directory can belong to a pre-existing deployment with
+// its own database and volumes. Never select new identities automatically.
+const hasIdentity = ['db_password', 'master_key'].some(name => existsSync(path.join(secretsDir, name)));
 mkdirSync(secretsDir, { recursive: true, mode: 0o700 });
 chmodSync(secretsDir, 0o700);
 for (const [name, encoding] of [['db_password', 'base64url'], ['master_key', 'base64'], ['bootstrap_token', 'base64url'], ['compiler_token', 'base64url'], ['pdf_service_token', 'base64url']]) {
@@ -51,7 +54,13 @@ if (backupDirReady) chmodSync(backupDir, 0o700);
 if (existsSync(envPath)) {
   console.log('Existing .env and secret files were preserved. Set PUBLIC_ORIGIN and WEBAUTHN_RP_ID there if needed.');
 } else {
+  if (hasIdentity) console.warn('Found existing secrets. Check the original Compose project, database and volumes before starting.');
   writeFileSync(envPath, [
+    ...(hasIdentity ? [] : [
+      'COMPOSE_PROJECT_NAME=ferae',
+      'FERAE_POSTGRES_DB=ferae',
+      'FERAE_EXECUTION_DIR=/run/ferae-execution',
+    ]),
     `PUBLIC_ORIGIN=${url.origin}`,
     `WEBAUTHN_RP_ID=${url.hostname}`,
     `PUBLIC_HOSTNAME=${url.hostname}`,

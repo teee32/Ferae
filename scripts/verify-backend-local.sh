@@ -6,12 +6,12 @@ if [[ $# -gt 1 || (${1:-} != "" && ${1:-} != --handoff && ${1:-} != --limited) ]
   echo 'Usage: bash scripts/verify-backend-local.sh [--handoff | --limited]' >&2
   exit 2
 fi
-if [[ $EUID == 0 || ! -f tests/v2/work-runs.test.mjs || ! -d node_modules/tsx ]]; then
+if [[ $EUID == 0 || ! -f tests/jobs/work-runs.test.mjs || ! -d node_modules/tsx ]]; then
   echo 'Use a non-root account and run npm ci in the checkout first.' >&2
   exit 2
 fi
 if [[ ${1:-} == --handoff ]]; then
-  for file in tests/v2/handoff.test.mjs tests/domain/handoff.test.ts dist-server/index.js; do
+  for file in tests/reading/handoff.test.mjs tests/domain/handoff.test.ts dist-server/index.js; do
     if [[ ! -f "$file" ]]; then
       echo "Missing $file. Use a built integration checkout for --handoff." >&2
       exit 2
@@ -59,17 +59,17 @@ fi
 export PGPASSWORD="$(<"$tmp/password")"
 url="postgresql://$PGUSER:$PGPASSWORD@$PGHOST:$PGPORT"
 createdb backend_test
-tests=(tests/v2/work-runs.test.mjs)
+tests=(tests/jobs/work-runs.test.mjs)
 if [[ ${1:-} == --handoff ]]; then
-  tests+=(tests/v2/migration-*.test.* tests/v2/handoff.test.mjs tests/domain/handoff.test.ts
-    tests/v2/workflows.test.ts tests/v2/research-task.test.ts tests/v2/reading-history.test.ts
-    tests/v2/visual-workflow-sdk.test.mjs tests/v2/threads*.test.ts)
+  tests+=(tests/database/migration-*.test.* tests/reading/handoff.test.mjs tests/domain/handoff.test.ts
+    tests/workflow/workflows.test.ts tests/research/research-task.test.ts tests/reading/reading-history.test.ts
+    tests/workflow/visual-workflow-sdk.test.mjs tests/research/threads*.test.ts)
 fi
 (
-  export NODE_ENV=test VIBE_INTEGRATION_TESTS=1 VIBE_PG_RESTORE_TESTS=1
+  export NODE_ENV=test FERAE_INTEGRATION_TESTS=1 FERAE_PG_RESTORE_TESTS=1
   export DATA_DIR="$tmp/data" DATABASE_URL="$url/backend_test"
-  if command -v ngspice >/dev/null; then export VIBE_NGSPICE_TESTS=1; fi
-  if [[ -f execution/worker.py ]]; then export VIBE_EXECUTION_WORKER="$PWD/execution/worker.py"; fi
+  if command -v ngspice >/dev/null; then export FERAE_NGSPICE_TESTS=1; fi
+  if [[ -f execution/worker.py ]]; then export FERAE_EXECUTION_WORKER="$PWD/execution/worker.py"; fi
   if [[ ${1:-} == --limited ]]; then
     node scripts/benchmark-limited.mjs suite
     for load in projects recovery; do
@@ -85,9 +85,9 @@ if [[ ${1:-} != --handoff ]]; then exit 0; fi
 # browser example below also forces a dropped SSE connection and account loss.
 mkdir -p work
 if command -v jq >/dev/null; then
-  export VIBE_TEST_HANDOFF_CLI=1
+  export FERAE_TEST_HANDOFF_CLI=1
 else
   echo 'Optional chart CLI check skipped (jq unavailable)' >&2
 fi
-NODE_ENV=test VIBE_INTEGRATION_TESTS=1 DATABASE_URL="$url/backend_test" node scripts/verify-backend-events.mjs
+NODE_ENV=test FERAE_INTEGRATION_TESTS=1 DATABASE_URL="$url/backend_test" node scripts/verify-backend-events.mjs
 LOCAL_TESTS

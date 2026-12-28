@@ -15,9 +15,9 @@ import { promisify } from 'node:util';
 import { sampleBeam } from '../../domain-sdk/engineering.js';
 import { connectReading } from '../../domain-sdk/reading.js';
 import { fixture } from './database.js';
-import { requireDisposableDatabase } from '../v2/disposable-database.mjs';
+import { requireDisposableDatabase } from '../database/disposable-database.mjs';
 
-// Keep this fixture independent of the V2-only plugin client.
+// Keep this fixture independent of the plugin client.
 async function waitFor<T>(read: () => Promise<T>, done: (value: T) => boolean, label: string) {
   const end = Date.now() + 30000;
   do {
@@ -41,7 +41,7 @@ async function activeBirth(pid: number) {
 }
 
 test('a project-bound SSH executor runs the circuit sample for its owner only', {
-  skip: process.env.VIBE_DOMAIN_SSH_TESTS !== '1', timeout: 180000,
+  skip: process.env.FERAE_DOMAIN_SSH_TESTS !== '1', timeout: 180000,
 }, async t => {
   requireDisposableDatabase();
   assert.equal(process.platform, 'linux');
@@ -49,9 +49,9 @@ test('a project-bound SSH executor runs the circuit sample for its owner only', 
   assert.ok(existsSync('/usr/sbin/sshd'), 'Install openssh-server for this test');
   const cleanup = new AsyncDisposableStack();
   t.after(() => cleanup.disposeAsync());
-  const dir = await mkdtemp(join(homedir(), '.vibe-test-ssh-'));
+  const dir = await mkdtemp(join(homedir(), '.ferae-test-ssh-'));
   cleanup.defer(() => rm(dir, { recursive: true, force: true }));
-  const prefix = process.env.FERAE_DOMAIN_NGSPICE_ROOT ?? process.env.VIBE_DOMAIN_NGSPICE_ROOT;
+  const prefix = process.env.FERAE_DOMAIN_NGSPICE_ROOT;
   const bin = prefix ? resolve(prefix, 'bin') : '/usr/bin';
   const python = dirname(execFileSync('python3', ['-I', '-c', 'import sys, venv, ensurepip; print(sys.executable)'],
     { encoding: 'utf8' }).trim());
@@ -92,8 +92,8 @@ test('a project-bound SSH executor runs the circuit sample for its owner only', 
       knownHosts: dir + '/known_hosts', fingerprint } },
     targets: { lab: { host: 'here', label: 'Test', owner: binding.user_id, modes: { workspace: { base: dir + '/lab' } } } },
   }));
-  process.env.VIBE_EXECUTION_SOCKET = dir + '/broker.sock';
-  await start('python3', ['execution/service.py', dir + '/bindings.json', process.env.VIBE_EXECUTION_SOCKET], process.env.VIBE_EXECUTION_SOCKET);
+  process.env.FERAE_EXECUTION_SOCKET = dir + '/broker.sock';
+  await start('python3', ['execution/service.py', dir + '/bindings.json', process.env.FERAE_EXECUTION_SOCKET], process.env.FERAE_EXECUTION_SOCKET);
   // Register a second personal environment in a separate private project.
   // The server, never the CSV or client, chooses the fixed test program.
   const slowBinding = { user_id: binding.user_id, project_id: randomUUID() };
@@ -113,8 +113,8 @@ test('a project-bound SSH executor runs the circuit sample for its owner only', 
   process.env.DATA_DIR = join(dir, 'data');
   const { app, db, workspace, owner, member, login } = await fixture(t, async () => {
     const { configuredLinuxExecutors } = await import('../../server/execution/configured.js');
-    process.env.VIBE_EXECUTION_TOOLS_FILE = dir + '/tools.json';
-    await writeFile(process.env.VIBE_EXECUTION_TOOLS_FILE, JSON.stringify([{
+    process.env.FERAE_EXECUTION_TOOLS_FILE = dir + '/tools.json';
+    await writeFile(process.env.FERAE_EXECUTION_TOOLS_FILE, JSON.stringify([{
       binding, inputKinds: ['spice'], tool: 'ngspice', version: '1', environment: 'lab', environmentId, enabled: true, kind: 'log',
       program: 'ngspice', args: ['-n', '-b', '-o', 'result.log', 'divider.cir'], requireMode: 'workspace',
       inputNames: ['divider.cir'], output: 'result.log',
@@ -299,9 +299,9 @@ test('a project-bound SSH executor runs the circuit sample for its owner only', 
       const { stdout } = await promisify(execFile)(process.execPath,
         ['--import', 'tsx', 'examples/linux-agent/run.ts', ...args],
         { env: {
-          PATH: process.env.PATH, VIBE_ORIGIN: new URL(api).origin, VIBE_EXTERNAL_TOKEN: token,
-          VIBE_ENVIRONMENT: beam.environment, VIBE_TOOL_VERSION: beam.version,
-          VIBE_INPUT_VERSION: model.id, VIBE_REQUEST_KEY: runKey,
+          PATH: process.env.PATH, FERAE_ORIGIN: new URL(api).origin, FERAE_EXTERNAL_TOKEN: token,
+          FERAE_ENVIRONMENT: beam.environment, FERAE_TOOL_VERSION: beam.version,
+          FERAE_INPUT_VERSION: model.id, FERAE_REQUEST_KEY: runKey,
         } });
       assert.equal(stdout.includes(environmentId), false);
       return stdout.trim().split('\n').map(line => JSON.parse(line));

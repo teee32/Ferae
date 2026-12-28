@@ -12,7 +12,7 @@ import test from 'node:test';
 import { setTimeout as delay } from 'node:timers/promises';
 import { client } from '../scripts/work-client.mjs';
 import { fixture } from '../tests/domain/database.ts';
-import { requireDisposableDatabase } from '../tests/v2/disposable-database.mjs';
+import { requireDisposableDatabase } from '../tests/database/disposable-database.mjs';
 
 async function until(read, done, label) {
   const deadline = Date.now() + 20000;
@@ -26,14 +26,14 @@ async function until(read, done, label) {
 
 test('retiring a workspace after process exit cannot strand a project', { timeout: 120000 }, async t => {
   assert.equal(process.env.NODE_ENV, 'test');
-  assert.equal(process.env.VIBE_INTEGRATION_TESTS, '1');
+  assert.equal(process.env.FERAE_INTEGRATION_TESTS, '1');
   requireDisposableDatabase();
   assert.equal(process.platform, 'linux');
   assert.notEqual(process.getuid(), 0);
   for (const key of ['DATABASE_URL_FILE', 'DATA_DIR_FILE', 'MASTER_KEY_FILE', 'MASTER_KEY']) delete process.env[key];
   const cleanup = new AsyncDisposableStack();
   t.after(() => cleanup.disposeAsync());
-  const dir = await mkdtemp(join(tmpdir(), 'vibe-retire-'));
+  const dir = await mkdtemp(join(tmpdir(), 'ferae-retire-'));
   cleanup.defer(() => rm(dir, { recursive: true, force: true }));
   const user = randomUUID(), file = join(dir, 'bindings.json'), socket = join(dir, 'broker.sock');
   await writeFile(file, JSON.stringify({
@@ -46,7 +46,7 @@ test('retiring a workspace after process exit cannot strand a project', { timeou
   const stopped = once(service, 'close');
   cleanup.defer(async () => { service.kill(); await stopped; });
   await until(async () => existsSync(socket), Boolean, 'the local broker');
-  process.env.VIBE_EXECUTION_SOCKET = socket;
+  process.env.FERAE_EXECUTION_SOCKET = socket;
   process.env.DATA_DIR = join(dir, 'data');
 
   const scenarios = [false, true].map(cancel => ({

@@ -9,7 +9,7 @@ import { createServer, request as httpRequest } from 'node:http';
 import { join, resolve } from 'node:path';
 import { tmpdir } from 'node:os';
 import pg from 'pg';
-import { requireDisposableDatabase } from '../tests/v2/disposable-database.mjs';
+import { requireDisposableDatabase } from '../tests/database/disposable-database.mjs';
 
 // Optional --index runs the real paged parser on a known synthetic file.
 // --index --smoke generates its own smaller fixture above the 256 MiB cutoff.
@@ -17,9 +17,9 @@ const args = process.argv.slice(2);
 const indexPdf = args.includes('--index');
 const smoke = indexPdf && args.includes('--smoke');
 const [input, ...other] = args.filter(arg => arg !== '--index' && arg !== '--smoke');
-if (process.env.VIBE_INTEGRATION_TESTS !== '1' || !process.env.DATABASE_URL || other.length ||
+if (process.env.FERAE_INTEGRATION_TESTS !== '1' || !process.env.DATABASE_URL || other.length ||
   (smoke ? input : !input || args.includes('--smoke'))) {
-  throw new Error('Use VIBE_INTEGRATION_TESTS=1, a disposable DATABASE_URL and <large.pdf> [--index] or --index --smoke');
+  throw new Error('Use FERAE_INTEGRATION_TESTS=1, a disposable DATABASE_URL and <large.pdf> [--index] or --index --smoke');
 }
 requireDisposableDatabase();
 let fixture = smoke ? undefined : resolve(input);
@@ -113,7 +113,7 @@ try {
   await db.query("INSERT INTO sessions(id,user_id,token_hash,expires_at) VALUES($1,$2,$3,now()+interval '2 hours')", [randomUUID(), user, hashToken(token)]);
   const start = async () => { app = await createApp({ logger: false }); await app.listen({ host: '127.0.0.1', port: 0 }); backendPort = app.server.address().port; };
   await start();
-  const headers = { cookie: `vibe_session=${token}`, origin: config.publicOrigin };
+  const headers = { cookie: `ferae_session=${token}`, origin: config.publicOrigin };
   const api = async (path, method = 'GET', body, extra = {}) => {
     const response = await fetch(`${origin}/api/v1${path}`, { method, headers: { ...headers, ...(body ? { 'content-type': 'application/json' } : {}), ...extra }, body });
     const result = await response.json(); assert.ok(response.ok, `${response.status}: ${JSON.stringify(result)}`); return result;
@@ -124,7 +124,7 @@ try {
   const restartAfter = smoke ? 16 : 128;
   const plan = async () => (await db.query('SELECT processing_plan FROM upload_sessions WHERE id=$1', [created.id])).rows[0].processing_plan;
   const pinned = await plan();
-  assert.equal(pinned.processors.file, process.env.FERAE_FILE_PROCESSOR ?? process.env.VIBE_FILE_PROCESSOR ?? 'legacy');
+  assert.equal(pinned.processors.file, process.env.FERAE_FILE_PROCESSOR ?? 'legacy');
   const handle = await open(fixture, 'r');
   const started = performance.now();
   const send = async index => {

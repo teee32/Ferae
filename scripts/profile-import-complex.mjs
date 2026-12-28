@@ -10,7 +10,7 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
 import pg from 'pg';
-import { requireDisposableDatabase } from '../tests/v2/disposable-database.mjs';
+import { requireDisposableDatabase } from '../tests/database/disposable-database.mjs';
 import { diagnosticDocuments } from './profile-import-probes.mjs';
 
 const { values } = parseArgs({options:{
@@ -21,8 +21,8 @@ assert.ok(['legacy','rust'].includes(values.processors));
 assert.match(values.cpus,/^\d+(?:[-,]\d+)*$/);
 assert.match(values.heap,/^(?:192|256|384)$/);
 requireDisposableDatabase();
-assert.equal(process.env.VIBE_PRIVATE_PG,'1');
-assert.equal(process.env.VIBE_INTEGRATION_TESTS,'1');
+assert.equal(process.env.FERAE_PRIVATE_PG,'1');
+assert.equal(process.env.FERAE_INTEGRATION_TESTS,'1');
 assert.equal(process.env.NODE_ENV,'test');
 assert.ok(!process.env.DATABASE_URL_FILE);
 const original = new URL(process.env.DATABASE_URL);
@@ -37,13 +37,13 @@ const event = event => process.stdout.write(JSON.stringify({event})+'\n');
 if (!values.child) {
   await mkdir(output,{mode:0o700}); // No recursive creation or reuse of a failed trial.
   const preload = fileURLToPath(new URL('./profile-import-stages.mjs',import.meta.url));
-  const worker = resolve(process.env.VIBE_PROCESSING_WORKER ?? 'target/release/vibe-processing-worker');
+  const worker = resolve(process.env.FERAE_PROCESSING_WORKER ?? 'target/release/ferae-processing-worker');
   const driver = fileURLToPath(import.meta.url);
   execFileSync('taskset',['-c',values.cpus,process.execPath,'--max-old-space-size='+values.heap,
     '--import','tsx','--import',preload,driver,'--child','--processors',values.processors,
     '--cpus',values.cpus,'--output',output,'--heap',values.heap],{stdio:'inherit',env:{
-    ...process.env,VIBE_PROFILE_OUTPUT:path('phases'),VIBE_BATCH_SLOTS:'1',
-    VIBE_PROCESSING_SLOTS:'1',VIBE_PROCESSING_WORKER:worker,
+    ...process.env,FERAE_PROFILE_OUTPUT:path('phases'),FERAE_BATCH_SLOTS:'1',
+    FERAE_PROCESSING_SLOTS:'1',FERAE_PROCESSING_WORKER:worker,
   }});
   const phases = await readFile(path('phases'));
   const report = JSON.parse(phases);
@@ -56,8 +56,8 @@ if (!values.child) {
   await write('success',{sha:report.sha,driver_sha:report.driver_sha,processors:values.processors,
     phases_sha256:hash(phases),checks_sha256:hash(checks),worker_sha256:report.worker_sha256});
 } else {
-  assert.equal(process.env.VIBE_PROFILE_OUTPUT,path('phases'));
-  assert.equal(typeof globalThis[Symbol.for('vibe.disposable.import.trace')],'function');
+  assert.equal(process.env.FERAE_PROFILE_OUTPUT,path('phases'));
+  assert.equal(typeof globalThis[Symbol.for('ferae.disposable.import.trace')],'function');
   await run();
 }
 
@@ -77,10 +77,10 @@ async function run() {
     await admin.query('CREATE TABLE '+schema+'.schema_migrations(name text PRIMARY KEY,applied_at timestamptz NOT NULL DEFAULT now())');
     const url = new URL(original);
     url.searchParams.set('options','-csearch_path='+schema+',public');
-    Object.assign(process.env,{DATABASE_URL:url.href,DATA_DIR:data,VIBE_PROCESSING_ROOT:data,
+    Object.assign(process.env,{DATABASE_URL:url.href,DATA_DIR:data,FERAE_PROCESSING_ROOT:data,
       RUN_WORKER:'false',INDEX_ENRICHMENT_ENABLED:'true'});
     for (const module of ['FILE','TEXT','STRUCTURE','EPUB','PDF_TEXT']) {
-      process.env['VIBE_'+module+'_PROCESSOR'] = values.processors;
+      process.env['FERAE_'+module+'_PROCESSOR'] = values.processors;
     }
     const { db,migrate,closeDb } = await load('db');
     closeDatabase = closeDb;
@@ -118,7 +118,7 @@ async function run() {
     await stop();
     stop = undefined;
     event('timing_finished');
-    await globalThis[Symbol.for('vibe.disposable.import.queue')];
+    await globalThis[Symbol.for('ferae.disposable.import.queue')];
     // Match the scale driver: release upload reservations outside timing.
     await uploads.cleanupUploads();
     const results = [];

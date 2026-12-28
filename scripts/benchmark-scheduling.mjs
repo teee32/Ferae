@@ -4,10 +4,10 @@ import { randomUUID } from 'node:crypto';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import pg from 'pg';
-import { requireDisposableDatabase } from '../tests/v2/disposable-database.mjs';
+import { requireDisposableDatabase } from '../tests/database/disposable-database.mjs';
 
 requireDisposableDatabase();
-assert.equal(process.env.VIBE_INTEGRATION_TESTS, '1');
+assert.equal(process.env.FERAE_INTEGRATION_TESTS, '1');
 assert.ok(!process.env.DATABASE_URL_FILE && !process.env.DATA_DIR_FILE);
 const args = process.argv.slice(2);
 const larger = args.includes('--larger');
@@ -15,7 +15,7 @@ const [extra, ...rest] = args.filter(arg => arg !== '--larger');
 assert.ok(new Set(args).size === args.length && !rest.length &&
   [undefined, '--small', '--history', '--contention', '--wake'].includes(extra) && !(larger && extra === '--small'),
   'Usage: benchmark-scheduling.mjs [--small | [--larger] [--history | --contention | --wake]]');
-const load = name => import(pathToFileURL(resolve(process.env.VIBE_MATRIX_CHECKOUT ?? '.', 'server', name + '.ts')).href);
+const load = name => import(pathToFileURL(resolve(process.env.FERAE_MATRIX_CHECKOUT ?? '.', 'server', name + '.ts')).href);
 const steady = extra === '--small';
 // An explicit deep run is isolated so the ordinary scale sweep stays comparable.
 const depth = larger ? 30_000 : 10_000;

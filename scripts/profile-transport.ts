@@ -23,7 +23,7 @@ const blockCount = Number(values.blocks);
 const samples = Number(values.samples);
 assert.ok(Number.isInteger(samples) && samples > 0 && samples <= 1000);
 assert.ok(Number.isInteger(blockCount) && blockCount > 0 && blockCount <= 5000);
-const binary = resolve(process.env.VIBE_PROCESSING_WORKER ?? join(source, 'target/release/vibe-processing-worker'));
+const binary = resolve(process.env.FERAE_PROCESSING_WORKER ?? join(source, 'target/release/ferae-processing-worker'));
 const sha = (data: string | Uint8Array) => createHash('sha256').update(data).digest('hex');
 const git = (...args: string[]) => execFileSync('git', ['--no-optional-locks', ...args], { cwd: source, encoding: 'utf8' }).trim();
 const load = (path: string) => import(pathToFileURL(join(source, 'server', path + '.ts')).href);
@@ -89,13 +89,13 @@ function distribution(data: number[]) {
   return { n: sorted.length, p50: percentile(.5), p95: percentile(.95), ...(sorted.length >= 100 ? { p99: percentile(.99) } : {}) };
 }
 
-const root = await mkdtemp(join(tmpdir(), 'vibe-profile-transport-'));
+const root = await mkdtemp(join(tmpdir(), 'ferae-profile-transport-'));
 const sourceChunk = join(root, 'source');
 const output = join(root, 'assembled');
 const assembly = { bytes: original.length, sha256: hash, output, chunks: [{ bytes: original.length, sha256: hash, path: sourceChunk }] };
 Object.assign(process.env, {
-  VIBE_PROCESSING_ROOT: root, VIBE_PROCESSING_WORKER: binary, VIBE_PROCESSING_SLOTS: '1',
-  VIBE_TEXT_PROCESSOR: 'rust', VIBE_STRUCTURE_PROCESSOR: 'rust',
+  FERAE_PROCESSING_ROOT: root, FERAE_PROCESSING_WORKER: binary, FERAE_PROCESSING_SLOTS: '1',
+  FERAE_TEXT_PROCESSOR: 'rust', FERAE_STRUCTURE_PROCESSOR: 'rust',
 });
 const operations: Record<string, () => unknown> = {
   decode: () => decodeSource(original), encode: () => Buffer.from(text, 'utf16le'),
@@ -106,7 +106,7 @@ const operations: Record<string, () => unknown> = {
   'assembly-rust': () => assembleUpload(assembly),
 };
 const report: Record<string, unknown> = {};
-const transport = channel('vibe.processing.transport');
+const transport = channel('ferae.processing.transport');
 const events: unknown[] = [];
 const record = (event: unknown) => events.push(event);
 const gcMs: number[] = [];

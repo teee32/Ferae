@@ -82,7 +82,7 @@ export function compatibility(pkg: Package, info: ImportInfo, previous?: Previou
     issues.add(hints.get(issue.code) ?? issue.code);
   }
   if (model.domain?.frontend?.endsWith('.html')) issues.add('独立 HTML 仅供开发宿主使用，正式挂载请提供 Worker 入口');
-  if (model.domain?.capabilities.some(c => c.required)) issues.add('包含 Reading 前端未提供的必需宿主能力');
+  if (model.domain?.capabilities.some(c => c.required)) issues.add('包含 Ferae 前端未提供的必需宿主能力');
   if (model.requested_hosts.length) issues.add('插件脚本不允许联网，请改用固定 HTTPS MCP');
   const requested = permissions(pkg, undefined, issues, workerProblem);
   const prior = new Set(previous && permissions(previous, previous.permissions));

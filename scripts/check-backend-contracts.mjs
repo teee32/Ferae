@@ -3,9 +3,8 @@
 // and compile the documented browser example against every generated client.
 import assert from 'node:assert/strict';
 import { assertCompatible } from './api-compatibility.mjs';
-import { historicalContract } from './legacy-openapi.mjs';
 import { execFileSync } from 'node:child_process';
-import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
@@ -13,8 +12,6 @@ import { fileURLToPath } from 'node:url';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const args = process.argv.slice(2);
-const allowLegacy = args[0] === '--allow-legacy-host';
-if (allowLegacy) args.shift();
 const trees = [root, ...args.map((p) => resolve(p))];
 const nullableJobFields = ['document_id', 'revision_id', 'project_id', 'provider_id', 'embedding_provider_id', 'result'];
 const example = readFileSync(join(root, 'docs/backend-frontend.md'), 'utf8').split('```ts\n')[1]?.split('```')[0];
@@ -28,11 +25,9 @@ const endpoints = [
 
 function contract(tree) {
   const api = JSON.parse(readFileSync(join(tree, 'docs/openapi.json'), 'utf8'));
-  const normalized = historicalContract(api);
-  const historical = api !== normalized;
-  const shared = structuredClone({ ...normalized, paths: Object.fromEntries(endpoints.map(entry => {
+  const shared = structuredClone({ ...api, paths: Object.fromEntries(endpoints.map(entry => {
     const id = '/api/v1/' + entry;
-    return [id, normalized.paths[id]];
+    return [id, api.paths[id]];
   })) });
   const paths = {};
   const references = new Set();
@@ -52,19 +47,10 @@ function contract(tree) {
     expected.push('#/paths/~1api~1v1~1runs~1{id}/get/responses/200/content/application~1json/schema');
   assert.deepEqual([...references].sort(), expected);
 
-  // Compile the historical declarations unchanged. Only known digests are
-  // eligible for the old stream-error and nullability corrections.
   const extra = [];
   const fields = Job.properties;
   assert.ok(fields.kind.enum.includes('external_run'));
-  // Pre-fix hosts return SQL NULL despite the old schema omitting nullable.
-  // Acknowledge only the complete, known legacy shape on an explicit opt-in.
-  const legacy = nullableJobFields.every((key) => !Object.hasOwn(fields[key], 'nullable'));
-  if (legacy && historical && allowLegacy && tree !== root) {
-    console.warn('Legacy host has outdated stream errors, missing upload constraints and Job nullability for ' + nullableJobFields.join(', ') + '. Regenerate after merging.');
-  } else {
-    for (const key of nullableJobFields) assert.equal(fields[key].nullable, true, 'Job.' + key + ' must be nullable');
-  }
+  for (const key of nullableJobFields) assert.equal(fields[key].nullable, true, 'Job.' + key + ' must be nullable');
   if (fields.kind.enum.includes('workflow')) {
     extra.push('workflow');
   }
@@ -77,25 +63,25 @@ function contract(tree) {
   }
   const operations = Object.values(paths).flatMap((methods) => Object.values(methods).map((m) => m.operationId));
   assert.ok(operations.every(Boolean));
-  assert.equal(new Set(operations).size, historical ? 18 : 19);
+  assert.equal(new Set(operations).size, 19);
   assert.equal(operations.length, new Set(operations).size);
-  return { shared, operations, extra, legacy, historical };
+  return { shared, operations, extra };
 }
 
 const temp = mkdtempSync(join(tmpdir(), 'backend-contracts-'));
 try {
   const base = contract(root);
   const inputs = trees.map((tree, i) => {
-    const { shared, operations, extra, legacy, historical } = contract(tree);
+    const { shared, operations, extra } = contract(tree);
     assertCompatible(shared, base.shared);
-    if (!historical) assertCompatible(base.shared, shared);
+    assertCompatible(base.shared, shared);
     const dest = join(temp, String(i));
     mkdirSync(dest);
     const clientTypes = join(tree, 'sdk/client/src/generated-api.d.ts');
-    copyFileSync(existsSync(clientTypes) ? clientTypes : join(tree, 'src/v2/generated-api.d.ts'), join(dest, 'generated-api.d.ts'));
+    copyFileSync(clientTypes, join(dest, 'generated-api.d.ts'));
     const input = join(dest, 'client.ts');
     const keys = operations.map((id) => JSON.stringify(id)).join(' | ');
-    const checkNulls = legacy ? '' : `
+    const checkNulls = `
 type Stream404 = operations['get_runs__id_events' | 'get_jobs__id_events']['responses'][404]['content']['application/json'];
 type File404 = operations['get_artifact_versions__id_content']['responses'][404]['content']['application/json'];
 type Upload422 = operations['put_artifact_uploads__id_chunks__index' | 'post_artifact_uploads__id_complete']['responses'][422]['content']['application/json'];

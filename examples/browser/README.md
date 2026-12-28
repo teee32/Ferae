@@ -1,6 +1,6 @@
 # Ferae 浏览器接入示例
 
-这是一个独立的 API v1 调用示例。使用原生 ES 模块和 `@ferae/client` 1.0.0，页面没有框架、编译器或产品应用依赖。示例真实注册账号、写入项目、上传资料、保存个人记录和发布产物。建议在允许这些操作的独立测试项目中使用。
+这是一个独立的 API v1 调用示例。使用原生 ES 模块和 `@ferae/client` 1.0.1，页面没有框架、编译器或产品应用依赖。示例真实注册账号、写入项目、上传资料、保存个人记录和发布产物。建议在允许这些操作的独立测试项目中使用。
 
 ## 安装与启动
 
@@ -19,14 +19,14 @@
 
 ```sh
 npm init -y
-npm install ./ferae-client-1.0.0.tgz ./ferae-browser-examples-1.0.0.tgz
+npm install ./ferae-client-1.0.1.tgz ./ferae-browser-examples-1.0.1.tgz
 export FERAE_ORIGIN=http://localhost:4333
 export FERAE_EXAMPLE_ORIGIN=http://localhost:4334
 node node_modules/@ferae/browser-examples/probe.mjs
 node node_modules/@ferae/browser-examples/serve.mjs
 ```
 
-打开 `http://localhost:4334`。如果手头是本示例的源文件目录，在该目录安装 `npm install /path/to/ferae-client-1.0.0.tgz` 后，设置相同的两个环境变量并运行 `npm start`。首次安装需要 npm 依赖源或已有缓存。启动后浏览器只连接本页与配置的 API，不从外部站点下载脚本。
+打开 `http://localhost:4334`。如果手头是本示例的源文件目录，在该目录安装 `npm install /path/to/ferae-client-1.0.1.tgz` 后，设置相同的两个环境变量并运行 `npm start`。首次安装需要 npm 依赖源或已有缓存。启动后浏览器只连接本页与配置的 API，不从外部站点下载脚本。
 
 - `serve.mjs` 仅监听 `127.0.0.1`。默认 API 是 `http://localhost:3000`，页面默认是 `http://localhost:4334`。使用其他本地端口时相应更新后端允许列表。localhost 和 127.0.0.1 不能混用为同一个浏览器来源。
 - 部署到 `https://read.example.org` 时，可以使用 `FERAE_EXAMPLE_ORIGIN=https://read.example.org`、`PORT=4334`，让该域名的 HTTPS 代理转发到回环端口并保留 Host。后端可为 `https://api.example.org`，需要同协议、同站点、匹配的 RP ID 与明确允许的 origin。也可让两个 origin 相同并在代理上将 `/api/v1` 转到后端。不要为联调放开任意站点。
@@ -88,3 +88,13 @@ node node_modules/@ferae/browser-examples/probe.mjs "$FERAE_ORIGIN"
 | `failed`、`partial`、`cancelled` | 查看具体任务和节点状态。不要将任务创建或收到取消回执当成成功终态 |
 | `model_auth_failed` | 上游模型拒绝凭据或权限，检查模型访问权并重新配置 |
 | `stream_interrupted` | 用任务 ID 重新读取状态。对话请求不能从任务事件游标续传 |
+
+## 只用浏览器管理个人记忆
+
+按上方命令安装同一个开发包内的两个压缩包。首次在主页注册后，点“管理本人的长期记忆”，或直接打开 `http://localhost:4334/memory.html` 使用 Passkey 登录。请使用隔离测试账号，查看当前许可和设置后自行决定是否开启。页面不会创建提供商、颁发授权或调用外部模型。
+
+1. 点击“开启记忆”，输入“我喜欢先说明推导再列出结论”，保存候选。试着预览“推导”，候选不会参与召回。
+2. 核对来源并确认，重复预览，刷新后应能看到同一条偏好。清空、切换或退出账号后页面不应继续显示旧内容。
+3. 保存一次更正，在另一浏览器里拿旧版本操作，检查冲突。重新读取后按需“整理一批”，查看任务 ID 和异步状态。遗忘后重新读取并验证无法召回。
+
+`public/memory.html` 与 `public/memory.js` 只依赖已安装的 SDK、同站的 `/config.json` 和样式表，可以单独复用。完整应用还需要分别展示分享、跨项目、任务学习与模型修订许可。个人设置属于账号，开启或暂停会影响该账号在其它设备上的后续请求。已有模型许可时，适用的后续问答可能自动带入偏好。

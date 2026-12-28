@@ -25,11 +25,11 @@ function hostContext(frame: HTMLIFrameElement, capabilities: Capabilities) {
   const html = document.documentElement;
   const dark = (html.dataset.theme ?? html.dataset.mantineColorScheme) === 'dark';
   const colors = dark ? {
-    paper: cssToken('--vr-ink'), ink: cssToken('--vr-paper'), secondary: cssToken('--vr-line'),
-    line: cssToken('--vr-line-strong'),
+    paper: cssToken('--ferae-ink'), ink: cssToken('--ferae-paper'), secondary: cssToken('--ferae-line'),
+    line: cssToken('--ferae-line-strong'),
   } : {
-    paper: cssToken('--vr-paper'), ink: cssToken('--vr-ink'), secondary: cssToken('--vr-ink-secondary'),
-    line: cssToken('--vr-line'),
+    paper: cssToken('--ferae-paper'), ink: cssToken('--ferae-ink'), secondary: cssToken('--ferae-ink-secondary'),
+    line: cssToken('--ferae-line'),
   };
   const value: Context = {
     ...capabilities, protocol: 1, width: frame.clientWidth,
@@ -37,7 +37,7 @@ function hostContext(frame: HTMLIFrameElement, capabilities: Capabilities) {
   };
   return {
     type: 'context', value,
-    tokens: { ...colors, sans: cssToken('--vr-font-sans'), mono: cssToken('--vr-font-mono'), serif: cssToken('--vr-font-serif') },
+    tokens: { ...colors, sans: cssToken('--ferae-font-sans'), mono: cssToken('--ferae-font-mono'), serif: cssToken('--ferae-font-serif') },
   };
 }
 
@@ -86,7 +86,7 @@ export function mount(
     // The opaque frame has no serializable origin. Only the specific frame is
     // sent one port. Bootstrap content contains no package bytes or credentials.
     frame.onload = failed;
-    frame.contentWindow!.postMessage({ type: 'vibe:mount:1', script: prelude + '\n;\n' + source }, '*', [port2]);
+    frame.contentWindow!.postMessage({ type: 'ferae:mount:1', script: prelude + '\n;\n' + source }, '*', [port2]);
   };
   frame.srcdoc = frameSource();
   return () => {

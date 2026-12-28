@@ -4,9 +4,9 @@
 
 基础 [Compose](../../compose.yaml) 的 `pdf` 配置使用 Node 与 Poppler，镜像名为 `ferae-pdf:local`。启用前将应用的 `PDF_SERVICE_URL` 设为 `http://pdf:8082`，用 `--profile pdf` 启动。详见[部署步骤](../../docs/deployment.md)和[镜像选择](../../docs/pdf-distributions.md)。容器申请 2 CPU、2 GiB 内存、64 PID，使用非 root 用户、只读根文件系统、`cap_drop: ALL`、`no-new-privileges`，仅连接 `pdf_internal` 内部网络。Node 通过 `prlimit`、Rust 通过 `setrlimit` 限制每个 Linux Poppler 子进程的地址空间为 1.5 GiB 并禁用 core dump。
 
-两种镜像均按 [engine.lock.json](engine.lock.json) 固定 Debian 快照、Poppler 和字体版本。仅对指定历史快照关闭元数据过期时间检查，保留 TLS 及 Debian 签名校验。更新安全修复时同步维护锁文件、两个 Dockerfile 和归档摘要，先运行 `node --test tests/v2/pdf-engine-inventory.test.mjs`，再重建两个镜像，按[大文件复验步骤](../../docs/architecture/large-files.md)对比文字、图片和重启恢复。镜像的基础系统、依赖清单和引擎构建 ID 仍可不同，切换镜像后重新登记源文件。
+两种镜像均按 [engine.lock.json](engine.lock.json) 固定 Debian 快照、Poppler 和字体版本。仅对指定历史快照关闭元数据过期时间检查，保留 TLS 及 Debian 签名校验。更新安全修复时同步维护锁文件、两个 Dockerfile 和归档摘要，先运行 `node --test tests/processing/pdf-engine-inventory.test.mjs`，再重建两个镜像，按[大文件复验步骤](../../docs/architecture/large-files.md)对比文字、图片和重启恢复。镜像的基础系统、依赖清单和引擎构建 ID 仍可不同，切换镜像后重新登记源文件。
 
-可选的 `ferae-pdf:rust` 使用 release 构建的 `vibe-pdf-service`，保留原二进制名。Rust 镜像保存原生依赖对应源码、源包与二进制清单、字体及 Poppler 许可证，在 `/opt/pdf/rust-licenses` 中提供按 Cargo.lock 锁定的第三方许可证、NOTICE 与 Rust 标准库版权材料。这个版本只在构建阶段使用 Node。
+可选的 `ferae-pdf:rust` 使用 release 构建的 `ferae-pdf-service`。Rust 镜像保存原生依赖对应源码、源包与二进制清单、字体及 Poppler 许可证，在 `/opt/pdf/rust-licenses` 中提供按 Cargo.lock 锁定的第三方许可证、NOTICE 与 Rust 标准库版权材料。这个版本只在构建阶段使用 Node。
 
 部署时检查 `docker info` 是否支持 cgroup 资源限制。如果出现 `Running in rootless-mode without cgroups`，Compose 中的内存、CPU 和 PID 参数不代表已经得到内核强制执行；应先启用 rootless cgroup 委托，或使用支持资源限制的 Docker 主机。子进程地址空间上限不能充当整个服务的资源配额。
 
@@ -19,6 +19,8 @@ docker build -f deploy/pdf/Dockerfile --build-arg FERAE_APPLICATION_SHA="$(git r
 
 ## 配置
 
+Compose 将独立的 `pdf_cache` 卷挂到容器内 `/var/lib/ferae-pdf`。升级时保留原 Compose 项目名、卷以及任何自定义宿主目录。若覆盖容器挂载目标，应将 `PDF_DATA_DIR` 设为相同的容器内路径。更换实现前先停掉使用该卷的实例。
+
 两个镜像都读取 `PORT`、服务令牌、数据目录、三项缓存配置与引擎构建标识。Node 入口固定监听容器内的 `0.0.0.0`，单源上限 2 GiB。下表的 `HOST`、`PDF_MAX_SOURCE_BYTES`、工具路径和沙箱选项仅由 Rust 读取。
 
 | 配置 | 默认值 |
@@ -26,7 +28,7 @@ docker build -f deploy/pdf/Dockerfile --build-arg FERAE_APPLICATION_SHA="$(git r
 | `HOST` | `127.0.0.1`；隔离容器镜像显式设置 `0.0.0.0` |
 | `PORT` | `8082` |
 | `PDF_SERVICE_TOKEN_FILE` / `PDF_SERVICE_TOKEN` | 必填，至少 32 字符；优先读取文件 |
-| `PDF_DATA_DIR` | `/var/lib/vibe-pdf`，挂独立缓存卷 |
+| `PDF_DATA_DIR` | `/var/lib/ferae-pdf`，挂独立缓存卷 |
 | `PDF_CACHE_BYTES` | `4294967296`，源文件缓存总预算 4 GiB |
 | `PDF_CACHE_SOURCES` | `2`，同时保留的源文件数 |
 | `PDF_CACHE_IDLE_MS` | `1800000`，空闲 30 分钟失效 |
@@ -34,19 +36,22 @@ docker build -f deploy/pdf/Dockerfile --build-arg FERAE_APPLICATION_SHA="$(git r
 | `PDFINFO_BIN` / `PDFTOTEXT_BIN` / `PDFTOPPM_BIN` | `/usr/bin` 内相应工具的绝对路径 |
 | `PDF_TOOL_ROOT` | `/usr`，必须包含三个经解析后的工具路径 |
 | `PDF_SANDBOX_MODE` | `local`；仅 Linux 隔离容器使用显式 `container` |
-| `FERAE_WINDOWS_SANDBOX_HELPER` | Windows 必须提供支持 `--binary-pipes` 的 AppContainer 助手，兼容 `VIBE_WINDOWS_SANDBOX_HELPER` |
+| `FERAE_WINDOWS_SANDBOX_HELPER` | Windows 必须提供支持 `--binary-pipes` 的 AppContainer 助手，兼容[旧配置](../../docs/migration/branding.md) |
 | `PDF_ENGINE_BUILD_ID` / `PDF_ENGINE_BUILD_ID_FILE` | 已校验组件清单的摘要；镜像自动提供包集合摘要。没有清单的自定义引擎每次启动生成不同标识，防止复用旧缓存 |
 
 Rust 本地模式必须使用 Linux bubblewrap、macOS sandbox-exec 或 Windows AppContainer/JobObject。无法建立隔离时启动或请求失败，不能回落到直接执行。Windows 助手分别传输二进制 stdout 与诊断 stderr，JPEG 不经过文本转码。Linux 使用父进程死亡信号，macOS 使用同一 Rust 二进制的私有父进程监视模式，帮助隔离工具在服务异常退出后结束。取消请求后保留原件租约和原生槽位直至子进程被回收，正常关闭会等待回收完成。子进程只继承固定语言、临时目录以及管理员设置的字体和动态库路径，不继承令牌、数据库或模型凭据。自行运行时需提供独立凭据，监听回环地址。Ferae 服务仓库不分发桌面启动器。
 
-在 Linux 上安装 Poppler 工具和锁定的 Rust 工具链后，可按下列命令验证实际二进制。集成测试保留 `VIBE_RUST_PDF_*` 参数。缺少二进制会导致测试被跳过，请检查结果中的通过数与跳过数。
+在独立的 Linux 测试环境安装 Poppler 工具和锁定的 Rust 工具链。以下命令使用仓库默认的 Cargo 输出目录。若已指定 `CARGO_TARGET_DIR`，请将二进制路径改为对应的 release 产物。检查测试通过数与跳过数，缺少可执行文件或 Poppler 会导致部分用例跳过。
 
 ```sh
-cargo test --locked -p vibe-pdf-service
-cargo clippy --locked -p vibe-pdf-service --all-targets -- -D warnings
-cargo build --release --locked --workspace
-VIBE_RUST_PDF_TESTS=1 VIBE_RUST_PDF_BINARY="$PWD/target/release/vibe-pdf-service" \
-  node --test tests/v2/rust-pdf-service.test.mjs
+set -eu
+for tool in pdfinfo pdftotext pdftoppm; do test -x "/usr/bin/$tool"; done
+cargo test --locked -p ferae-pdf-service
+cargo clippy --locked -p ferae-pdf-service --all-targets -- -D warnings
+cargo build --release --locked -p ferae-pdf-service
+test -x "$PWD/target/release/ferae-pdf-service"
+FERAE_RUST_PDF_TESTS=1 FERAE_RUST_PDF_BINARY="$PWD/target/release/ferae-pdf-service" \
+  node --test tests/processing/rust-pdf-service.test.mjs
 ```
 
 HTTP 测试包含真实 Poppler 文本和图像、坏哈希、流中断、缓存淘汰、子进程取消与关闭。部署主机的资源隔离和 Windows、macOS 运行能力需要另行验收。

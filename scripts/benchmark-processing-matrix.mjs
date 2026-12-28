@@ -9,18 +9,20 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import pg from 'pg';
-import { requireDisposableDatabase } from '../tests/v2/disposable-database.mjs';
-import { corpus, entries, sha } from './benchmark-processing-matrix.corpus.mjs';
+import { requireDisposableDatabase } from '../tests/database/disposable-database.mjs';
+import { corpus, entries, localEntries, sha } from './benchmark-processing-matrix.corpus.mjs';
+import { corpusRoot } from './processing-corpus.mjs';
 import { postmaster, sample } from './benchmark-processing-matrix.resources.mjs';
 import { verifyRelease } from './release.mjs';
 
 const { values: args } = parseArgs({ options: {
   baseline: { type: 'string' }, candidate: { type: 'string', default: '.' },
-  worker: { type: 'string' }, corpus: { type: 'string', default: 'work/processing-corpus' },
+  worker: { type: 'string' }, corpus: { type: 'string' }, local: { type: 'boolean' },
   report: { type: 'string', default: 'work/benchmarks/processing-matrix/report.json' },
   arms: { type: 'string' }, paired: { type: 'string' }, 'heap-mib': { type: 'string', default: '256' },
   'app-cpus': { type: 'string' }, smoke: { type: 'boolean' }, pilot: { type: 'boolean' }, compiled: { type: 'boolean' },
 } });
+assert.ok(!args.local || args.corpus === undefined, 'Use --local or --corpus, never both');
 const paired = args.paired !== undefined;
 if (paired) {
   assert.match(args.paired, /^[2468]$/, '--paired requires an even number of rounds between 2 and 8');
@@ -33,7 +35,7 @@ const appCpus = args['app-cpus'];
 if (appCpus !== undefined) assert.match(appCpus, /^\d+(?:,\d+)*$/, 'Use a comma-separated CPU list, e.g. 0,1');
 assert.ok(['192', '256'].includes(args['heap-mib']));
 requireDisposableDatabase();
-assert.equal(process.env.VIBE_INTEGRATION_TESTS, '1');
+assert.equal(process.env.FERAE_INTEGRATION_TESTS, '1');
 assert.ok(!process.env.DATABASE_URL_FILE && !process.env.DATA_DIR_FILE);
 const database = new URL(process.env.DATABASE_URL);
 assert.ok(['postgres:', 'postgresql:'].includes(database.protocol) && !database.search &&
@@ -50,8 +52,8 @@ const arms = paired ? ['B', 'J'] : [...(args.arms ?? 'ABCDEFGHI')];
 assert.ok(paired || (arms[0] === 'A' && (args.smoke || arms.length >= 2) && arms.every(arm => plans[arm]) && new Set(arms).size === arms.length),
   '--arms must start with the A reference and contain unique letters A through I');
 const baseline = resolve(args.baseline ?? args.candidate), candidate = arms.length === 1 ? baseline : resolve(args.candidate);
-const worker = resolve(args.worker ?? (paired ? join(candidate, 'dist-server/native/vibe-processing-worker') :
-  process.env.VIBE_PROCESSING_WORKER ?? join(candidate, 'target/release/vibe-processing-worker')));
+const worker = resolve(args.worker ?? (paired ? join(candidate, 'dist-server/native/ferae-processing-worker') :
+  process.env.FERAE_PROCESSING_WORKER ?? join(candidate, 'target/release/ferae-processing-worker')));
 const driver = dirname(fileURLToPath(import.meta.url));
 const path = resolve(args.report);
 const strings = (cmd, args) => execFileSync(cmd, args, { encoding: 'utf8' }).trim();
@@ -89,6 +91,7 @@ async function code(root) {
 }
 async function identity() {
   const parts = ['', '.worker', '.verify', '.resources', '.corpus'].map(part => 'benchmark-processing-matrix' + part + '.mjs');
+  parts.push('processing-corpus.mjs', '../docs/processing-corpus.json', '../tests/support/fixtures.mjs');
   if (paired) {
     // A Git checkout must be clean. An archive requires its explicit revision,
     // a matching source digest and the exact packaged server and worker bytes.
@@ -96,8 +99,8 @@ async function identity() {
     assert.match(release.git_sha, /^[a-f0-9]{40}(?:[a-f0-9]{24})?$/i);
     assert.ok(release.dirty === false || release.dirty === null, 'Dirty release');
     const digest = sha(await readFile(worker));
-    assert.equal(digest, release.processing.binaries.find(b => b.name === 'vibe-processing-worker')?.sha256);
-    return { candidate: release, driver: await hashes(driver, [...parts, 'release.mjs', 'processing-corpus.mjs']),
+    assert.equal(digest, release.processing.binaries.find(b => b.name === 'ferae-processing-worker')?.sha256);
+    return { candidate: release, driver: await hashes(driver, [...parts, 'release.mjs']),
       worker_sha256: digest };
   }
   return {
@@ -178,15 +181,15 @@ function environment(arm, data, url) {
   const env = {};
   for (const key of ['PATH', 'HOME', 'TMPDIR', 'LANG', 'LC_ALL', 'LD_LIBRARY_PATH']) if (process.env[key]) env[key] = process.env[key];
   Object.assign(env, {
-    NODE_ENV: 'test', VIBE_INTEGRATION_TESTS: '1', VIBE_BATCH_SLOTS: '1', VIBE_PROCESSING_SLOTS: '1',
+    NODE_ENV: 'test', FERAE_INTEGRATION_TESTS: '1', FERAE_BATCH_SLOTS: '1', FERAE_PROCESSING_SLOTS: '1',
     RUN_WORKER: 'false', INDEX_ENRICHMENT_ENABLED: 'true', DATABASE_POOL_SIZE: '12',
     DATABASE_URL: url.href, MASTER_KEY: randomBytes(32).toString('base64'), DATA_DIR: data,
-    VIBE_PROCESSING_ROOT: data, VIBE_PROCESSING_WORKER: worker,
+    FERAE_PROCESSING_ROOT: data, FERAE_PROCESSING_WORKER: worker,
   });
-  if (arm === 'H') env.VIBE_PROCESSING_POLICY = 'auto';
+  if (arm === 'H') env.FERAE_PROCESSING_POLICY = 'auto';
   else if (arm !== 'A') {
     for (const key of ['file', 'text', 'structure', 'epub', 'pdf_text']) {
-      env['VIBE_' + key.toUpperCase() + '_PROCESSOR'] = plans[arm].includes(key) ? 'rust' : 'legacy';
+      env['FERAE_' + key.toUpperCase() + '_PROCESSOR'] = plans[arm].includes(key) ? 'rust' : 'legacy';
     }
   }
   return env;
@@ -260,11 +263,12 @@ const started = new Date().toISOString();
 const sources = await identity();
 const workerPath = sources.worker_sha256 && await realpath(worker);
 if (arms.includes('H')) {
-  const check = spawnSync('git', ['-C', candidate, 'grep', '-q', 'VIBE_PROCESSING_POLICY', '--', 'server/processing']);
+  const check = spawnSync('git', ['-C', candidate, 'grep', '-q', 'PROCESSING_POLICY', '--', 'server/processing']);
   assert.equal(check.status, 0, 'H requires automatic planning in the candidate. Use --arms ABCDEFGI for pre-policy measurements');
 }
 if (profile === 'full') assert.notEqual(sources.baseline.sha, sources.candidate.sha, 'A and B require distinct pinned application checkouts');
-const dataset = await corpus(resolve(args.corpus), profile);
+const sourcesOfInput = args.local ? await localEntries() : entries;
+const dataset = await corpus(resolve(args.corpus ?? corpusRoot), profile, sourcesOfInput);
 const poppler = spawnSync('pdftotext', ['-v'], { encoding: 'utf8' });
 assert.equal(poppler.status, 0);
 const proc = async name => (await readFile(name, 'utf8')).trim();
@@ -277,7 +281,8 @@ const report = {
     cpu_max: await proc('/sys/fs/cgroup/cpu.max'), memory_max: await proc('/sys/fs/cgroup/memory.max') },
   corpus: dataset.map(({ group, file, format, bytes, sha256, pages }) =>
     ({ group, file, format, bytes, sha256, bbox_sha256: pages?.map(sha) })),
-  notices: entries.map(({ file, source, notice }) => ({ file, source, notice })),
+  input_profile: args.local ? 'generated' : 'public-documents',
+  notices: sourcesOfInput.map(({ file, source, notice }) => ({ file, source, notice })),
   runs: [], status: 'incomplete', summary: {},
 };
 await mkdir(dirname(path), { recursive: true });
@@ -327,7 +332,7 @@ try {
   assert.deepEqual(await identity(), sources, 'A checkout, driver, or binary changed during the series');
   delete report.pending;
   report.status = 'passed';
-  report.complete_matrix = profile === 'full' && Object.keys(plans).every(arm => arms.includes(arm));
+  report.complete_matrix = !args.local && profile === 'full' && Object.keys(plans).every(arm => arms.includes(arm));
   report.completed = new Date().toISOString();
 } catch (error) {
   report.status = 'failed';

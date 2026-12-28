@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { db } from '../db.js';
 import { getDocument, getProject, projectWriteSql, visibleDocumentIds } from '../access.js';
 import { HttpError } from '../errors.js';
-import { locator, oneOf, text, uuid } from '../validation.js';
+import { locator, matchesUuid, oneOf, text, uuid } from '../validation.js';
 import type { User } from '../types.js';
 import { canonicalJson, digest } from './text.js';
 import type { ResolvedSelection } from './selection.js';
@@ -22,7 +22,7 @@ export function requestKey(value: string | string[] | undefined): string | null 
 export async function analysisSnapshot(user: User, id: string, documentId?: string): Promise<AnalysisSnapshot> {
   const row = (await db.query<{ id: string; document_id: string; result: AnalysisSnapshot }>(`SELECT a.id,a.document_id,a.result FROM analysis_artifacts a JOIN research_jobs j ON j.id=a.job_id
     WHERE a.id=$1 AND a.user_id=$2 AND j.status='succeeded'`, [uuid(id), user.id])).rows[0];
-  if (!row || !row.result.selection || !row.result.action_kind || (documentId && row.document_id !== documentId)) throw new HttpError(404, 'analysis_not_found', '找不到本人已完成的选区分析');
+  if (!row || !row.result.selection || !row.result.action_kind || (documentId && !matchesUuid(documentId, row.document_id))) throw new HttpError(404, 'analysis_not_found', '找不到本人已完成的选区分析');
   await getDocument(user, row.document_id);
   return { ...row.result, analysis_id: row.id };
 }
@@ -36,10 +36,10 @@ export async function createAnnotation(user: User, documentId: string, body: Rec
   }
   const revision = await getRevision(documentId, uuid(body.revision_id));
   const snapshot = body.analysis_id ? await analysisSnapshot(user, uuid(body.analysis_id), documentId) : null;
-  if (snapshot && (snapshot.selection.locator.revision_id ?? snapshot.selection.revision_id) !== revision.id) throw new HttpError(400, 'revision_mismatch', '分析与摘录的文件版本不一致');
+  if (snapshot && !matchesUuid(snapshot.selection.locator.revision_id ?? snapshot.selection.revision_id, revision.id)) throw new HttpError(400, 'revision_mismatch', '分析与摘录的文件版本不一致');
   const quote = snapshot?.selection.quote ?? text(body.quote ?? '', 'quote', 100000, true);
   const location = snapshot?.selection.locator ?? locator(body.locator);
-  if (location.revision_id && location.revision_id !== revision.id) throw new HttpError(400, 'revision_mismatch', '摘录定位与文件版本不一致');
+  if (location.revision_id && !matchesUuid(location.revision_id, revision.id)) throw new HttpError(400, 'revision_mismatch', '摘录定位与文件版本不一致');
   const saved = (await db.query(`INSERT INTO annotations(id,user_id,document_id,revision_id,kind,quote,note,color,locator,analysis_snapshot,request_key,request_fingerprint)
     VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12) ON CONFLICT DO NOTHING RETURNING *`,
   [randomUUID(), user.id, documentId, revision.id, oneOf(body.kind ?? 'highlight', ['highlight','note','bookmark'], 'kind'), quote, text(body.note ?? '', 'note', 100000, true), text(body.color ?? '#fde68a', 'color', 32), JSON.stringify(location), snapshot ? JSON.stringify(snapshot) : null, key, fingerprint])).rows[0];

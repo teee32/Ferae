@@ -1,5 +1,8 @@
+import { z } from 'zod';
+import { memoryRequest } from '../memory/schema.js';
 import { array, bool, choice, citation, id, integer, nullable, obj, str, timestamp, type ContractMap } from '../api-schema.js';
 
+const memory = z.toJSONSchema(memoryRequest, {target:'openapi-3.0'});
 const settings = {
   provider_id: nullable(id), embedding_provider_id: nullable(id), document_ids: array(id), retrieval_mode: choice('fulltext','hybrid'),
   auto_compact: bool, compact_threshold: { ...integer, minimum: 1, maximum: 99 },
@@ -18,8 +21,8 @@ export const threadContracts: ContractMap = {
   'GET /threads/:id': { summary: 'Read messages, draft and context state; revoked sources are redacted', querystring: obj({ before_sequence: integer, limit: integer }), response: { 200: obj({ thread, messages: array(message), checkpoints: array(checkpoint), context, has_more: bool }, ['thread','messages','checkpoints','context','has_more']) } },
   'PATCH /threads/:id': { summary: 'Update thread defaults with optimistic concurrency', body: obj({ version: integer, title: str, ...settings }, ['version']), response: { 200: thread } },
   'PUT /threads/:id/draft': { summary: 'Save a private draft with its independent optimistic version', body: obj({ draft: str, draft_version: integer }, ['draft','draft_version']), response: { 200: thread } },
-  'POST /threads/:id/messages': { summary: 'Persist and start one idempotent evidence-grounded turn; poll thread for completion', description: 'Disconnecting does not cancel the request. Reusing the same key replays its status without a second paid call. Interrupted requests are never automatically retried. Questions can include up to 12000 characters of explicit user context; retrieval uses the first 1000 characters.', headers: idempotency, body: obj({ query_mode:choice('keywords','question'),question: { ...str, minLength: 1, maxLength: 12000 }, provider_id: id, embedding_provider_id: id, document_ids: array(id), retrieval_mode: choice('fulltext','hybrid') }, ['question']), response: { 202: message } },
-  'POST /threads/:id/compact': { summary: 'Explicitly compact older history, preserving original messages and the latest two turns', headers: idempotency, body: obj(), response: { 202: message } },
+  'POST /threads/:id/messages': { summary: 'Persist and start one idempotent evidence-grounded turn; poll thread for completion', description: 'Disconnecting does not cancel the request. Reusing the same key replays its status without a second paid call. Interrupted requests are never automatically retried. Questions can include up to 12000 characters of explicit user context; retrieval uses the first 1000 characters.', headers: idempotency, body: obj({ memory, query_mode:choice('keywords','question'),question: { ...str, minLength: 1, maxLength: 12000 }, provider_id: id, embedding_provider_id: id, document_ids: array(id), retrieval_mode: choice('fulltext','hybrid') }, ['question']), response: { 202: message } },
+  'POST /threads/:id/compact': { summary: 'Explicitly compact older history, preserving original messages and the latest two turns', headers: idempotency, body: obj({memory}), response: { 202: message } },
   'POST /threads/:id/messages/:messageId/cancel': { summary: 'Cancel an active turn and fence result publication', response: { 200: message } },
   'GET /providers/:id/capabilities': { summary: 'Read current endpoint/model revision capability metadata without a network request', response: { 200: capabilities } },
   'PUT /providers/:id/capabilities': { summary: 'Replace personal manual capability overrides; empty object clears overrides', body: capabilityInput, response: { 200: capabilities } },

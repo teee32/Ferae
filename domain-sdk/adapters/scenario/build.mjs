@@ -32,7 +32,7 @@ if (result.outputFiles.length !== 1 || chunks.length !== 1 || chunks[0].imports.
   throw new Error('Expected one self-contained worker within 512 KiB');
 }
 const worker = result.outputFiles[0].contents;
-const temp = await mkdtemp(join(tmpdir(), 'vibe-scenario-'));
+const temp = await mkdtemp(join(tmpdir(), 'ferae-scenario-'));
 try {
   await mkdir(join(temp, 'ui'));
   const path = 'ui/main.js';

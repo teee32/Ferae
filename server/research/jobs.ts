@@ -126,11 +126,13 @@ export async function assertJobAccess(user: User, job: ResearchJob): Promise<voi
 
 /** Atomically claim ready or abandoned work with a fresh fencing token. */
 export async function claimJob(queue?: 'batch' | 'interactive' | { tool: string; version: string; environment: string; binding?: { user_id: string; project_id: string } },
-  dispatch?: { budget: LocalBudget; limit: number }): Promise<ResearchJob | null> {
+  dispatch?: { budget: LocalBudget; limit: number }, signal?: AbortSignal): Promise<ResearchJob | null> {
+  signal?.throwIfAborted();
   const owner = randomUUID();
   const client = await db.connect();
   try {
     await client.query('BEGIN');
+    signal?.throwIfAborted();
     // This transaction can wait behind another admission. Use the database
     // clock at grant time: a newly visible job may postdate BEGIN.
     const batch = queue === 'batch' || queue === undefined;
@@ -141,6 +143,7 @@ export async function claimJob(queue?: 'batch' | 'interactive' | { tool: string;
       const budget = dispatch?.budget ?? localBudget();
       if (queue === 'batch') deep = await lockBatchBudget(client);
       else await lockBudget(client);
+      signal?.throwIfAborted();
       ({ capacity, afterDrain } = await batchCapacity(client, budget, dispatch?.limit ?? budget.batchSlots));
       if (capacity < 0 && queue === 'batch') {
         await client.query('COMMIT');
@@ -236,6 +239,10 @@ export async function claimJob(queue?: 'batch' | 'interactive' | { tool: string;
         WHERE job_id=$1 AND finished_at IS NULL`, [job.id]);
       await client.query(`INSERT INTO research_job_attempts(job_id,attempt,lease_owner,started_at) VALUES($1,$2,$3,clock_timestamp())`, [job.id, job.attempts, owner]);
     }
+    // A concurrent worker can return its lease while this claim waits for a
+    // connection or a lock. Roll back the turn, lease and attempt together
+    // if shutdown won the race. Already committed work is released by the loop.
+    signal?.throwIfAborted();
     await client.query('COMMIT');
     return job ?? null;
   } catch (error) { await client.query('ROLLBACK'); throw error; }

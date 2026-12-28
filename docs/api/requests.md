@@ -119,6 +119,188 @@
 }
 ```
 
+## 按单一范围导出已确认、无外部来源依赖的非本地专用内容
+
+`POST /api/v1/memory/export`
+
+```json
+{
+  "project_id": "d8435d11-9387-4cae-a483-09836e45e0ea",
+  "agent_id": "d1936493-5389-4351-a9ff-2fcf3c8ae3a1"
+}
+```
+
+## 调用受限的 Agent 记忆工具，变更现有记忆只产生审核请求
+
+`POST /api/v1/memory/tools`
+
+```json
+{
+  "agent_id": "d1936493-5389-4351-a9ff-2fcf3c8ae3a1",
+  "tool": "recall",
+  "project_id": "d8435d11-9387-4cae-a483-09836e45e0ea",
+  "q": "样本复核方法"
+}
+```
+
+## 提交一次本地整理，或给明确选定的条目发送一批向量请求
+
+`POST /api/v1/memory/jobs`
+
+```json
+{
+  "kind": "organize"
+}
+```
+
+## 取消任务并阻止迟到结果提交
+
+`POST /api/v1/memory/jobs/{id}/cancel`
+
+```json
+{}
+```
+
+## 更新个人开关、跨项目范围和允许发送的提供商修订
+
+`PATCH /api/v1/memory/settings`
+
+```json
+{
+  "expected_version": 0,
+  "enabled": true,
+  "provider_revision_ids": []
+}
+```
+
+## 新建身份或仅复制身份资料
+
+`POST /api/v1/memory/agents`
+
+```json
+{
+  "name": "文献复核助手",
+  "role": "研究助理",
+  "template_key": "review"
+}
+```
+
+## 重命名 Agent 或更换模板版本，保持原身份
+
+`PATCH /api/v1/memory/agents/{id}`
+
+```json
+{
+  "expected_version": 1,
+  "name": "方法复核助手"
+}
+```
+
+## 预览限定预算的召回结果，可选已授权的向量模型
+
+`POST /api/v1/memory/recall`
+
+```json
+{
+  "project_id": "d8435d11-9387-4cae-a483-09836e45e0ea",
+  "q": "如何呈现研究方法？",
+  "items": [
+    {
+      "id": "4ea8d779-d78e-401e-82b9-f432bf1188c6",
+      "version": 3
+    }
+  ]
+}
+```
+
+## 按指定范围、关键词和状态查询记忆
+
+`POST /api/v1/memory/search`
+
+```json
+{
+  "project_id": "d8435d11-9387-4cae-a483-09836e45e0ea",
+  "status": "pending",
+  "offset": 0,
+  "limit": 20
+}
+```
+
+## 统计当前范围内可读的记忆和使用次数
+
+`POST /api/v1/memory/stats`
+
+```json
+{
+  "project_id": "d8435d11-9387-4cae-a483-09836e45e0ea",
+  "category": "preference"
+}
+```
+
+## 保存记忆或提出待确认的候选
+
+`POST /api/v1/memory/items`
+
+```json
+{
+  "project_id": "d8435d11-9387-4cae-a483-09836e45e0ea",
+  "content": "我喜欢先看编号列表，再读方法原文。",
+  "slot": "format",
+  "category": "preference",
+  "policy": "auto",
+  "confirmed": false
+}
+```
+
+## 更正记忆，同时撤回旧版分享及索引
+
+`PATCH /api/v1/memory/items/{id}`
+
+```json
+{
+  "expected_version": 1,
+  "content": "我喜欢先读方法原文，再看编号列表。"
+}
+```
+
+## 遗忘所有版本并停用相关的派生内容
+
+`DELETE /api/v1/memory/items/{id}`
+
+```json
+{
+  "expected_version": 3
+}
+```
+
+## 确认或拒绝候选，显式替换冲突的旧版本
+
+`POST /api/v1/memory/items/{id}/review`
+
+```json
+{
+  "action": "confirm",
+  "expected_version": 2,
+  "replace": {
+    "id": "4ea8d779-d78e-401e-82b9-f432bf1188c6",
+    "version": 3
+  }
+}
+```
+
+## 分享或撤回已确认的项目条目
+
+`POST /api/v1/memory/items/{id}/share`
+
+```json
+{
+  "action": "share",
+  "expected_version": 3,
+  "expected_sharing_version": 0,
+  "provider_revision_ids": []
+}
+```
+
 ## 提交私有任务图或受约束的规划请求
 
 `POST /api/v1/projects/{projectId}/agent-groups`

@@ -3,7 +3,7 @@
 Ferae 1.0 的公共 TypeScript 客户端。ESM，适配现代浏览器和 `/api/v1`，不依赖 React、服务器源码或指定状态管理。安装本地发行包即可使用。没有向公共 npm 仓库发布。
 
 ```sh
-npm install ./ferae-client-1.0.0.tgz
+npm install ./ferae-client-1.0.1.tgz
 node node_modules/@ferae/client/examples/check.mjs https://ferae.example.org
 ```
 
@@ -70,3 +70,17 @@ async function upload(file: File, project_id: string, signal: AbortSignal) {
 - 源码包携带生成声明和锁文件。在该目录使用 Node.js 24 运行 `npm ci`、`npm test`、`npm run test:browser`、`npm pack`。浏览器测试需要 Chromium，可用 `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH` 指定。`npm pack` 仅构建本地文件。
 
 SDK 版本采用语义化版本。此版面向 Ferae 1.0、API v1，先查询服务版本和功能开关。旧部署可能缺少新路径或字段，遇到未知能力时保守关闭相关操作。
+
+## 可选长期记忆
+
+在部署端检查 `(await client.capabilities()).memory?.available`，在客户端检查 `client.memory`。保留客户端包和同一开发包中的 `SHA256SUMS`，用摘要识别同名制品。缺少能力时仍可使用原有的对话、Agent 和工作流。除非用户主动开启，否则服务不会从历史消息导入记忆。
+
+```ts
+if (session.user && client.memory && capabilities.memory?.available) {
+  const settings = await client.memory.settings()
+  const page = await client.memory.search({ status: 'pending' })
+  // 仅用于本人界面。退出或会话切换时立即清空，不写浏览器持久存储。
+}
+```
+
+`client.memory` 管理个人长期记忆。`client.project(id).memory` 保留原有的项目工作流记忆。临时提问可在 `project.ask`、`project.sendMessage` 或 `client.conversation` 的输入中传 `memory: { mode: 'off' }`。同样的选项适用于 `project.compactThread` 和允许携带记忆的独立模型节点。不要将会话、`client` 或 `approveTool` 暴露给插件或外部 Agent。完整示例见开发包内 `docs/frontend/memory.md`。

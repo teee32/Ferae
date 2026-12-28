@@ -23,7 +23,7 @@ export async function localTools() {
   else reasons.set('sandbox', status.reason ?? 'sandbox unavailable');
   if (executable && status.available && (root || trustedSystemTool(executable))) {
     const run = async (input?: string, signal?: AbortSignal) => {
-      const dir = await mkdtemp(join(tmpdir(), 'vibe-spice-'));
+      const dir = await mkdtemp(join(tmpdir(), 'ferae-spice-'));
       try {
         await mkdir(join(dir, 'tmp'));
         if (input !== undefined) await writeFile(join(dir, 'input.cir'), input, { mode: 0o600 });
@@ -43,7 +43,7 @@ export async function localTools() {
 }
 
 // Keep local program bindings out of remote tasks. The shared tool registry
-// is also used by Reading, which supplies a different execution context.
+// is also used by Ferae, which supplies a different execution context.
 export function localExtension(pkg: Parameters<typeof asExtension>[0] & { version?: string }, registry: ToolRegistry) {
   const extension = asExtension(pkg, registry);
   // Workbench formats pin one MIME per name. Leave ambiguous declarations

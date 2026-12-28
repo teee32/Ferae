@@ -1,0 +1,16 @@
+Ferae
+
+The Apache License, Version 2.0 applies to original Ferae source code and
+documentation. Third-party materials retain their original license terms.
+
+Scenario Modeler and the budget example
+Copyright (c) 2024-2025 Model Context Protocol a Series of LF Projects, LLC.
+See domain-sdk/adapters/scenario/NOTICE.txt and
+domain-sdk/examples/isolated-budget/{NOTICE.txt,UPSTREAM-LICENSE.txt}.
+
+Exa plugin fixture
+Copyright (c) 2025 Exa Labs
+See tests/fixtures/plugin-exa/LICENSE.
+
+Report skill fixture
+See tests/fixtures/plugin-skill-report/LICENSE.txt.

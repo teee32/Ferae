@@ -20,13 +20,17 @@ grep -q EEXIST "$tmp/again"
 cmp "$out" "$tmp/runtime.tar.gz"
 tar -xzf "$out" -C "$tmp"
 cmp dist-server/release.json "$tmp/ferae/dist-server/release.json"
+if [[ -f LICENSE ]]; then
+  cmp LICENSE "$tmp/ferae/LICENSE"
+  cmp NOTICE "$tmp/ferae/NOTICE"
+fi
 cd "$tmp/ferae"
 sha256sum --quiet -c SHA256SUMS
 for item in server src sdk examples .env .git scripts node_modules data work; do
   test ! -e "$item"
 done
-test -x dist-server/native/vibe-processing-worker
-test -x dist-server/native/vibe-pdf-service
+test -x dist-server/native/ferae-processing-worker
+test -x dist-server/native/ferae-pdf-service
 npm ci --omit=dev --ignore-scripts --prefer-offline --no-audit --no-fund
 # This public endpoint must also be discoverable before a database is ready.
 env -i PATH="$PATH" HOME="$tmp" NODE_ENV=production DATA_DIR="$tmp/data" \

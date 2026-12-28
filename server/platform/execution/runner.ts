@@ -115,7 +115,7 @@ async function* transfer(sources: Inputs, { check, signal }: Requirement) {
 async function local(sources: Inputs, tool: ExecutionTool, { check, signal }: Requirement, mcp?: StdioRequest) {
   if (process.platform !== 'linux') throw unavailable('platform');
   if (!process.getuid?.()) throw unavailable('identity');
-  const directory = await mkdtemp(join(tmpdir(), 'vibe-plugin-'));
+  const directory = await mkdtemp(join(tmpdir(), 'ferae-plugin-'));
   try {
     signal.throwIfAborted();
     await writeFile(join(directory, 'request.json'), sources['request.json'], { mode: 0o400, flag: 'wx' })
@@ -178,7 +178,7 @@ async function local(sources: Inputs, tool: ExecutionTool, { check, signal }: Re
   }
 }
 
-// A separately loaded V1 adapter can have its own HttpError constructor.
+// A separately loaded adapter can have its own HttpError constructor.
 // Normalize only its explicit revocation, never a transport error or text.
 function throwIfRevoked(error: unknown) {
   if (error instanceof HttpError && ['approval_required', 'approval_changed', 'constraint_violation',
@@ -195,7 +195,7 @@ async function remote(
   const { adapter, id, run_id } = env;
   if (tool.stdio) throw new HttpError(409, 'plugin_stdio_unsupported', '科研执行服务不提供双向标准流');
   // The Python supervisor must not make another program available when the
-  // selected V1 binding does not advertise it, including during recovery.
+  // selected binding does not advertise it, including during recovery.
   if (!supportsLinuxTool(tool)) throw new HttpError(403, 'plugin_tool_denied', '科研执行服务仅支持 Python 和 Node 脚本');
   signal.throwIfAborted();
   let capability;

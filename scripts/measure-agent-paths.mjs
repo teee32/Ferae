@@ -21,7 +21,7 @@ const samples = 20;
 const results = {};
 
 test('legacy project reads, task admission and two standalone invocations', async (t) => {
-  if (process.env.VIBE_INTEGRATION_TESTS !== '1' || process.env.DATABASE_URL_FILE)
+  if (process.env.FERAE_INTEGRATION_TESTS !== '1' || process.env.DATABASE_URL_FILE)
     throw Error('Use an isolated disposable *_test database');
   const { fixture } = await load('tests/domain/database.ts');
   const { owner, app, db, workspace } = await fixture(t);

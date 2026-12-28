@@ -2,7 +2,7 @@
 // The converter verifies the signed-off npm archive and emits this data line.
 const categories = [["marketing","Marketing",25],["engineering","Engineering",35],["operations","Operations",15],["sales","Sales",15],["rd","R&D",10]];
 
-Vibe.ready.then(context => {
+Ferae.ready.then(context => {
   const t = (zh, en) => context.locale.startsWith('zh') ? zh : en;
   const labels = ['市场', '工程', '运营', '销售', '研发'];
   const fields = Object.fromEntries(categories.map(([id,, percent]) => [id, String(percent)]));
@@ -58,7 +58,7 @@ Vibe.ready.then(context => {
 
   let confirmOpen = false;
   function render() {
-    if (confirmOpen) return Vibe.render([
+    if (confirmOpen) return Ferae.render([
       { type: 'title', text: t('预算参数尚未保存', 'Unsaved budget changes') },
       { type: 'text', text: t('打开另一个版本将放弃这些修改。取消选择或读取失败时会保留草稿。',
         'Opening another version discards these edits. Cancelling the picker or a failed read keeps your draft.') },
@@ -66,7 +66,7 @@ Vibe.ready.then(context => {
       { type: 'button', id: 'discard', label: t('放弃修改并打开版本', 'Discard edits and open a version') },
     ]);
     const headers = [t('类别', 'Category'), t('金额', 'Amount'), t('占比', 'Share')];
-    Vibe.render([
+    Ferae.render([
       { type: 'title', text: t('预算分配', 'Budget allocation') },
       { type: 'text', text: t('默认占比取自 MCP Apps 示例。只在确认保存时写入项目。', 'Default shares come from an MCP Apps example. Saving requires confirmation.') },
       { type: 'input', id: 'total', label: t('预算总额', 'Total budget'), value: fields.total, disabled: busy },
@@ -83,7 +83,7 @@ Vibe.ready.then(context => {
     ]);
   }
 
-  Vibe.onAction(async ({ id, fields: edited }) => {
+  Ferae.onAction(async ({ id, fields: edited }) => {
     if (busy) return;
     if (confirmOpen) {
       if (id !== 'keep' && id !== 'discard') return;
@@ -104,8 +104,8 @@ Vibe.ready.then(context => {
     render();
     try {
       if (id === 'open') {
-        const selected = await Vibe.pick(['csv']);
-        const file = await Vibe.read(selected.id);
+        const selected = await Ferae.pick(['csv']);
+        const file = await Ferae.read(selected.id);
         Object.assign(fields, parse(file.text));
         original = { ...fields };
         version = file.version.id;
@@ -113,7 +113,7 @@ Vibe.ready.then(context => {
       result = allocate(fields);
       if (id === 'save' || id === 'copy') {
         if (!context.canWrite) throw new Error(t('没有写入权限。', 'No write access.'));
-        const saved = await Vibe.save({ kind: 'csv', base_id: id === 'copy' ? null : version, text: csv(result) });
+        const saved = await Ferae.save({ kind: 'csv', base_id: id === 'copy' ? null : version, text: csv(result) });
         original = { ...fields };
         version = saved.id;
       }

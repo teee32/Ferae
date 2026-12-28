@@ -87,8 +87,9 @@ test('opaque plugin worker cannot use ambient credentials, network, HTML or arbi
   const authorized = { id: randomUUID(), artifact_id: randomUUID(), project_id: host.project, sealed_at: new Date().toISOString(),
     byte_size: 3, kind: 'csv', sha256: createHash('sha256').update('a,b').digest('hex') };
   const source = `
-    Vibe.ready.then(async context => {
+    Ferae.ready.then(async context => {
       const report = {
+        sameApi: Ferae === Vibe && Object.isFrozen(Ferae),
         origin, window: typeof window, document: typeof document, parent: typeof parent,
         localStorage: typeof localStorage, context: Object.keys(context).sort(),
       };
@@ -104,11 +105,11 @@ test('opaque plugin worker cannot use ambient credentials, network, HTML or arbi
         } catch { report.socket = 'blocked'; resolve(); }
       });
       try { importScripts('https://isolation.invalid/load'); } catch { report.import = 'blocked'; }
-      try { await Vibe.read('${unknown}'); } catch (e) { report.read = e.code; }
-      try { await Vibe.task('${unknown}'); } catch (e) { report.task = e.code; }
-      try { await Vibe.pick(); } catch (e) { report.pick = e.code; }
-      try { await Vibe.markDraftChanged({ id: 'forged', fields: {} }); } catch (e) { report.mark = e.code; }
-      Vibe.render([
+      try { await Ferae.read('${unknown}'); } catch (e) { report.read = e.code; }
+      try { await Ferae.task('${unknown}'); } catch (e) { report.task = e.code; }
+      try { await Ferae.pick(); } catch (e) { report.pick = e.code; }
+      try { await Ferae.markDraftChanged({ id: 'forged', fields: {} }); } catch (e) { report.mark = e.code; }
+      Ferae.render([
         { type: 'code', text: JSON.stringify(report) },
         { type: 'text', text: '<img src="https://isolation.invalid/image">' },
         { type: 'button', id:'check', label:'check' },
@@ -118,8 +119,8 @@ test('opaque plugin worker cannot use ambient credentials, network, HTML or arbi
         { type: 'button', id:'malformed', label:'malformed' },
         ...['flood','oversized','transfer','aggregate','form','draft','forge','defer','reuse','slow'].map(id => ({ type:'button', id, label:id })),
       ]);
-      Vibe.onContext(c => { Vibe.render([{ type: 'status', text: c.theme + ' ' + c.locale + ' ' + c.width }]); });
-      const editor = (value, status = '') => Vibe.render([
+      Ferae.onContext(c => { Ferae.render([{ type: 'status', text: c.theme + ' ' + c.locale + ' ' + c.width }]); });
+      const editor = (value, status = '') => Ferae.render([
         {type:'textarea',id:'body',label:'editor',value},
         {type:'button',id:'literal',label:'literal'},
         {type:'button',id:'transform',label:'transform'},
@@ -127,55 +128,55 @@ test('opaque plugin worker cannot use ambient credentials, network, HTML or arbi
         {type:'status',text:status},
       ]);
       let deferred;
-      Vibe.onAction(async action => {
+      Ferae.onAction(async action => {
         const { id, fields } = action;
         if (id === 'defer') deferred = action;
         if (id === 'reuse' || id === 'slow') {
           try {
-            if (id === 'slow') await Vibe.pick(['csv']);
-            await Vibe.markDraftChanged(id === 'slow' ? action : deferred);
-          } catch (error) { Vibe.render([{type:'status',text:error.code}]); }
+            if (id === 'slow') await Ferae.pick(['csv']);
+            await Ferae.markDraftChanged(id === 'slow' ? action : deferred);
+          } catch (error) { Ferae.render([{type:'status',text:error.code}]); }
         }
         if (id === 'metadata') {
-          try { await Vibe.markDraftChanged(action); }
+          try { await Ferae.markDraftChanged(action); }
           catch (error) { editor(fields.body, error.code); return; }
           const denied = [];
-          try { await Vibe.markDraftChanged(action); } catch (error) { denied.push(error.code); }
-          try { await Vibe.save({kind:'csv',text:'no second click'}); } catch (error) { denied.push(error.code); }
-          try { await Vibe.read('${unknown}'); } catch (error) { denied.push(error.code); }
+          try { await Ferae.markDraftChanged(action); } catch (error) { denied.push(error.code); }
+          try { await Ferae.save({kind:'csv',text:'no second click'}); } catch (error) { denied.push(error.code); }
+          try { await Ferae.read('${unknown}'); } catch (error) { denied.push(error.code); }
           editor(fields.body, denied.join(' '));
         }
         if (id === 'check') {
-          try { await Vibe.run({kind:'svg',tool:'other',version:'1',environment:'local'}); }
-          catch(e) { Vibe.render([{ type:'status', text:e.code }]); }
+          try { await Ferae.run({kind:'svg',tool:'other',version:'1',environment:'local'}); }
+          catch(e) { Ferae.render([{ type:'status', text:e.code }]); }
         }
-        if (id === 'request') await Vibe.pick(['csv']);
+        if (id === 'request') await Ferae.pick(['csv']);
         if (id === 'verify') {
-          const file = await Vibe.pick(['csv']);
-          try { await Vibe.read(file.id); }
-          catch (error) { Vibe.render([{ type:'status', text:error.code }]); }
+          const file = await Ferae.pick(['csv']);
+          try { await Ferae.read(file.id); }
+          catch (error) { Ferae.render([{ type:'status', text:error.code }]); }
         }
-        if (id === 'malformed') Vibe.render([{ type:'iframe', src:'https://isolation.invalid/escape' }]);
+        if (id === 'malformed') Ferae.render([{ type:'iframe', src:'https://isolation.invalid/escape' }]);
         if (id === 'flood') for (let i=0; i<80; i++) self.postMessage('{"type":"pong"}');
         if (id === 'oversized') self.postMessage(JSON.stringify({type:'pong',extra:'文'.repeat(1100000)}));
         if (id === 'transfer') self.postMessage('{"type":"pong"}', [new MessageChannel().port1]);
         if (id === 'forge') self.postMessage('{"type":"dirty","value":false}');
         if (id === 'draft') editor('original');
         if (id === 'literal' || id === 'transform') {
-          try { await Vibe.save({kind:'csv', text:id === 'literal' ? fields.body : 'transformed output'}); }
+          try { await Ferae.save({kind:'csv', text:id === 'literal' ? fields.body : 'transformed output'}); }
           catch (error) { editor(fields.body, error.code); }
         }
-        if (id === 'aggregate' || id === 'form') Vibe.render([
+        if (id === 'aggregate' || id === 'form') Ferae.render([
           ...['a','b','c'].map(key => ({ type:'textarea', id:key, label:key,
             value:key === 'c' && id === 'form' ? '' : 'a'.repeat(350000) })),
           {type:'button',id:'submit',label:'submit'},
         ]);
-        if (id === 'submit') Vibe.render([{type:'status',text:fields.c}]);
+        if (id === 'submit') Ferae.render([{type:'status',text:fields.c}]);
         if (id === 'table') {
           const headers = Array.from({ length: 32 }, (_, i) => 'Column ' + (i + 1));
           const rows = Array.from({ length: 99 }, (_, i) => headers.map(() => String(i + 1)));
           rows[98][31] = '📊'.repeat(512);
-          Vibe.render([{ type: 'table', headers, rows }]);
+          Ferae.render([{ type: 'table', headers, rows }]);
         }
       });
     });
@@ -252,6 +253,7 @@ test('opaque plugin worker cannot use ambient credentials, network, HTML or arbi
   await load();
   const report = JSON.parse(await frame.locator('pre').innerText());
   assert.deepEqual(report, {
+    sameApi: true,
     origin: 'null', window: 'undefined', document: 'undefined', parent: 'undefined', localStorage: 'undefined',
     context: ['canWrite', 'inputs', 'locale', 'outputs', 'protocol', 'theme', 'tools', 'width'],
     fetch: 'blocked', host: 'blocked', import: 'blocked', cache: 'blocked', indexedDB: 'blocked', socket: 'blocked',

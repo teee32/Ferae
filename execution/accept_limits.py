@@ -1,6 +1,6 @@
 """Optional Linux acceptance on a dedicated non-root account and local Docker daemon.
 
-python3 execution/accept_limits.py --image vibe-linux:1
+python3 execution/accept_limits.py --image ferae-linux:1
 Add --calculix for a trusted image with ccx or its offline Debian packages in
 /opt/debs. Use --cooperative-only separately to test an ordinary container
 without limits. Exit 77 indicates an unavailable prerequisite or a refusal

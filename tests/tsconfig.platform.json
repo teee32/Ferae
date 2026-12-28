@@ -1,0 +1,16 @@
+{
+  "extends": "../tsconfig.server.json",
+  "compilerOptions": {
+    "target": "ES2024",
+    "rootDir": "..",
+    "noEmit": true,
+    "allowJs": true
+  },
+  "include": [
+    "agents/platform-*.ts",
+    "database/platform-*.ts",
+    "execution/platform-*.ts",
+    "plugins/platform-*.ts"
+  ],
+  "exclude": []
+}

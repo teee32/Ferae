@@ -124,8 +124,10 @@ def sandbox(root, request, binaries, filter_fd, status_fd):
         cmd.extend(["--dev-bind", device, device])
     for area in ("plugin", "input", "node_modules", "python"):
         cmd.extend(["--ro-bind", str(root / area), "/" + area])
+    # Old installed programs read the same two fixed sandbox paths by alias.
     env = dict(PATH="/usr/bin:/bin", HOME="/tmp", TMPDIR="/tmp", LANG="C.UTF-8", LC_ALL="C.UTF-8",
-               VIBE_INPUT_DIR="/input", VIBE_OUTPUT_DIR="/output", PLUGIN_ROOT="/plugin")
+               FERAE_INPUT_DIR="/input", FERAE_OUTPUT_DIR="/output", PLUGIN_ROOT="/plugin",
+               VIBE_INPUT_DIR="/input", VIBE_OUTPUT_DIR="/output")
     runtime = request["runtime"]
     if runtime == "python":
         library = sysconfig.get_path("stdlib")
@@ -172,7 +174,7 @@ def guard_local_worker(parent):
     def discard_stage():
         directory = Path.cwd()
         info = os.stat(".")
-        if not directory.name.startswith("vibe-plugin-") or info.st_uid != os.geteuid() or info.st_mode & 0o077:
+        if not directory.name.startswith("ferae-plugin-") or info.st_uid != os.geteuid() or info.st_mode & 0o077:
             return
         for name in ("request.json", "receipt.json", "stream.out", "stream.err", *(f"o{i}" for i in range(8))):
             Path(name).unlink(missing_ok=True)

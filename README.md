@@ -2,9 +2,7 @@
 
 Ferae 是可自托管的知识管理、阅读研究和 AI 协作后端。团队可以在一套服务上构建阅读器、研究应用、管理控制台、科研工具和外部 Agent。部署在自己的 Linux 主机即可使用，无需官方账号、指定域名或云端模型。
 
-这个仓库交付 HTTP API、持久任务与执行服务、数据迁移、公共 SDK、扩展协议、示例和部署工具。主服务只提供 API。`/` 不托管产品页面，管理操作也使用公开接口。阅读器、管理页和其他应用可以独立选择框架、仓库和发行周期。[历史客户端交接记录](docs/architecture/client-handoff.md)保留旧原型、业务逻辑迁移位置和测试映射。
-
-首次接入请从[前端快速上手](docs/frontend/quick-start.md)开始。Ferae 的自有代码与文档采用 [Apache-2.0](LICENSE) 许可，第三方材料见 [NOTICE](NOTICE)。
+这个仓库交付 HTTP API、持久任务与执行服务、数据迁移、公共 SDK、扩展协议、示例和部署工具。主服务只提供 API。`/` 不托管产品页面，管理操作也使用公开接口。阅读器、管理页和其他应用可以独立选择框架、仓库和发行周期。[客户端与服务的分工](docs/architecture/client-handoff.md)说明哪些数据可以缓存、何时复核权限和怎样处理版本冲突。
 
 ## 选一条开始路径
 
@@ -12,10 +10,11 @@ Ferae 是可自托管的知识管理、阅读研究和 AI 协作后端。团队�
 | --- | --- | --- |
 | 写一个客户端 | [从注册到第一份报告](docs/frontend/quick-start.md) | [前端指南](docs/frontend/README.md) · [给 AI 开发者的交接说明](docs/frontend/AI-INTEGRATION.md) |
 | 找某项接口 | [按业务查操作](docs/api/operations.md) | [字段](docs/api/fields.md) · [请求](docs/api/requests.md) · [错误码](docs/api/error-codes.md) · [OpenAPI](docs/openapi.json) |
-| 修改后端 | [开发与调试](docs/backend-developer-guide.md) | [模块和验证清单](docs/main-integration.md) · [贡献指南](CONTRIBUTING.md) |
+| 接入长期记忆 | [偏好、任务经验和临时会话](docs/frontend/memory.md) · [现有应用的变化](docs/frontend/memory-changes.md) | [架构与权限](docs/architecture/memory.md) · [容量实测](docs/architecture/memory-performance.md) · [本地模型](docs/architecture/memory-models.md) · [验收复现](docs/architecture/memory-verification.md) |
+| 修改后端 | [开发与调试](docs/backend-developer-guide.md) | [模块和验证清单](docs/features.md) · [贡献指南](CONTRIBUTING.md) |
 | 接入工具或 Agent | [插件开发](docs/plugins/README.md) · [外部 Agent](docs/external-agents.md) | [Domain SDK](docs/domain-sdk.md) · [多 Agent](docs/multi-agent-orchestration.md) · [Workflow](docs/frontend/workflows.md) |
 | 部署或升级 | [Linux 部署](docs/deployment.md) | [旧库升级](docs/migration/database.md) · [配置改名](docs/migration/branding.md) · [备份和恢复](docs/migration/backup.md) |
-| 核对历史行为 | [客户端兼容规则](docs/frontend/compatibility.md) | [性能对照](docs/architecture/performance.md) · [历史记录](docs/history/README.md) |
+| 升级或发布 | [前端 1.0.1 升级说明](docs/frontend/upgrade-1.0.1.md) | [版本与发行](docs/release.md) · [兼容规则](docs/frontend/compatibility.md) · [性能对照](docs/architecture/performance.md) |
 
 ## 本地试用
 
@@ -48,7 +47,7 @@ npm run sandbox -- --example --fixture
 
 ## 从独立应用连接
 
-取得[客户端开发包](docs/sdk/README.md)，在应用目录执行 `npm install /path/to/ferae-client-1.0.0.tgz`。浏览器可以用下面的代码检测同源实例。其他语言可直接使用 [HTTP 契约](docs/api/README.md)。
+取得[客户端开发包](docs/sdk/README.md)，在应用目录执行 `npm install /path/to/ferae-client-1.0.1.tgz`。浏览器可以用下面的代码检测同源实例。其他语言可直接使用 [HTTP 契约](docs/api/README.md)。
 
 ```ts
 import { createFeraeClient } from '@ferae/client'
@@ -77,6 +76,8 @@ npm run client:kit -- ../ferae-client-kit
 - **模型与对话**支持个人和工作区配置、客户端保险箱、显式临时或长期执行授权。Passkey 登录与解锁保险箱相互独立。见[凭据边界](docs/frontend/vault-and-credentials.md)。
 - **Agent、工作流与计算**支持受控工具调用、图审核、具体运行审批、外部执行、编辑保护、不可变产物与溯源。可接入[独立 Linux 执行环境](docs/agent-linux.md)、[原生编辑器](docs/sdk/native-cli.md)和[科研应用](docs/science.md)。单独运行的 [Workbench](docs/agent-workbench.md) 有自己的[契约](workbench/openapi.json)。
 
+**长期记忆默认关闭。** 用户开启后，已有问答、研究线程和适用的单节点 Agent 会在授权范围内使用已确认的偏好。高级客户端可增加候选审核、临时模式、经验复用与逐项遗忘。跨项目、后台整理、与团队分享、允许哪些模型接收各自有明确的开关或操作。识别可选能力请看 [SDK 接入与降级](docs/frontend/memory-changes.md)。
+
 ## 部署与升级
 
 新建本机持久实例可使用下面的命令。需要干净的 Git 检出、Docker Compose v2 和 Node.js 24，容器构建已包含后端工具链。
@@ -97,7 +98,11 @@ curl -fsS http://localhost:3000/health
 ```sh
 npm ci
 npm ci --prefix server/workbench
+npm ci --prefix sdk/client
+npm ci --prefix sdk/extension-host
+npm ci --prefix examples/vue-rc
 npm run typecheck
+npm run typecheck:domain
 npm run lint
 npm test
 npm run api:verify

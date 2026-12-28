@@ -19,7 +19,7 @@ async function listen(t: TestContext, handler: RequestListener) {
   return 'http://127.0.0.1:' + address.port;
 }
 
-test('a mutable Headers object cannot rebind a Reading client or change a request in flight', async t => {
+test('a mutable Headers object cannot rebind a Ferae client or change a request in flight', async t => {
   const observed: string[] = [];
   const api = await listen(t, (req, res) => {
     observed.push(String(req.headers['x-csrf-token']));
@@ -35,7 +35,7 @@ test('a mutable Headers object cannot rebind a Reading client or change a reques
 });
 
 for (const source of ['caller', 'lifetime']) {
-  test('Reading ' + source + ' cancellation interrupts a live response stream', { timeout: 5000 }, async t => {
+  test('Ferae ' + source + ' cancellation interrupts a live response stream', { timeout: 5000 }, async t => {
     const requests: string[] = [];
     const api = await listen(t, (req, res) => {
       requests.push(req.url!);
@@ -62,7 +62,7 @@ for (const source of ['caller', 'lifetime']) {
   });
 }
 
-test('closing a Reading client during upload prevents further chunks and completion', { timeout: 5000 }, async t => {
+test('closing a Ferae client during upload prevents further chunks and completion', { timeout: 5000 }, async t => {
   const project_id = randomUUID();
   const id = randomUUID();
   const lifetime = new AbortController();

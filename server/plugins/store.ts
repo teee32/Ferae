@@ -56,8 +56,8 @@ export async function storePackage(user:User, files:ReadonlyMap<string,Buffer>, 
   if (pkg) return pkg;
   const existing = (await connection.query<Package>('SELECT * FROM plugin_packages WHERE workspace_id=$1 AND digest=$2',[user.workspace_id,hash])).rows[0];
   if (existing.format !== model.format) throw new HttpError(409,'plugin_format_conflict','此摘要已按另一格式入库');
-  // V1 keyed packages by the same verified file index but did not derive a
-  // program plan. Only an explicit re-import may fill in this missing field.
+  // Packages installed before program support use the same verified file
+  // index. Only an explicit re-import may fill in their missing program plan.
   // Keep existing grants, package identity, bytes and other metadata intact.
   if (model.execution && !existing.model.execution) {
     const unsupported = existing.model.unsupported.filter(issue => !resolvedByPlan(issue, model.execution));

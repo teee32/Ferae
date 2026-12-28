@@ -1,4 +1,4 @@
-Vibe.ready.then(context => {
+Ferae.ready.then(context => {
   const t = (zh, en) => context.locale.startsWith('zh') ? zh : en;
   const uuid = '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}';
   const marker = new RegExp('^SVG[ \\t]*·[ \\t]*(' + uuid + ')[ \\t]*·[ \\t]*(' + uuid + ')$', 'i');
@@ -7,7 +7,7 @@ Vibe.ready.then(context => {
 
   let originalReferences = '';
   const references = () => (chart ? [chart] : pending).map(reference).join('\n');
-  const tracksReferences = typeof Vibe.markDraftChanged === 'function';
+  const tracksReferences = typeof Ferae.markDraftChanged === 'function';
 
   // The Markdown file is authorized. IDs found in its text are not file
   // capabilities. Keep them separate from both the editable body and chart.
@@ -27,7 +27,7 @@ Vibe.ready.then(context => {
 
   let confirmOpen = false;
   function render() {
-    if (confirmOpen) return Vibe.render([
+    if (confirmOpen) return Ferae.render([
       { type: 'title', text: t('正文或图表引用尚未保存', 'Unsaved text or citation') },
       { type: 'text', text: t('打开另一个版本将放弃这些修改。取消选择或读取失败时会保留草稿。',
         'Opening another version discards these edits. Cancelling the picker or a failed read keeps your draft.') },
@@ -38,7 +38,7 @@ Vibe.ready.then(context => {
     const disabled = busy || !context.canWrite;
     const hasReference = !!chart || pending.length > 0;
     const multiple = pending.length > 1;
-    Vibe.render([
+    Ferae.render([
       { type: 'title', text: t('Markdown 写作', 'Markdown writing') },
       { type: 'text', text: t('此编辑器支持一张固定版本的图表。请在宿主中核对正文和引用。',
         'This editor supports one pinned chart. Review the text and citation in the host.') },
@@ -71,7 +71,7 @@ Vibe.ready.then(context => {
     ]);
   }
 
-  Vibe.onAction(async action => {
+  Ferae.onAction(async action => {
     if (busy) return;
     let { id } = action;
     if (confirmOpen) {
@@ -91,8 +91,8 @@ Vibe.ready.then(context => {
     render();
     try {
       if (id === 'open') {
-        const chosen = await Vibe.pick(['markdown']);
-        const file = await Vibe.read(chosen.id);
+        const chosen = await Ferae.pick(['markdown']);
+        const file = await Ferae.read(chosen.id);
         const report = splitReport(file.text);
         base = file.version;
         original = text = report.text;
@@ -101,20 +101,20 @@ Vibe.ready.then(context => {
         originalReferences = references();
         status = t('已打开 ', 'Opened ') + base.id;
       } else if (id === 'confirm' || id === 'replace' || (id === 'pin' && !pending.length && !chart)) {
-        const chosen = await Vibe.pick(['svg']);
+        const chosen = await Ferae.pick(['svg']);
         if (id === 'confirm' && (pending.length !== 1 || reference(chosen) !== reference(pending[0]))) {
           throw new Error(t('所选版本与原图不同。要换图，请选择「替换 SVG 版本」。',
             'The selected version differs. Use Replace SVG version to change the chart.'));
         }
-        const next = (await Vibe.read(chosen.id)).version;
+        const next = (await Ferae.read(chosen.id)).version;
         // Re-authorizing the original isn't an edit. Commit a change to our
         // state only once the host has accepted the matching user gesture.
-        if (references() !== reference(next)) await Vibe.markDraftChanged(action);
+        if (references() !== reference(next)) await Ferae.markDraftChanged(action);
         chart = next;
         pending = [];
         status = t('固定图表 ', 'Pinned chart ') + chart.id;
       } else if (id === 'remove' && (chart || pending.length)) {
-        await Vibe.markDraftChanged(action);
+        await Ferae.markDraftChanged(action);
         pending = [];
         chart = null;
         status = t('已移除引用，保存后生效。', 'Citation removed. Save to publish the change.');
@@ -127,7 +127,7 @@ Vibe.ready.then(context => {
         if (new TextEncoder().encode(body).length > 512 * 1024) {
           throw new Error(t('正文和图表引用合计不能超过 512 KiB。', 'Text and citation together must fit in 512 KiB.'));
         }
-        base = await Vibe.save({ kind: 'markdown', text: body, base_id: base?.id ?? null,
+        base = await Ferae.save({ kind: 'markdown', text: body, base_id: base?.id ?? null,
           input_version_ids: chart ? [chart.id] : [] });
         original = text;
         originalReferences = references();

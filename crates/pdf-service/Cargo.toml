@@ -1,5 +1,5 @@
 [package]
-name = "vibe-pdf-service"
+name = "ferae-pdf-service"
 version.workspace = true
 description = "Ferae isolated PDF service"
 repository.workspace = true

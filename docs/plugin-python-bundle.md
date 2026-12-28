@@ -62,9 +62,18 @@ const group = await sdk.agents.start({
 - 拒绝链接、路径逃逸、已识别的私密文件和字面凭据。静态检查无法识别所有编码、动态拼接和混淆。管理员必须审阅完整原始发行包，尤其是命令选项、对输入的解释方式和许可。不能用 wheel 格式或虚拟环境替代执行隔离。
 - 复用 [归档检查](../server/plugins/archive.ts)、[静态依赖准备](../server/platform/execution/prepare.ts)和[共同的离线包终验](../domain-sdk/stdio-bundle/offline.ts)。最多 16 个 wheel，单包 16 MiB，打包输入和结果 ZIP 各 64 MiB 上限。单个被检查的文本文件最多 1 MiB，依赖合计展开最多 32 MiB、4,096 个文件。原有执行时限、进程、输入输出、网络及版本权限约束不变。
 
+## 当前打包摘要
+
+Ferae 1.0.1 使用 `ferae-execution` 声明工具。按上面的示例锁离线打包并复查文件索引，原始 wheel 和程序入口保持不变。以下摘要只验证打包产物。输出中的 `executed: false` 表示没有执行上游程序。升级时保留原包并重新审阅新包。
+
+| 入口 | ZIP 字节数 | ZIP SHA-256 | 文件索引 SHA-256 |
+| --- | ---: | --- | --- |
+| `markdown_py` | 108,569 | `1f0961616ff376dcf88e4a0d4f4cdd7481a129263a8ea41b2827c6cf4cea99b0` | `ebee3cb4808cd2483e95ff03604a8a45af037619b803496c21f971a6272ef161` |
+| `pygmentize` | 1,226,391 | `43602b20909f77cfed18b46e96c972bc3972955ada40ec3f676168d1c56f614f` | `9984a03c583c118a282e4259dea7a65e73adac2d8c6a21d8ead61c8e57790da8` |
+
 ## 官方原包、许可证与实测
 
-以下已测结果、失败记录和测量来自 `079661574794a3fff9b2910374d75deadf1de40f:docs/plugin-python-bundle.md`，仅反映当时的输入与环境。当前版本请按文末命令在[隔离测试环境](architecture/platform-validation.md)复验。
+以下记录保留原始 wheel 来源、旧版清单的归档摘要和当时的 Linux 执行结果。当前包请用上方摘要核对，并在[隔离测试环境](architecture/platform-validation.md)复验。
 
 选择 Python-Markdown 项目的 `markdown.__main__:run` 与 Pygments 的 `pygments.cmdline:main`，直接核对 PyPI JSON、原始 wheel 内的 `METADATA`、`WHEEL`、`RECORD`、`entry_points.txt`、命令行源码和许可证。对照 PyPA [wheel 规范](https://packaging.python.org/en/latest/specifications/binary-distribution-format/)、[入口点](https://packaging.python.org/en/latest/specifications/entry-points/)与[核心元数据](https://packaging.python.org/en/latest/specifications/core-metadata/)。没有引入新运行依赖。以下链接供可信环境的管理员取得原包，离线工具不会访问它们。
 
@@ -81,15 +90,15 @@ const group = await sdk.agents.start({
 
 ## 复验
 
-[合成输入](../tests/v2/platform-python-bundle.test.ts)覆盖依赖和归档拒绝路径、重打包确定性与无安装副作用。[上游离线测试](../tests/v2/platform-python-bundle-upstream.mjs)要求上述三个原包和真实的非 root Linux 沙箱，使用实际 Fastify、PostgreSQL、临时测试身份及合成输入。两个独立的 Node CLI 进程分别打包与上传，随后由 Ferae 授权、执行、记录、发布和停用。验证停用后拒绝新任务，历史版本仍可下载。打包与执行均未调用外部模型或第三方在线服务。
+[合成输入](../tests/plugins/platform-python-bundle.test.ts)覆盖依赖和归档拒绝路径、重打包确定性与无安装副作用。[上游离线测试](../tests/plugins/platform-python-bundle-upstream.mjs)要求上述三个原包和真实的非 root Linux 沙箱，使用实际 Fastify、PostgreSQL、临时测试身份及合成输入。两个独立的 Node CLI 进程分别打包与上传，随后由 Ferae 授权、执行、记录、发布和停用。验证停用后拒绝新任务，历史版本仍可下载。打包与执行均未调用外部模型或第三方在线服务。
 
-实测以 `node --import tsx domain-sdk/python-bundle/cli.ts` 运行 CLI 入口。Python 合成测试 5 项、上游测试 4 项均通过，上游数字含两个实际命令的父测试。原 [npm 打包器](plugin-stdio-bundle.md)回归 5 项及原始 Memory 服务 1 项通过，合计 15 项，0 失败、0 跳过。共用读写和校验代码后，Memory ZIP 与此前归档逐字节一致。
+旧版执行验收以 `node --import tsx domain-sdk/python-bundle/cli.ts` 运行 CLI 入口。Python 合成测试 5 项、上游测试 4 项均通过，上游数字含两个实际命令的父测试。原 [npm 打包器](plugin-stdio-bundle.md)回归 5 项及原始 Memory 服务 1 项通过，合计 15 项，0 失败、0 跳过。共用读写和校验代码后，Memory ZIP 与此前归档逐字节一致。
 
 ```sh
-node --import tsx --test tests/v2/platform-python-bundle.test.ts
+node --import tsx --test tests/plugins/platform-python-bundle.test.ts
 # 仅使用本机专用 *_test 或 *_e2e 临时数据库
-VIBE_INTEGRATION_TESTS=1 VIBE_PLUGIN_REQUIRE_SANDBOX=1 \
-VIBE_PLUGIN_WHEEL_CACHE="$PWD/work/python-bundle/cache" \
-  node --env-file=work/v2-tests/.env --import tsx --test --test-concurrency=1 \
-  tests/v2/platform-python-bundle-upstream.mjs
+FERAE_INTEGRATION_TESTS=1 FERAE_PLUGIN_REQUIRE_SANDBOX=1 \
+FERAE_PLUGIN_WHEEL_CACHE="$PWD/work/python-bundle/cache" \
+  node --env-file=work/database-tests/.env --import tsx --test --test-concurrency=1 \
+  tests/plugins/platform-python-bundle-upstream.mjs
 ```

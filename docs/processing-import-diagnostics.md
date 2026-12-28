@@ -8,9 +8,9 @@
 
 ```bash
 cargo build --release --locked --workspace
-node --test tests/v2/profile-import-probes.test.mjs
-export VIBE_PROCESSING_WORKER="$PWD/target/release/vibe-processing-worker"
-sha256sum "$VIBE_PROCESSING_WORKER"
+node --test tests/processing/profile-import-probes.test.mjs
+export FERAE_PROCESSING_WORKER="$PWD/target/release/ferae-processing-worker"
+sha256sum "$FERAE_PROCESSING_WORKER"
 run=$(mktemp -d)
 for engine in legacy rust; do
   bash scripts/verify-local-load.sh complex --cpus 4 --heap 256 --processors "$engine" --output "$run/$engine-complex" || exit 1

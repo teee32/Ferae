@@ -2,7 +2,7 @@ import { channel } from 'node:diagnostics_channel';
 import { performance } from 'node:perf_hooks';
 
 /** Opt-in, content-free measurements. Node CPU is process-wide and can overlap other requests. */
-export const transportDiagnostics = channel('vibe.processing.transport');
+export const transportDiagnostics = channel('ferae.processing.transport');
 type Metrics = { bytes?: number; files?: number; inline?: boolean; reused?: boolean };
 export function measure(operation: string, phase: string) {
   if (!transportDiagnostics.hasSubscribers) return;

@@ -13,17 +13,17 @@ import { exclusiveCreation, importQuery, observeReturn, transportMode } from './
 import fs from 'node:fs/promises';
 import crypto from 'node:crypto';
 import ts from 'typescript';
-import { requireDisposableDatabase } from '../tests/v2/disposable-database.mjs';
+import { requireDisposableDatabase } from '../tests/database/disposable-database.mjs';
 
 requireDisposableDatabase();
-assert.equal(process.env.VIBE_INTEGRATION_TESTS, '1');
+assert.equal(process.env.FERAE_INTEGRATION_TESTS, '1');
 assert.equal(process.env.NODE_ENV, 'test');
 const complex = basename(process.argv[1]) === 'profile-import-complex.mjs';
 if (!complex) assert.equal(basename(process.argv[1]), 'benchmark-import-scale.ts');
 assert.ok(process.argv.includes('--child'));
 const fileCount = complex ? 2 : Number(process.argv[process.argv.indexOf('--files') + 1]);
 if (!complex) assert.ok(fileCount >= 10 && fileCount <= 200, 'Bound diagnostic volume. Run the published benchmark separately.');
-const output = process.env.VIBE_PROFILE_OUTPUT;
+const output = process.env.FERAE_PROFILE_OUTPUT;
 assert.ok(output && output.endsWith('.json') && !process.env.DATABASE_URL_FILE);
 const hash = file => crypto.createHash('sha256').update(readFileSync(file)).digest('hex');
 function identity() {
@@ -37,7 +37,7 @@ function identity() {
     sha:checkout(process.cwd()), driver_sha:checkout(new URL('.',import.meta.url)),
     driver_sha256:hash(process.argv[1]), instrumentation_sha256:hash(fileURLToPath(import.meta.url)),
     helper_sha256:hash(new URL('./profile-import-probes.mjs',import.meta.url)),
-    worker_sha256:rust ? hash(resolve(process.env.VIBE_PROCESSING_WORKER ?? 'target/release/vibe-processing-worker')) : undefined,
+    worker_sha256:rust ? hash(resolve(process.env.FERAE_PROCESSING_WORKER ?? 'target/release/ferae-processing-worker')) : undefined,
   };
 }
 const pinned = identity();
@@ -75,7 +75,7 @@ function begin(name) {
     add(label, performance.now() - clock, (use.user + use.system) / 1000, bytes, files);
   };
 }
-const transport = channel('vibe.processing.transport');
+const transport = channel('ferae.processing.transport');
 transport.subscribe(event => {
   if (!recording) return;
   const { phase, operation, elapsedMs, cpuMs, bytes, files } = event;
@@ -108,7 +108,7 @@ const trace = {
   'scheduling/external': 'reserveTool releaseTool',
   'access': 'getDocument getProject',
 };
-const hook = Symbol.for('vibe.disposable.import.trace');
+const hook = Symbol.for('ferae.disposable.import.trace');
 globalThis[hook] = (name,call) => call ? observeReturn(begin(name),call) : begin(name);
 registerHooks({
   load(url, context, next) {
@@ -120,7 +120,7 @@ registerHooks({
     const code = String(result.source);
     const tree = ts.createSourceFile('module.js', code, ts.ScriptTarget.Latest, true, ts.ScriptKind.JS);
     const inserts = [];
-    const record = 'globalThis[Symbol.for("vibe.disposable.import.trace")]';
+    const record = 'globalThis[Symbol.for("ferae.disposable.import.trace")]';
     function visit(node) {
       if (key === 'research/structure' && ts.isCallExpression(node) && ts.isPropertyAccessExpression(node.expression) &&
           node.expression.name.text === 'parse' && /^(?:markdown|unified\()/.test(node.expression.expression.getText(tree))) {
@@ -143,7 +143,7 @@ registerHooks({
           inserts.push([node.body.end-1,'});']);
           return;
         }
-        const start = 'const __traceEnd=globalThis[Symbol.for("vibe.disposable.import.trace")](' + JSON.stringify(name) + ');try{';
+        const start = 'const __traceEnd=globalThis[Symbol.for("ferae.disposable.import.trace")](' + JSON.stringify(name) + ');try{';
         // Await returned promises here so the recorded duration includes the final I/O.
         inserts.push([node.body.getStart(tree)+1, start + (asyncFn ? 'return await(async()=>{' : '')]);
         inserts.push([node.body.end-1, (asyncFn ? '})();' : '') + '}finally{__traceEnd?.()}']);
@@ -330,7 +330,7 @@ process.stdout.write = function(chunk,...args) {
   if (typeof chunk==='string' && chunk.startsWith('{"event":"timing_finished"')) {
     recording=false; totalCpu=process.cpuUsage(initialCpu); finished=performance.now(); loop.disable();
     const pending = firstAttempts().then(data => { initialQueue = data; });
-    globalThis[Symbol.for('vibe.disposable.import.queue')] = pending;
+    globalThis[Symbol.for('ferae.disposable.import.queue')] = pending;
     void pending.catch(() => {
       process.stderr.write('Failed to read first attempts from the disposable import schema.\n');
       process.exitCode = 1;

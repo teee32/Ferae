@@ -280,6 +280,7 @@
 | `invalid_knowledge` | 400 |
 | `invalid_language` | 400 |
 | `invalid_member_change` | 400 |
+| `invalid_memory` | 400 |
 | `invalid_model_image` | 400 |
 | `invalid_model_turn` | 502 |
 | `invalid_number` | 422 |
@@ -333,6 +334,18 @@
 | `locator_changed` | 409 |
 | `main_file_required` | 400 |
 | `member_not_found` | 404 |
+| `memory_budget` | 409 |
+| `memory_conflict` | 409 |
+| `memory_disabled` | 409 |
+| `memory_duplicate` | 409 |
+| `memory_index_missing` | 409 |
+| `memory_job_active` | 409 |
+| `memory_job_not_found` | 404 |
+| `memory_lease_lost` | 409 |
+| `memory_not_found` | 404 |
+| `memory_outcome_unavailable` | 409 |
+| `memory_queue_full` | 429 |
+| `memory_unavailable` | 409 |
 | `message_not_found` | 404 |
 | `missing_column` | 422 |
 | `missing_input` | 400、409 |
@@ -537,6 +550,7 @@
 | `unknown_input` | 400 |
 | `unknown_job` | 400 |
 | `unknown_parameter` | 400 |
+| `unsafe_memory` | 400 |
 | `unsupported_format` | 422 |
 | `unsupported_office` | 415 |
 | `upload_busy` | 429 |

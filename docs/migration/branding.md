@@ -1,6 +1,12 @@
-# 从 Vibe Reading 升级到 Ferae
+# Ferae 新装与现有实例升级
 
 现有实例可以先升级程序，再逐项改配置名。升级程序时保留原来的站点地址、凭据文件、数据库、数据目录与 Compose 项目名。先按[备份手册](backup.md)在独立目标验证可恢复性，再按[数据库升级步骤](database.md)迁移。第一次启动看到“需要创建首位所有者”而旧实例已有账号时，请停止写入，检查实际连接的库、项目名和卷。
+
+## 新装与原有实例
+
+- 全新初始化生成 `COMPOSE_PROJECT_NAME=ferae`、`FERAE_POSTGRES_DB=ferae`、`FERAE_EXECUTION_DIR=/run/ferae-execution`。库和角色同名。仅初始化缺少的密钥。配置已存在或找到原部署的数据库口令、主密钥时，不主动切换身份。
+- 原部署升级先保存并复核有效的项目名、卷、目录、数据库和角色。保留原 `.env` 与命令行 `-p` 覆盖。旧配置缺少这些值时，Compose 继续使用旧缺省。直接运行 Node 时明确指定原 `DATABASE_URL` 或 `DATABASE_NAME` 与 `DATABASE_USER`。若找不到原始配置，先恢复它再启动。
+- 不要因更换名称改域名或 RP ID。部署地址若确实迁移，先在原站点检查恢复入口，安排用户在新 RP 下重新注册。恢复登录不会自动解锁保险箱。
 
 ## 哪个值生效
 
@@ -83,22 +89,23 @@
 
 `PUBLIC_ORIGIN`、`WEBAUTHN_RP_ID`、`DATABASE_URL`、`DATABASE_POOL_SIZE`、`DATA_DIR`、`MASTER_KEY_FILE`、`RUN_WORKER`、`MODEL_ALLOWED_ORIGINS` 等原有无前缀设置保持原样。终端的 `FERAE_PUBLIC_ORIGIN` 只告诉 CLI 该提交哪个 Origin。`FERAE_CLIENT_ORIGINS`、`FERAE_DEFAULT_CLIENT_ORIGIN` 和 `FERAE_CLIENT_ROOT` 属于新增的[前后端独立部署](../deployment.md)选项。`FERAE_EXAMPLE_ORIGIN`、`FERAE_BEAM_ORIGIN` 供相应的独立示例使用。不要凭前缀猜测不存在的兼容变量。
 
-## 哪些名称必须保留
+## 兼容名称与退出条件
 
-| 层次 | 继续使用的标识或数据 | 原因 |
+| 范围 | 当前行为 | 何时能移除旧名 |
 | --- | --- | --- |
-| 数据和备份 | 默认项目 `vibe-reading`、数据库与角色 `vibe`、`postgres_data`、`app_data`、现有挂载与文件相对路径 | 原部署如果自定义过项目名，也要沿用。更换项目名可能连上全新空卷 |
-| 登录 | `vibe_session`、`vibe_challenge`、原有 RP ID、精确来源、主密钥与 CSRF 上下文 | 改产品显示名不撤销旧会话，也不替换已有通行密钥 |
-| 保险箱和授权 | `vibe-reading:…:v1`、`vibe-execution-grant:v1` 等上下文、既有密文与信封 | 用原算法和绑定数据解密。登录、恢复账号和解锁保险箱仍是不同操作 |
-| 证据与任务 | 原 SQL 文件和账本、资料与修订 ID、SourceBlock、定位器、来源指纹、历史任务种类和排队时的计划 | 重命名不重建索引，不改写已排队任务和旧引用 |
-| 执行器 | `vibe-processing-worker`、`vibe-pdf-service`、`vibe-processing-1`、既有 socket、执行清单和协议版本 | 保持旧二进制、执行端和固定任务的兼容性。包和镜像的对外名称可以单独变更 |
-| 客户端 | `/api/v1`、已有协议字段、旧终端脚本的回执变量、已安装的插件与扩展宿主接口 | 用[兼容规则](../frontend/compatibility.md)和能力发现做判断，独立新项目可安装 `@ferae/client` 与可选 `@ferae/extension-host` |
+| 会话与挑战 | 新登录写 `ferae_session`、`ferae_challenge`，新名存在时不会回退到另一个账号或挑战。缺失时才读 `vibe_session`、`vibe_challenge`。登录和退出在相应边界清除旧值 | 所有旧会话和挑战失效、原生客户端更新后。仍须保留 RP ID、来源、主密钥和 CSRF 绑定 |
+| 插件与主题 | 新扩展名 `ferae-domain`、`ferae-execution`。已安装的 `vibe-domain`、`vibe-execution` 继续读。同种扩展不能重复声明。隔离环境的 `Vibe` 是 `Ferae` 的同对象别名，`--ferae-*` 优先于 `--vr-*` | 原 ZIP 固定到安装、审批和摘要，不可原地修改。等旧包、审批和回滚窗口全部结束后再考虑结束兼容 |
+| 本地宿主 | 新启动器使用 `ferae:ready` 和 `ferae:shutdown`。原 `VIBE_LOCAL_MODE` 启动路径仍收到 `vibe:ready`，服务接受原关闭消息 | 确认已安装的调用方全部支持新消息后 |
+| 可执行文件 | 发行目录改为 `ferae-processing-worker`、`ferae-pdf-service`。新版 Compose 使用新路径。自行指定 `FERAE_PROCESSING_WORKER` 或原有同义配置的用户，升级时核对实际路径 | 有意固定外部旧二进制时保留可执行文件和路径，先验证原协议再切换。命令名变化不修改排队任务 |
+| 数据和执行环境 | 未配置的新字段沿用项目 `vibe-reading`、库与角色 `vibe`、旧 socket 和原卷。已有 `vibe-` 执行资源及持久目录按原身份查找 | 仅能在单独停写、验证恢复和完成显式移交后切换。不要通过改名创建空卷 |
+| 密文和口令 | `vibe-reading:…:v1`、`vibe-execution-grant:v1` 和 `vibe-csrf:` 是已使用的绑定上下文 | 需要单独的版本化格式、旧密文读取与可回退迁移。改显示名不触发重新加密 |
+| 证据、任务和缓存 | `vibe-native-1`、`vibe-processing-1`、`vibe` 任务种类、PDF 临时源所属标记、原 SQL 和账本按原值读取。资料 ID、SourceBlock、定位器、来源指纹与固定计划保持不变 | 只有协议或数据本身改变时才引入新格式。兼容既存作业、历史结果与原文引用，不能批量替换字符串 |
+| 回放、导出和令牌 | `vibe:replay:1:` 参与回放幂等键，`urn:vibe-reading:` 是已有 JSON-LD 词汇表。外部客户端令牌使用 `vrc_` 格式 | 变更前需要固定旧回放标识、兼容已导出的图，并确保所有旧令牌都能正常使用和撤销 |
+| 离线依赖与编译 | 新模板读取 `~/.cache/ferae-gl`，缺失时才找 `~/.cache/vibe-gl`。编译器用 `.ferae-output`，两代保留路径均禁止上传 | 缓存可在用户迁移后结束兼容。编译保留路径在仍需支持旧编译器时继续限制 |
 
-## 上线检查与后续更名
+## 上线检查
 
 1. 保存原部署的项目名、服务版本、配置来源、卷名、备份摘要和回退目标。停止新的写入，先在恢复副本中检查登录、解锁、项目权限、旧文档下载、引用回跳、长期授权撤销和历史作业。
 2. 保留旧配置升级。运行 `docker compose config --quiet`，按原 profiles 重建。核对 `/health`、`/api/v1/system/capabilities`、`dist-server/release.json` 和迁移账本。多进程要核对 API 与 Worker 的镜像、数据卷和配置。
 3. 每次迁移一组名字并重建相应服务。保留既有的值和单位。逐步清理旧变量，检查新建任务的处理器与旧任务的固定计划。发生数据不一致时保留故障副本，按[回退指引](database.md)恢复旧版本和配套数据。
-4. 维护者可以运行 `node scripts/check-compose.mjs` 在不读取本机 `.env` 的情况下核验默认值、旧名、双名、独立 Worker 和只读挂载。主服务和 CLI 的直接读取规则分别由[设置测试](../../tests/v2/ferae-settings.test.ts)与[客户端测试](../../scripts/native-client.test.mjs)验证。
-
-公开源码位于 [1GggG1/Ferae](https://github.com/1GggG1/Ferae)。部署域名与仓库名可分开调整。先用原站点验证恢复入口，评估旧 RP ID 的有效范围和新域的通行密钥注册路径。为新站点配置 TLS、精确来源、允许的客户端、Cookie 与反向代理，再切换流量。不同可注册域名不会因产品同名而自动共享身份。
+4. 维护者可以运行 `node scripts/check-compose.mjs` 在不读取本机 `.env` 的情况下核验默认值、旧名、双名、独立 Worker 和只读挂载。主服务和 CLI 的直接读取规则分别由[设置测试](../../tests/deployment/ferae-settings.test.ts)与[客户端测试](../../scripts/native-client.test.mjs)验证。

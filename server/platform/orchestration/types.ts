@@ -1,4 +1,6 @@
 import type { PoolClient } from '../../db.js';
+import type { MemoryContext } from '../../memory/bridge.js';
+import type { MemoryRequest } from '../../memory/schema.js';
 import type { TaskLedger } from '../../research/task-ledger.js';
 import type { User } from '../../types.js';
 
@@ -16,6 +18,8 @@ export interface TaskSpec {
   goal: string;
   kind: 'model' | 'tool' | 'summary' | 'plan';
   provider_id?: string;
+  /** Private background selected for this model node alone. Never delegated. */
+  memory?: MemoryRequest;
   /** Reject a draft if the selected profile was revised before admission. */
   expected_provider_revision_id?: string;
   /** Request structured output only from a model endpoint that supports it. */
@@ -168,6 +172,8 @@ export interface AgentPin {
   external: boolean;
   /** Populated by the scheduler for explicitly granted project documents. */
   selection_digest?: string;
+  /** Only a newly admitted, standalone text model may use user defaults. */
+  auto_memory?: boolean;
   sources?: { document_id: string; revision_id: string; fingerprint: string }[];
 }
 
@@ -208,6 +214,8 @@ export interface AgentRequest extends AgentHandle {
   /** Bound to this attempt and lease. The host never hands this to a plugin. */
   steps?: Pick<TaskLedger, 'run'>;
   checkpointModelUsage?(checkpoint: ModelCheckpoint): void;
+  /** Recheck this attempt and reserve its private result before model I/O. */
+  beforeMemorySend?(context: MemoryContext): Promise<void>;
   upstream: { key: string; result: AgentResult }[];
   /** Planner sees a restricted role catalogue, never another agent's context. */
   agents?: AgentProposal[];

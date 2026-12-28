@@ -1,3 +1,7 @@
+use ferae_processing_core::{
+    artifacts, epub, error, files, pdf, structure, text, Result, ENGINE_VERSION, MAX_FRAME_BYTES,
+    PROTOCOL_VERSION,
+};
 use serde::Deserialize;
 use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
@@ -12,10 +16,6 @@ use std::{
 use tokio::{
     io::{AsyncBufReadExt, AsyncRead, AsyncReadExt, AsyncWriteExt, BufReader},
     sync::mpsc,
-};
-use vibe_processing_core::{
-    artifacts, epub, error, files, pdf, structure, text, Result, ENGINE_VERSION, MAX_FRAME_BYTES,
-    PROTOCOL_VERSION,
 };
 
 #[derive(Clone, Deserialize)]
@@ -637,7 +637,7 @@ mod tests {
             .duration_since(UNIX_EPOCH)
             .unwrap()
             .as_nanos();
-        let dir = std::env::temp_dir().join(format!("vibe-ready-{}-{nonce}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("ferae-ready-{}-{nonce}", std::process::id()));
         fs::DirBuilder::new().mode(0o700).create(&dir).unwrap();
         let dir = Temp(dir.canonicalize().unwrap());
         let root = dir.0.join("managed");

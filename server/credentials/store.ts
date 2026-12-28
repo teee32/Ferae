@@ -76,10 +76,16 @@ export async function listExecutionGrants(user: User, options: GrantQuery) {
   return { items, next_cursor: last ? last.stamp + '_' + last.id : null };
 }
 
+// Immutable authenticated data for persisted version 1 grants, including
+// grants backed up before this release. The grant ID is part of the binding.
+function grantContext(grantId: string) {
+  return Buffer.from(`vibe-execution-grant:v1:${grantId}`);
+}
+
 export function sealExecutionKey(key: string, grantId: string): Ciphertext {
   const iv = randomBytes(12);
   const cipher = createCipheriv('aes-256-gcm', Buffer.from(config.masterKey, 'base64'), iv);
-  cipher.setAAD(Buffer.from(`vibe-execution-grant:v1:${grantId}`));
+  cipher.setAAD(grantContext(grantId));
   const encrypted = Buffer.concat([cipher.update(key, 'utf8'), cipher.final()]);
   return { version: 1, iv: iv.toString('base64'), ciphertext: encrypted.toString('base64'), tag: cipher.getAuthTag().toString('base64') };
 }
@@ -87,7 +93,7 @@ export function sealExecutionKey(key: string, grantId: string): Ciphertext {
 export function openExecutionKey(value: Ciphertext, grantId: string): string {
   try {
     const decipher = createDecipheriv('aes-256-gcm', Buffer.from(config.masterKey, 'base64'), Buffer.from(value.iv, 'base64'));
-    decipher.setAAD(Buffer.from(`vibe-execution-grant:v1:${grantId}`));
+    decipher.setAAD(grantContext(grantId));
     decipher.setAuthTag(Buffer.from(value.tag ?? '', 'base64'));
     return Buffer.concat([decipher.update(Buffer.from(value.ciphertext, 'base64')), decipher.final()]).toString('utf8');
   } catch { throw new HttpError(409, 'authorization_required', '持续授权无法解锁，请检查服务器主密钥或重新授权'); }

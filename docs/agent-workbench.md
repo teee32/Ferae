@@ -1,6 +1,6 @@
-# Agent Workbench v1 开发指南
+# Ferae Agent Workbench 开发指南
 
-Workbench 是独立的 HTTP 服务，使用专用工作区、Bearer 和 SQLite。下面的 CLI 示例保存两版 Markdown，要求工具基于第二版生成候选，再拒绝两份建议并下载原稿。服务不挂载产品界面。
+Workbench 是独立的 HTTP 服务，使用专用工作区、Bearer 和 SQLite。接口版本为 `/api/v1`。下面的 CLI 示例保存两版 Markdown，要求工具基于第二版生成候选，再拒绝两份建议并下载原稿。服务不挂载产品界面。
 
 ## 只启动工作台
 
@@ -45,16 +45,16 @@ workbench_api /catalog | jq '.templates'
 space=$(workbench_api /workspaces '{"title":"写作验收"}' | jq -r .id)
 root="/workspaces/$space"
 session=$(workbench_api "$root/sessions" '{"title":"第一章"}' | jq -r .id)
-v1=$(workbench_api "$root/versions" '{"name":"chapter.md","media":"text/markdown","base":null,"content":"我走了。"}' | jq -r .id)
-v2=$(jq -nc --arg base "$v1" '{name:"chapter.md",media:"text/markdown",base:$base,content:"我留下，等潮水退去。"}' | workbench_api "$root/versions" - | jq -r .id)
-job=$(jq -nc --arg session "$session" --arg edit "$v2" '{session:$session,goal:"基于末句试写两个收尾",template:"outline",tools:["outline_endings"],inputs:[$edit]}' | workbench_api "$root/tasks" - | jq -r .id)
+original=$(workbench_api "$root/versions" '{"name":"chapter.md","media":"text/markdown","base":null,"content":"我走了。"}' | jq -r .id)
+edited=$(jq -nc --arg base "$original" '{name:"chapter.md",media:"text/markdown",base:$base,content:"我留下，等潮水退去。"}' | workbench_api "$root/versions" - | jq -r .id)
+job=$(jq -nc --arg session "$session" --arg edit "$edited" '{session:$session,goal:"基于末句试写两个收尾",template:"outline",tools:["outline_endings"],inputs:[$edit]}' | workbench_api "$root/tasks" - | jq -r .id)
 workbench_api "$root/tasks/$job/events?after=0"
 result=$(workbench_api "$root/tasks/$job")
-echo "$result" | jq -e --arg v "$v2" '.steps[0].inputs == [$v] and .status == "waiting"'
+echo "$result" | jq -e --arg v "$edited" '.steps[0].inputs == [$v] and .status == "waiting"'
 candidate=$(echo "$result" | jq -r '.steps[0].outputs[0]')
-workbench_api "$root/versions/$v2/diff/$candidate"
+workbench_api "$root/versions/$edited/diff/$candidate"
 workbench_api "$root/tasks/$job/review" '{"choice":null}'
-workbench_api "$root/versions/$v2/content" > "chapter-$v2.md"
+workbench_api "$root/versions/$edited/content" > "chapter-$edited.md"
 ```
 
 保存返回的 `id` 是新版本。把这个值放进 inputs，不能用会话摘要、旧的 head 或最近一次模型输出替代。客户端可从 `GET /workspaces/{space}` 获取 heads、revisions、sessions 与 tasks。用 `POST .../tasks/{task}/continue` 传完整新请求，在原会话创建带父任务的新任务。如要换会话，在同一工作区新建 session，再以所选版本创建任务。模型不会自动收到另一个会话的聊天记录。
@@ -83,7 +83,7 @@ SSE 逐行发送 UTF-8 文本。下例的序号和 UUID 为示意，实际响应
 
 ```text
 id: 17
-data: {"seq":17,"kind":"step","time":1760000000000,"detail":{"tool":"outline_endings","inputs":["<v2>"],"outputs":["<a>","<b>"],"validation":"human"}}
+data: {"seq":17,"kind":"step","time":1760000000000,"detail":{"tool":"outline_endings","inputs":["<edited>"],"outputs":["<a>","<b>"],"validation":"human"}}
 
 id: 18
 data: {"seq":18,"kind":"waiting","time":1760000000001,"detail":{}}
@@ -129,15 +129,17 @@ data: {"seq":18,"kind":"waiting","time":1760000000001,"detail":{}}
 
 ```sh
 npm ci
-node scripts/test-v2-db.mjs
-export VIBE_TEST_WORKBENCH_IMAGE="workbench-contract:$(id -u)-$$"
-docker build -t "$VIBE_TEST_WORKBENCH_IMAGE" tests/workbench
-node --env-file=work/v2-tests/.env --import tsx --test tests/workbench/linux.integration.ts
+node scripts/test-database.mjs
+export FERAE_TEST_WORKBENCH_IMAGE="workbench-contract:$(id -u)-$$"
+docker build -t "$FERAE_TEST_WORKBENCH_IMAGE" tests/workbench
+node --env-file=work/database-tests/.env --import tsx --test tests/workbench/linux.integration.ts
+# 仅清理由上面的命令创建、已独占的临时测试库
+node scripts/test-database.mjs --down
 ```
 
-执行服务另有 `execution/check-workbench.mjs`。使用具备 Node 的专用测试主机和临时环境，在已配置执行服务的机器上运行 `VIBE_EXECUTION_SOCKET=/path/to/test.sock node --import tsx execution/check-workbench.mjs "$TEST_OWNER_UUID" "$TEST_TARGET" workspace`。脚本使用当前目标上的新随机环境，测试结束时删除该环境。
+执行服务另有 `execution/check-workbench.mjs`。使用具备 Node 的专用测试主机和临时环境，在已配置执行服务的机器上运行 `FERAE_EXECUTION_SOCKET=/path/to/test.sock node --import tsx execution/check-workbench.mjs "$TEST_OWNER_UUID" "$TEST_TARGET" workspace`。脚本使用当前目标上的新随机环境，测试结束时删除该环境。
 
-上面的 linux.integration.ts 测试从空 PostgreSQL schema 开始，启动真实执行服务，经原 Fastify 会话创建并配置环境，执行共享的幂等、冲突、取消、二进制取回契约，读取 22 nF 电路，重选电阻、运行 ngspice、核验数据，再注销授权并确认无法下载。
+上面的 linux.integration.ts 测试从空 PostgreSQL schema 开始，启动真实执行服务，经 Fastify 会话创建并配置环境，执行共享的幂等、冲突、取消、二进制取回契约，读取 22 nF 电路，重选电阻、运行 ngspice、核验数据，再注销授权并确认无法下载。
 
 同进程可显式注入 `readingEnvironment(user, projectId, selected)`，每次调用重新检查项目和环境所有者并查询实际程序。独立进程可使用 HTTP 适配器。`tests/workbench/linux.integration.ts` 同时检查这两种连接。默认启动只启用本机执行环境，不持有项目会话。
 
@@ -171,21 +173,20 @@ WORKBENCH_TEST_LAB=1 node --test tests/workbench/restart.mjs
 
 真实模型另测。可直接使用支持工具调用的服务运行 `node --import tsx tests/workbench/live-model.ts`。脚本先写入站台 1，然后手工保存一个随机四位数，要求模型从两个工具中选择并回答，断言精确读取新版和返回正确数字。测试模型可能重复调用或不按格式作答，预算会终止循环。
 
-以下是在 CPU 上复现本地推理的方式。自行准备许可允许使用的 Qwen2.5-1.5B-Instruct Q4_K_M GGUF。历史验证所用模型文件 SHA-256 为 `6a1a2eb6d15622bf3c96857206351ba97e1af16c30d7a74ee38970e434e9407e`。本地测试适配器使用 JSON 语法约束，把小模型的选择翻译成工具调用，并在收到观测后明确提示只返回答案。它只适配这两项合成数据测试。正式服务需接入自己的模型提供商。不要向测试端点提供凭据和真实用户文件。
+在 Linux x64 上按[本地推理准备步骤](agent-harness.md#验证模型和兼容性)安装隔离依赖、核对 Qwen2.5-1.5B-Instruct Q4_K_M 的摘要，并在第一个终端启动 `tests/workbench/local-inference.mjs`。该示例将端口设为 47110。本地测试适配器使用 JSON 语法约束，把小模型的选择翻译成工具调用，并在收到观测后明确提示只返回答案。它只适配文档中的合成数据测试。不要向测试端点提供凭据和真实用户文件。
 
 ```sh
-# 终端 A
-npm install --prefix work/inference node-llama-cpp@3.22.5
-node tests/workbench/local-inference.mjs /path/to/model.gguf
-# 终端 B
-export WORKBENCH_MODEL_URL=http://127.0.0.1:4499/v1
+# 第二个终端
+export WORKBENCH_MODEL_URL=http://127.0.0.1:47110/v1
 export WORKBENCH_MODEL=Qwen2.5-1.5B-Instruct
 node --import tsx tests/workbench/live-model.ts
 # 可选。另执行两次真实续写请求，验证从网页采纳后导出
 node --import tsx tests/workbench/browser.ts --live
+export WORKBENCH_HOME="$PWD/work/test-workbench"
 npm run workbench
-# 终端 C
+# 第三个终端
+export WORKBENCH_HOME="$PWD/work/test-workbench"
 node workbench/smoke.mjs
 ```
 
-Ferae 项目侧的独立消费者验收见[客户端测试矩阵](frontend/testing.md)和[历史页面对照](architecture/client-handoff.md)。
+Ferae 项目侧的独立消费者验收见[客户端测试矩阵](frontend/testing.md)和[客户端接入边界](architecture/client-handoff.md)。

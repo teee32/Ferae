@@ -8,7 +8,7 @@ import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import pg from 'pg';
-import { requireDisposableDatabase } from '../v2/disposable-database.mjs';
+import { requireDisposableDatabase } from '../database/disposable-database.mjs';
 import { LinuxEnvironment, type LinuxManifest } from '../../server/workbench/linux.js';
 import { environmentContract } from './environment-contract.js';
 import { Engine } from '../../server/workbench/engine.js';
@@ -17,7 +17,7 @@ import { circuit } from '../../server/workbench/extensions/circuit.js';
 
 test('project API + Linux broker + unprivileged workspace + ngspice', { timeout: 120000 }, async (t) => {
   requireDisposableDatabase();
-  assert(existsSync('execution/service.py'), 'merge the Linux candidate first');
+  assert(existsSync('execution/service.py'), 'Run from the Ferae checkout root with execution/service.py available');
   const admin = new pg.Client({ connectionString: process.env.DATABASE_URL });
   await admin.connect();
   const schema = 'contract_' + randomBytes(8).toString('hex');
@@ -26,7 +26,7 @@ test('project API + Linux broker + unprivileged workspace + ngspice', { timeout:
     workspace = randomUUID(),
     env = randomUUID();
   const token = randomBytes(32).toString('hex');
-  const directory = resolve('work/v2-tests');
+  const directory = resolve('work/database-tests');
   await mkdir(directory, { recursive: true });
   const dir = await mkdtemp(directory + '/aw-');
   const container = 'aw-' + env;
@@ -66,11 +66,11 @@ test('project API + Linux broker + unprivileged workspace + ngspice', { timeout:
     resolve('execution') + ':/execution:ro',
     '-v',
     dir + ':/test',
-    process.env.VIBE_TEST_WORKBENCH_IMAGE || 'workbench-contract:local',
+    process.env.FERAE_TEST_WORKBENCH_IMAGE || 'workbench-contract:local',
   ]);
-  process.env.VIBE_EXECUTION_SOCKET = dir + '/agent.sock';
-  for (let i = 0; i < 100 && !existsSync(process.env.VIBE_EXECUTION_SOCKET); i++) await delay(50);
-  assert(existsSync(process.env.VIBE_EXECUTION_SOCKET));
+  process.env.FERAE_EXECUTION_SOCKET = dir + '/agent.sock';
+  for (let i = 0; i < 100 && !existsSync(process.env.FERAE_EXECUTION_SOCKET); i++) await delay(50);
+  assert(existsSync(process.env.FERAE_EXECUTION_SOCKET));
   execFileSync('docker', ['exec', container, 'chown', '--reference=/test', '/test/agent.sock']);
   await admin.query('CREATE EXTENSION IF NOT EXISTS vector WITH SCHEMA public');
   await admin.query('CREATE EXTENSION IF NOT EXISTS pg_trgm WITH SCHEMA public');
@@ -111,7 +111,7 @@ test('project API + Linux broker + unprivileged workspace + ngspice', { timeout:
       url: path,
       method: body ? 'POST' : 'GET',
       payload: body,
-      headers: { cookie: 'vibe_session=' + token, origin: config.publicOrigin },
+      headers: { cookie: 'ferae_session=' + token, origin: config.publicOrigin },
     });
     return new Response(new Uint8Array(res.rawPayload), { status: res.statusCode });
   };

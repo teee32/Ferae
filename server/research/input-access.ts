@@ -13,24 +13,29 @@ type Project = { id: string; parent_id: string | null; status: string; readable:
  * Explicitly selected workflow revisions can predate the current head. */
 export async function readableInputs(
   client: PoolClient, actor: Actor, project: string | undefined,
-  inputs: readonly Input[], includeArchived: boolean, current?: ReadonlySet<string>,
+  inputs: readonly Input[], includeArchived: boolean, current?: ReadonlySet<string>, lock = true,
 ): Promise<boolean> {
   if (!inputs.length) return true;
+  const permitted = await inputPermissions(client,actor,project,inputs,includeArchived,current,lock);
+  return inputs.every(permitted);
+}
+
+/** Use one permission graph for a batch of independent source sets in the
+ * same scope. Missing revisions deny the corresponding set only. The
+ * predicate must never survive this transaction. */
+export async function inputPermissions(
+  client: PoolClient, actor: Actor, project: string | undefined,
+  inputs: readonly Input[], includeArchived: boolean, current?: ReadonlySet<string>, lock = true,
+): Promise<(input:Input)=>boolean> {
   const revisions = [...new Set(inputs.map(item => item.revision_id))];
-  const documents = [...new Set(inputs.map(item => item.document_id))];
   const { rows } = await client.query<Source>(`SELECT r.id AS revision_id,r.hash,d.id AS document_id,d.owner_id,d.current_revision_id
     FROM users u JOIN documents d ON d.workspace_id=u.workspace_id JOIN document_revisions r ON r.document_id=d.id
     WHERE u.id=$1 AND u.workspace_id=$2 AND u.active AND r.id=ANY($3::uuid[]) AND ($4 OR d.status='active')
-    ORDER BY d.id,r.id FOR SHARE OF u,d,r`, [actor.id, actor.workspace_id, revisions, includeArchived]);
-  const byRevision = new Map(rows.map(row => [row.revision_id, row]));
-  for (const input of inputs) {
-    const row = byRevision.get(input.revision_id);
-    if (!row || row.document_id !== input.document_id || (input.hash !== undefined && row.hash !== input.hash)
-      || (current?.has(input.revision_id) && row.current_revision_id !== input.revision_id)) return false;
-  }
+    ORDER BY d.id,r.id ${lock ? 'FOR SHARE OF u,d,r' : ''}`, [actor.id, actor.workspace_id, revisions, includeArchived]);
+  const documents = [...new Set(rows.map(row => row.document_id))];
 
   const edges = await client.query<{ document_id: string; project_id: string }>(`SELECT document_id,project_id
-    FROM project_documents WHERE document_id=ANY($1::uuid[]) ORDER BY document_id,project_id FOR SHARE`,
+    FROM project_documents WHERE document_id=ANY($1::uuid[]) ORDER BY document_id,project_id ${lock ? 'FOR SHARE' : ''}`,
   [documents]);
   const linked = new Map<string, string[]>();
   for (const edge of edges.rows) {
@@ -45,9 +50,9 @@ export async function readableInputs(
       SELECT unnest($3::uuid[])
       UNION SELECT p.parent_id FROM projects p JOIN paths ON paths.id=p.id
         WHERE p.workspace_id=$2 AND p.parent_id IS NOT NULL AND p.id IS DISTINCT FROM $4::uuid
-    ) SELECT p.id,p.parent_id,p.status,${projectReadSql('p', '$1', true)} AS readable
+    ) SELECT p.id,p.parent_id,p.status,${projectReadSql('p', '$1', lock)} AS readable
       FROM paths JOIN projects p ON p.id=paths.id WHERE p.workspace_id=$2
-      ORDER BY p.id FOR SHARE OF p`, [actor.id, actor.workspace_id, ids, project ?? null]);
+      ORDER BY p.id ${lock ? 'FOR SHARE OF p' : ''}`, [actor.id, actor.workspace_id, ids, project ?? null]);
   const projects = new Map(paths.rows.map(row => [row.id, row]));
   function allows(start: string) {
     const seen = new Set<string>();
@@ -61,8 +66,13 @@ export async function readableInputs(
     }
     return false;
   }
-  return rows.every(row => {
+  const byRevision = new Map(rows.filter(row => {
     const links = linked.get(row.document_id) ?? [];
     return (!project && row.owner_id === actor.id && (includeArchived || !links.length)) || links.some(allows);
-  });
+  }).map(row=>[row.revision_id,row]));
+  return input => {
+    const row = byRevision.get(input.revision_id);
+    return !!row && row.document_id === input.document_id && (input.hash === undefined || row.hash === input.hash)
+      && (!current?.has(input.revision_id) || row.current_revision_id === input.revision_id);
+  };
 }

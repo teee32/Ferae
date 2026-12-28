@@ -1,12 +1,12 @@
 # Local processing transport
 
-The measurements below use the historical commits in each section. For current Ferae defaults and the comparison using one release, see the [processing configuration](processing-protocol.md) and [performance report](architecture/performance.md).
+The tables record earlier comparisons of file-backed and bounded transports. Recheck performance on your build before changing a processor. For current Ferae defaults and the comparison using one release, see the [processing configuration](processing-protocol.md) and [performance report](architecture/performance.md).
 
 The Node host continues to own the durable job, selected processor, source identity and publication fence. The Rust worker runs one request at a time in its own process. The [protocol](processing-protocol.md) keeps its engine and algorithm identities. The new capability changes how an existing operation gets its bytes.
 
 ## Where the writes came from
 
-The reference was `a9e1be1baf9238c8eb42233776da84826097791b`. Its paired import used 1,000 synthetic Markdown originals, 100,000 blocks, two upload callers, one batch consumer, one processor slot and two application CPUs. The measured pipeline included restart and fault handling. It excluded PostgreSQL resources.
+An earlier paired import used 1,000 synthetic Markdown originals, 100,000 blocks, two upload callers, one batch consumer, one processor slot and two application CPUs. The measured pipeline included restart and fault handling. It excluded PostgreSQL resources.
 
 | Median of three batches per arm | TypeScript | File-backed Rust combination |
 | --- | ---: | ---: |
@@ -37,21 +37,17 @@ Each 110,600-byte sample has 110,000 UTF-16 units. The old split request wrote a
 
 ## Reproducing a local comparison
 
-Prepare two clean checkouts, the candidate in the current directory and the reference in `../reference`. Use Node 24 and a clean shell without inherited service or processor settings. The probe reads `VIBE_PROCESSING_WORKER`. Store reports outside both checkouts so redirection does not mark the source as modified. Run the probe serially. No database, endpoint or real user document is required.
+Run from the repository root with Node 24 and the pinned toolchain. The probe creates synthetic input and needs no database. Use a new results directory on each run.
 
 ```sh
-set -eu
-out=$(mktemp -d)
-(cd ../reference && npm ci && cargo build --release --locked -p vibe-processing-worker)
 npm ci
-cargo build --release --locked -p vibe-processing-worker
-VIBE_PROCESSING_WORKER="$PWD/target/release/vibe-processing-worker" \
-  node --import tsx scripts/profile-transport.ts --samples 20 > "$out/candidate.json"
-VIBE_PROCESSING_WORKER="$PWD/../reference/target/release/vibe-processing-worker" \
-  node --import tsx scripts/profile-transport.ts --samples 20 --source ../reference > "$out/reference.json"
-VIBE_PROCESSING_WORKER="$PWD/target/release/vibe-processing-worker" \
-  node --import tsx scripts/profile-transport.ts --diagnostics --samples 20 > "$out/diagnostic.json"
+cargo build --release --locked -p ferae-processing-worker
+mkdir -p work/benchmarks
+node --import ./scripts/env-test.mjs --import tsx scripts/profile-transport.ts --samples 20 > work/benchmarks/transport.json
+node --import ./scripts/env-test.mjs --import tsx scripts/profile-transport.ts --samples 20 --diagnostics > work/benchmarks/transport-diagnostics.json
 ```
+
+To compare another trusted checkout, install its dependencies, build its worker, then run the same probe with `--source` pointing to its root. Unset `FERAE_PROCESSING_WORKER` so each checkout uses its own binary. On Linux use the same available CPU mask, slot count and input size for each run.
 
 The probe fixes the first input from `benchmark-import-scale.ts` and validates its SHA-256. It compares the exact order, text, spans and IDs from the TypeScript and Rust implementations and checks the assembled file byte for byte. The assembly case measures the Rust adapter. The TypeScript upload path remains part of the durable import benchmark. Use `--blocks 1000` for a larger input or `--operation structure-rust` to isolate a module. Keep diagnostic, system call tracing and uninstrumented runs separate.
 
@@ -59,7 +55,7 @@ The probe records one excluded warmup per operation, raw elapsed and Node CPU sa
 
 ## Optional instrumentation
 
-An internal observer may subscribe to `node:diagnostics_channel` on `vibe.processing.transport`. Messages contain `operation`, `phase`, `elapsedMs` and, when available, `cpuMs`, `bytes`, `files`, `inline` or `reused`. The host forwards only known numeric worker timings. No input text, local path, credential or user ID is required.
+An internal observer may subscribe to `node:diagnostics_channel` on `ferae.processing.transport`. Messages contain `operation`, `phase`, `elapsedMs` and, when available, `cpuMs`, `bytes`, `files`, `inline` or `reused`. The host forwards only known numeric worker timings. No input text, local path, credential or user ID is required.
 
 | Phase | Measurement boundary |
 | --- | --- |
@@ -79,7 +75,7 @@ The nested phases overlap. Node CPU is process-wide. The native timings are wall
 
 ## Same-core transport measurements
 
-Linux, Node v24.22.1, CPU affinity 4, one Rust slot. The same probe ran serially on clean worktrees. The reference above used the original worker. The adapter at `374fddf2326fb88edb5cb05b0ed40c71ea3b489f` used the unchanged Rust release built at `f850ea27b57433b6859387befe3d4d54ae6f280c`. The input was file 0 of the import fixture. Every output digest matched across versions. The TypeScript, decoding and AST rows below are unchanged controls.
+Linux, Node v24.22.1, CPU affinity 4, one Rust slot. The same probe ran serially on clean worktrees. The file-backed reference and the bounded transport used their respective adapters and worker builds. The input was file 0 of the import fixture. Every output digest matched across versions. The TypeScript, decoding and AST rows below are unchanged controls.
 
 | 100 blocks, 20 warm calls each | Reference P50 / P95, ms | New P50 / P95, ms | Node CPU P50, ms, old → new | Storage written per call, KiB, old → new |
 | --- | ---: | ---: | ---: | ---: |

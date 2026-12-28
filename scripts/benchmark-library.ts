@@ -5,8 +5,8 @@ import pg from 'pg';
 
 // This is an infrastructure benchmark with synthetic text, not a claim about
 // real-book parsing, OCR quality or model retrieval relevance.
-if (process.env.VIBE_INTEGRATION_TESTS !== '1' || !process.env.DATABASE_URL || !new URL(process.env.DATABASE_URL).pathname.endsWith('_test')) {
-  throw new Error('Use the disposable *_test database with VIBE_INTEGRATION_TESTS=1');
+if (process.env.FERAE_INTEGRATION_TESTS !== '1' || !process.env.DATABASE_URL || !new URL(process.env.DATABASE_URL).pathname.endsWith('_test')) {
+  throw new Error('Use the disposable *_test database with FERAE_INTEGRATION_TESTS=1');
 }
 const originalUrl=process.env.DATABASE_URL;
 const admin=new pg.Client({connectionString:originalUrl}); await admin.connect();

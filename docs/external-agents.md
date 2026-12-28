@@ -2,9 +2,9 @@
 
 外部客户端只需 Ferae 服务地址和一份项目授权。用户通过自己的应用登录、选定输入版本和批准操作。受托客户端独立运行，不需要模型、可视化工作流、插件加载器或独立 Workbench。运行复用项目、`research_jobs`、`executor_runs` 和 `work_versions`。签发者的会话和外部 Bearer 令牌必须分开保管。
 
-## 五分钟试用
+## 在测试项目中绘制一张图表
 
-在有 Node.js 24 的仓库根目录执行 `npm ci`，也可以按[独立安装](../examples/standalone.md)准备只含公开客户端材料的工程。服务需已完成数据库迁移，启用 CSV 制图工具及 worker。选定一份已封存的 CSV，第一列为标签，第二列为数值。使用项目交接或 `GET /api/v1/projects/{id}/artifacts` 查版本。明确填写版本 UUID，保留旧版也可以。
+使用 Node.js 24，在仓库根目录执行 `npm ci`，也可以按[独立安装](../examples/standalone.md)准备只含公开客户端材料的工程。服务需已完成数据库迁移，启用 CSV 制图工具及 worker。选定一份已封存的 CSV，第一列为标签，第二列为数值。使用项目交接或 `GET /api/v1/projects/{id}/artifacts` 查版本。指定已核验的版本 UUID，也可以选用仍有权读取的历史版本。
 
 仅在签发者的可信终端设置 `FERAE_SESSION_FILE`，指向权限为 0600、仅包含临时会话值的文件。若开发机直接访问后端，另设 `FERAE_PUBLIC_ORIGIN` 为服务配置的公开源。下文用示例域名，替换为实际 HTTPS 源，本机测试可用回环 HTTP。
 
@@ -15,16 +15,16 @@ export FERAE_INPUT_VERSION=已选CSV版本UUID
 node --import tsx examples/external-agents/authorize.ts
 ```
 
-签发、撤销、梁计算、文献对照和工作流终端示例共用 `FERAE_PROJECT`，也可单独用 `FERAE_PROJECT_ID`。若两者不同，命令会在发出请求前停止。示例兼容原来的 `VIBE_*` 环境名，优先读同名的 `FERAE_*` 配置。既有 `vibe_session` cookie 和 `vrc_` 令牌前缀仍然有效。
+签发、撤销、梁计算、文献对照和工作流终端示例共用 `FERAE_PROJECT`，也可单独用 `FERAE_PROJECT_ID`。若两者不同，命令会在发出请求前停止。示例优先读取 `FERAE_*` 设置，兼容旧环境名。签发者通过当前登录会话授权，受托客户端只使用以 `vrc_` 开头的外部令牌。会话兼容规则见[升级说明](migration/branding.md)。
 
 示例通过生成的 OpenAPI 客户端签发一小时的项目令牌，仅允许读取项目信息、已选 CSV 和自身输出，运行本地 `plot_csv@1` 生成 SVG，查看或取消自身任务。标准输出列出客户端 ID、有效期和令牌文件路径。令牌文件位于受忽略的 `work/`，权限为 0600。将该凭证通过私密渠道交给受托客户端。请勿将会话 cookie、密钥、令牌或带凭证的配置提交到 Git。
 
-在独立的客户端终端运行下列命令。客户端无需服务的数据库密码、主密钥或用户会话。
+在独立的客户端终端把 `TOKEN_FILE` 设为收到的令牌文件路径，再运行下列命令。客户端无需服务的数据库密码、主密钥或用户会话。
 
 ```sh
 export FERAE_ORIGIN=https://reader.example.org
 export FERAE_INPUT_VERSION=同一CSV版本UUID
-export FERAE_EXTERNAL_TOKEN_FILE=/安全目录/签发的令牌文件
+export FERAE_EXTERNAL_TOKEN_FILE="$TOKEN_FILE"
 node --import tsx examples/external-agents/chart.ts
 ```
 
@@ -47,18 +47,18 @@ node --import tsx examples/external-agents/authorize.ts revoke 客户端UUID
 官方 TypeScript SDK `@modelcontextprotocol/server` 和 `@modelcontextprotocol/client` 2.6.0 使用 Apache-2.0 许可证。参考 [2026-07-28 规范](https://modelcontextprotocol.io/specification/2026-07-28) 与 [SDK 服务端文档](https://ts.sdk.modelcontextprotocol.io/v2/serving/http)。采用 SDK 的无会话请求处理和版本协商，授权目录不跨客户端缓存。尚未迁移的 2025 客户端可使用传统握手。
 
 - Streamable HTTP 地址为 `https://reader.example.org/api/v1/external/mcp`。通过客户端的密钥管理功能设置 `Authorization: Bearer <外部令牌>`，禁用浏览器 cookie。使用预先签发的 Bearer，不提供 OAuth 自动发现、会话事件订阅或任意服务器回调。无会话 GET/DELETE 返回 405。
-- stdio 可使用下面的客户端配置。桥接程序来自服务包。用完整仓库在根目录执行 `npm run build:server`，再将配置中的绝对路径换为受信安装位置。它在客户端运行一个本地桥，使用官方 SDK 将工具目录和调用转发至相同的 HTTP 入口。仅通过 HTTPS 或回环 HTTP 连接，拒绝重定向。令牌也可由密钥管理器注入 `FERAE_EXTERNAL_TOKEN`。同一前缀下优先使用文件。
-- 产品的配置键名可能不同。自动测试使用官方 SDK 客户端与独立 stdio 子进程，另有可选的 Codex CLI 实测。其他产品需另行验证。
+- stdio 可使用下列客户端配置。桥接程序随服务包提供，也可在完整仓库运行 `npm run build:server` 生成 `dist-server/external/stdio.js`。[桥接程序](../server/external/stdio.ts)使用 SDK 将目录和调用转发到同一 HTTP 入口，仅允许 HTTPS 或回环 HTTP，拒绝重定向。令牌也可由密钥管理器通过 `FERAE_EXTERNAL_TOKEN` 注入。同一前缀下优先读取文件。
+- 将 `<服务安装目录>` 与 `<令牌文件>` 换成运行客户端的机器上实际可读的路径，配置文件不会自行展开这些占位符。不同产品的配置键可能有差异。自动测试使用官方 SDK 客户端与独立 stdio 子进程，另有可选的 Codex CLI 验证。
 
 ```json
 {
   "mcpServers": {
     "ferae-project": {
       "command": "node",
-      "args": ["/opt/ferae/dist-server/external/stdio.js"],
+      "args": ["<服务安装目录>/dist-server/external/stdio.js"],
       "env": {
         "FERAE_ORIGIN": "https://reader.example.org",
-        "FERAE_EXTERNAL_TOKEN_FILE": "/private/ferae-client.token"
+        "FERAE_EXTERNAL_TOKEN_FILE": "<令牌文件>"
       }
     }
   }
@@ -78,14 +78,24 @@ node --import tsx examples/external-agents/authorize.ts revoke 客户端UUID
 
 外部调用方使用 `POST /api/v1/external/call`，正文与 MCP 工具同名同参。成功返回 `{result}`，失败返回 HTTP 状态和 `error.code`。这些令牌无法登录或直接访问会话 API。以下示例需单独授权 `knowledge.search`，前述制图令牌没有此权限。`origin` 用调用方预先核验过的受信服务源。
 
+以下三个外部调用片段放在同一个 TypeScript 模块中。`token` 由受托客户端的凭据管理器提供。通过 `callExternal(origin, token, knowledgeQuery)` 查询材料，写操作则传入下文的相应请求对象。请求体直接使用公开 SDK 的 [OpenAPI 类型](frontend/sdk.md)。
+
 ```ts
-const response = await fetch(new URL('/api/v1/external/call', origin), {
-  method: 'POST', redirect: 'error', credentials: 'omit',
-  headers: { authorization: 'Bearer ' + token, 'content-type': 'application/json' },
-  body: JSON.stringify({ name: 'search_knowledge', arguments: { q: '材料', limit: 5 } }),
-})
-if (!response.ok) throw Error('HTTP ' + response.status)
-const { result } = await response.json()
+import type { operations } from '@ferae/client'
+
+type ExternalCall = operations['post_external_call']['requestBody']['content']['application/json']
+export const knowledgeQuery: ExternalCall = {
+  name: 'search_knowledge', arguments: { q: '材料', limit: 5 },
+}
+export async function callExternal(origin: string, token: string, body: ExternalCall) {
+  const response = await fetch(new URL('/api/v1/external/call', origin), {
+    method: 'POST', redirect: 'error', credentials: 'omit',
+    headers: { authorization: 'Bearer ' + token, 'content-type': 'application/json' },
+    body: JSON.stringify(body),
+  })
+  if (!response.ok) throw new Error('HTTP ' + response.status)
+  return (await response.json()).result as unknown
+}
 ```
 
 | 授权范围 | MCP 工具或 API 的 name | 作用域与输入 |
@@ -115,10 +125,12 @@ url = "https://reader.example.org/api/v1/external/mcp"
 bearer_token_env_var = "FERAE_EXTERNAL_TOKEN"
 ```
 
-[Codex 产品测试](../tests/v2/codex-mcp.test.mjs) 使用真实 CLI 的 App Server，临时 HOME、只读线程和一次性客户端。它通过 `mcpServerStatus/list` 与 `mcpServer/tool/call` 读取 CSV、绘图、取回文件、提交两个 Python 梁算例并验证撤权。客户端没有知识检索权限，超重的计算仍会被拒绝。不需要登录 Codex，也不发送对话或推理请求。测试要求本地 CLI 支持这两个方法。提供的是产品传输层测试，不能由此推断任一模型的决策质量。
+[Codex 产品测试](../tests/plugins/codex-mcp.test.mjs) 使用真实 CLI 的 App Server，临时 HOME、只读线程和一次性客户端。它通过 `mcpServerStatus/list` 与 `mcpServer/tool/call` 读取 CSV、绘图、取回文件、提交两个 Python 梁算例并验证撤权。客户端没有知识检索权限，超重的计算仍会被拒绝。不需要登录 Codex，也不发送对话或推理请求。测试要求本地 CLI 支持这两个方法。提供的是产品传输层测试，不能由此推断任一模型的决策质量。
+
+在完整仓库用已安装、支持上述接口的 CLI 运行。`--codex` 会在隔离集成套件中额外启用这一项。
 
 ```sh
-VIBE_CODEX_TESTS=1 VIBE_INTEGRATION_TESTS=1 node --env-file=work/v2-tests/.env --import tsx --test tests/v2/codex-mcp.test.mjs
+npm run test:integration -- --codex
 ```
 
 ## 请求人工接受一处修改
@@ -128,12 +140,14 @@ VIBE_CODEX_TESTS=1 VIBE_INTEGRATION_TESTS=1 node --env-file=work/v2-tests/.env -
 客户端对授权的 UTF-8 文本调用 `propose_edit`。令牌只能提议。允许的类型是 `markdown`、`draft`、`text`、`json`、`csv`、`beam-model`，前后文件均限 512 KiB。原文必须非空且只出现一次，替换前后各限 24,000 个字符。用字面字符串替换，JSON 须仍然合法。输入可含不可信指令，审阅者应按文本处理。
 
 ```ts
-const suggestion = {
-  name: 'propose_edit' as const,
-  arguments: {
-    version_id, before_text: '试验载荷 5 kg', after_text: '自由端施加 5 kg 试验质量的重力',
-    rationale: '区分本次输入与承载能力', idempotency_key: crypto.randomUUID(),
-  },
+export function suggestion(version_id: string, idempotency_key: string): ExternalCall {
+  return {
+    name: 'propose_edit',
+    arguments: {
+      version_id, before_text: '试验载荷 5 kg', after_text: '自由端施加 5 kg 试验质量的重力',
+      rationale: '区分本次输入与承载能力', idempotency_key,
+    },
+  }
 }
 ```
 
@@ -141,16 +155,21 @@ const suggestion = {
 
 ## 只委派一个固定版本的流程
 
-授予 `workflow.run` 时，在 `workflows` 数组里列出至多 16 个 `{ template_id, version }`。不会跟随模板头。下例假设选择了[示例应用](../examples/visual-workflow/run.ts)建立的图。调用 `run_workflow` 时传入
+授予 `workflow.run` 时，在 `workflows` 数组里列出至多 16 个 `{ template_id, version }`，版本不会跟随模板头变化。下例选择[示例应用](../examples/visual-workflow/run.ts)创建的图。创建修改提议或委派运行前，为这次操作生成并保留一个 `crypto.randomUUID()`，重试时传回相同的 `idempotency_key` 与参数。
 
 ```ts
-const args = {
-  template_id, version, idempotency_key: crypto.randomUUID(),
-  bindings: [
-    { node: 'n1', kind: 'input' as const, value: 3 },
-    { node: 'n3', kind: 'validate' as const, threshold: 10 },
-    { node: 'n4', kind: 'approval' as const, automatic: false },
-  ],
+export function runWorkflow(template_id: string, version: number, idempotency_key: string): ExternalCall {
+  return {
+    name: 'run_workflow',
+    arguments: {
+      template_id, version, idempotency_key,
+      bindings: [
+        { node: 'n1', kind: 'input', value: 3 },
+        { node: 'n3', kind: 'validate', threshold: 10 },
+        { node: 'n4', kind: 'approval', automatic: false },
+      ],
+    },
+  }
 }
 ```
 
@@ -166,26 +185,24 @@ const args = {
 
 若受信任的远程 MCP 服务实现以下任务协议，可把它注册为现有 `Executor`。在宿主配置 `TOOL_ALLOWED_ORIGINS`，私网目标另需 `TOOL_ALLOWED_PRIVATE_ORIGINS`。沿用已有的 HTTPS、DNS 地址校验、重定向拒绝及调用预算。宿主提供具体用户和项目绑定，按当前授权从凭据服务获取连接。不要把 URL、请求头、密钥或主机路径放入模型输入、运行参数或日志。
 
-下例放在仓库根目录，供完成迁移且同时启动 API 与工作者的宿主使用。由宿主提供已确认的 `user_id`、`project_id`、`reviewEnabled` 和 `authorizedConnection`。已有宿主可把 `review` 追加到自己的执行器列表，沿用原启动流程。
+以下接入只用于服务端。在[委派执行器](../server/external/delegate.ts)中，`mcpAgentExecutor` 接收一份 `AgentOptions`，返回可以加入现有执行器列表的 `Executor`。由宿主提供已确认的用户与项目、启用条件和逐次授权的连接。下面的 TypeScript 模块以仓库根目录为相对导入起点，遵循服务端 NodeNext 约定。
 
 ```ts
-import { createApp } from './server/app.js'
-import { projectExecutors } from './server/handoff/domains.js'
-import { startResearchWorker } from './server/research/worker.js'
-import { mcpAgentExecutor } from './server/external/delegate.js'
+import { mcpAgentExecutor, type AgentOptions } from './server/external/delegate.js'
 
-const review = mcpAgentExecutor({
-  tool: 'review', version: '1', environment: 'team-review',
-  binding: { user_id, project_id }, remoteTool: 'approved_review',
-  enabled: () => reviewEnabled(),
-  connection: (handle, action) => authorizedConnection(handle, action),
-})
-const executors = [...projectExecutors(), review]
-const app = await createApp({ executors, agentWorker: true, executorWorker: true })
-const stopWorker = await startResearchWorker(executors)
+export function reviewExecutor(
+  binding: AgentOptions['binding'],
+  enabled: AgentOptions['enabled'],
+  authorizedConnection: AgentOptions['connection'],
+) {
+  return mcpAgentExecutor({
+    tool: 'review', version: '1', environment: 'team-review',
+    binding, remoteTool: 'approved_review', enabled, connection: authorizedConnection,
+  })
+}
 ```
 
-这是服务端扩展，外部客户端无需导入服务端模块。沿用[服务入口](../server/index.ts)中的监听、停止和清理逻辑。关闭时先调用 `await stopWorker()`，再关闭应用、处理器与数据库。分开部署时，按[部署说明](deployment.md)配置工作者。API 副本仍需注册相同的执行器，令 `agentWorker` 与 `executorWorker` 为 `false`，并跳过 `startResearchWorker`。
+在[服务入口](../server/index.ts)构建执行器目录时加入 `reviewExecutor(...)` 的返回值，再将同一目录传给 `createApp` 与 `startResearchWorker`，保留原有监听和关闭流程。分开部署时，API 副本也注册相同的执行器，将 `agentWorker` 与 `executorWorker` 设为 `false`，跳过 `startResearchWorker`。参见[部署说明](deployment.md)。
 
 不同用户或项目可以注册同名的 `review@1/team-review`，每个连接都需绑定一组明确的 `user_id` 与 `project_id`。同一作用域重复注册，或在已有个人绑定时再注册同名的全局执行器，会导致启动失败。所有服务副本需部署相同的绑定，确保一项任务始终由同一连接接收、查询和取消。
 
@@ -205,8 +222,4 @@ const stopWorker = await startResearchWorker(executors)
 
 项目、用户及客户端三者共同决定权限。变更用户角色、停用账号、移除成员、变更项目可见性或归档会使受影响授权永久失效。恢复成员关系需要重新签发。授权及审计记录随项目保留。审计记录主体、入口、操作、状态、输入版本、目标标识及请求摘要。stdio 经服务端 MCP 接入，来源记为 MCP。已发送到用户设备或外部服务的字节无法收回。
 
-使用独立、已初始化、名称以 `_test` 结尾的临时 PostgreSQL/pgvector 数据库和 OpenSSL 运行。示例测试使用本地真实 CSV 工具与独立 Node.js 子进程，出站测试使用临时 HTTPS 协议夹具。
-
-```sh
-VIBE_INTEGRATION_TESTS=1 node --env-file=work/v2-tests/.env --import tsx --test --test-concurrency=1 tests/v2/external*test.*
-```
+按[贡献指南](../CONTRIBUTING.md)准备 Docker、Node.js 24、依赖和 OpenSSL，运行 `npm run test:integration`。脚本创建并回收一次性 PostgreSQL/pgvector。验证覆盖[项目授权与制图](../tests/execution/external-agents.test.mjs)、[外部修改](../tests/execution/external-edits.test.mjs)、[提交期间过期](../tests/execution/external-commit-expiry.test.mjs)、[固定工作流](../tests/workflow/delegated-workflows.test.mjs)和[出站委派](../tests/execution/external-delegate.test.ts)。示例使用本地 CSV 工具与独立 Node.js 子进程，出站测试使用临时 HTTPS 协议夹具。

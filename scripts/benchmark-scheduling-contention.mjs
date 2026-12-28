@@ -184,7 +184,7 @@ const waitUntil = async ready => {
 
 export async function wakeups({ db, user, workspace, measure, load, localBudget, project, history }) {
   process.env.INDEX_ENRICHMENT_ENABLED = 'false';
-  process.env.VIBE_TEXT_PROCESSOR = 'legacy';
+  process.env.FERAE_TEXT_PROCESSOR = 'legacy';
   const { enqueueParse } = await load('research/enqueue');
   const { startResearchWorker } = await load('research/worker');
   const { localQueues } = await load('research/availability');

@@ -8,14 +8,14 @@ import { localBudget } from '../server/scheduling/budget.js';
 import { runImportTrial } from './benchmark-import-scale.js';
 
 const admission: unknown[] = [];
-channel('vibe.scheduling.admission').subscribe(message => {
+channel('ferae.scheduling.admission').subscribe(message => {
   if (admission.length < 16_384) admission.push(message);
 });
-const requested = process.env.VIBE_BATCH_SLOTS;
+const requested = process.env.FERAE_BATCH_SLOTS;
 assert.ok(process.argv.includes('--child') && requested && ['1', '2', '4', '8', 'auto'].includes(requested));
 const budget = localBudget();
 const pool = Number(process.env.DATABASE_POOL_SIZE ?? 12);
-const dynamicMax = Number(process.env.VIBE_BATCH_MAX_SLOTS ?? 4);
+const dynamicMax = Number(process.env.FERAE_BATCH_MAX_SLOTS ?? 4);
 const limits = {
   slots: requested === 'auto' ? dynamicMax : Number(requested),
   cpu: (requested === 'auto' ? 1 : 2) * budget.cpuCores,

@@ -122,7 +122,7 @@ const run = await client.run(tool, { ...target, approval_id: request.id }, key)
 - 确认规则与发布事务使用相同的项目锁。已通过的版本保存当时的规则 ID 与修订。领域执行器还可以用 `evidenceInputs` 指定最终报告需要重新核验的中间测量版本。普通文件分支不会推断每个引用都是测量值。查看[来源图](provenance.md)时，请区分原始检查记录和当前规则。
 - 这些规则保护 Reading 受控的项目运行、项目产物和相关编辑。独立 Workbench 的工具有自己的受信宿主和权限。普通文献上传、用户私笔记和绕过平台直接操作的主机文件不会自动变为经过工程认证的结果。
 
-参考[规则实现](../server/constraints/rules.ts)、[限值测试](../tests/v2/constraints.test.ts)、[真实数据库并发与撤权测试](../tests/v2/constraint-project.test.mjs)、[审批撤销](../tests/v2/approval-revocation.test.mjs)和[外部文件建议](external-agents.md)。
+参考[规则实现](../server/constraints/rules.ts)、[限值测试](../tests/research/constraints.test.ts)、[真实数据库并发与撤权测试](../tests/research/constraint-project.test.mjs)、[审批撤销](../tests/workflow/approval-revocation.test.mjs)和[外部文件建议](external-agents.md)。
 
 ## 一次确认多组不同的参数
 

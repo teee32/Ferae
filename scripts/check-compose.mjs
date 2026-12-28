@@ -20,9 +20,19 @@ function render(overlays = [], profiles = [], extra = {}) {
   }));
   const { services, networks } = config;
   // Deployed volume and secret paths must stay stable across the brand change.
-  assert.equal(config.name, 'vibe-reading');
+  const project = extra.COMPOSE_PROJECT_NAME ?? 'vibe-reading';
+  const database = extra.FERAE_POSTGRES_DB ?? 'vibe';
+  assert.equal(config.name, project);
+  assert.equal(services.app.environment.DATABASE_NAME, database);
+  assert.equal(services.app.environment.DATABASE_USER, database);
+  assert.equal(services.db.environment.POSTGRES_USER, database);
+  assert.equal(services.db.environment.POSTGRES_DB, database);
+  if (services.backup) {
+    assert.equal(services.backup.environment.PGDATABASE, database);
+    assert.equal(services.backup.environment.PGUSER, database);
+  }
   for (const name of ['app_data', 'postgres_data'])
-    assert.equal(config.volumes[name].name, 'vibe-reading_' + name);
+    assert.equal(config.volumes[name].name, project + '_' + name);
   assert.deepEqual(Object.keys(services.db.networks), ['backend']);
   assert.ok(!services.db.ports?.length);
   assert.equal(services.app.ports[0].host_ip, '127.0.0.1');
@@ -63,6 +73,8 @@ function render(overlays = [], profiles = [], extra = {}) {
 }
 
 assert.deepEqual(Object.keys(render()).sort(), ['app', 'db']);
+render([], ['backup'], { COMPOSE_PROJECT_NAME: 'ferae', FERAE_POSTGRES_DB: 'ferae' });
+render([], ['backup'], { COMPOSE_PROJECT_NAME: 'my-existing-library' });
 const local = render([], ['pdf', 'https', 'backup', 'latex', 'ollama'], { PDF_SERVICE_URL: 'http://pdf:8082' });
 assert.equal(local.pdf.image, 'ferae-pdf:local');
 assert.equal(local.pdf.build.dockerfile, 'deploy/pdf/Dockerfile.legacy');
@@ -107,11 +119,11 @@ assert(!external.pdf);
 const mounted = render(['execution', 'plugin-catalog', 'pdf-full'], ['worker', 'latex'], {
   ...split, FERAE_EXECUTION_GID: '1515', FERAE_PLUGIN_CATALOG_DIR: '/srv/approved-catalog',
 });
-for (const target of ['/run/vibe-execution', '/opt/vibe-plugin-catalog'])
+for (const target of ['/run/ferae-execution', '/opt/ferae-plugin-catalog'])
   assert.equal(mounted.worker.volumes.find(m => m.target === target).read_only, true);
 assert.deepEqual(mounted.worker.group_add, ['1515']);
-assert.equal(mounted.worker.volumes.find(m => m.target === '/opt/vibe-plugin-catalog').source, '/srv/approved-catalog');
-assert.equal(mounted.worker.environment.FERAE_EXECUTION_SOCKET, '/run/vibe-execution/service.sock');
+assert.equal(mounted.worker.volumes.find(m => m.target === '/opt/ferae-plugin-catalog').source, '/srv/approved-catalog');
+assert.equal(mounted.worker.environment.FERAE_EXECUTION_SOCKET, '/run/ferae-execution/service.sock');
 
 for (const current of [false, true]) {
   const legacy = render(['execution', 'plugin-catalog'], [], {
@@ -119,7 +131,7 @@ for (const current of [false, true]) {
     ...(current ? { FERAE_EXECUTION_GID: '1717', FERAE_PLUGIN_CATALOG_DIR: '/srv/current' } : {}),
   });
   assert.deepEqual(legacy.app.group_add, [current ? '1717' : '1414']);
-  assert.equal(legacy.app.volumes.find(m => m.target === '/opt/vibe-plugin-catalog').source, current ? '/srv/current' : '/srv/previous');
+  assert.equal(legacy.app.volumes.find(m => m.target === '/opt/ferae-plugin-catalog').source, current ? '/srv/current' : '/srv/previous');
 }
 
 // Compose normalizes a blank bind source to the checkout. A missing path must
@@ -127,10 +139,10 @@ for (const current of [false, true]) {
 for (const options of [{}, { FERAE_EXECUTION_DIR: '', FERAE_PLUGIN_CATALOG_DIR: '', FERAE_EXECUTION_GID: '' }]) {
   const { app } = render(['execution', 'plugin-catalog'], [], options);
   assert.deepEqual(app.group_add, ['ferae-missing-execution-gid']);
-  const catalog = app.volumes.find(m => m.target === '/opt/vibe-plugin-catalog');
+  const catalog = app.volumes.find(m => m.target === '/opt/ferae-plugin-catalog');
   assert.equal(catalog.source, '/dev/null/ferae-missing-plugin-catalog');
   assert(!catalog.bind.create_host_path);
-  assert.equal(app.volumes.find(m => m.target === '/run/vibe-execution').source, '/run/vibe-execution');
+  assert.equal(app.volumes.find(m => m.target === '/run/ferae-execution').source, '/run/vibe-execution');
 }
 
 for (const root of ['', '/srv/static/frontend']) {

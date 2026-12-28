@@ -10,7 +10,7 @@ import { environment } from '../server/workbench/extensions/manifest.ts';
 import { Store } from '../server/workbench/store.ts';
 
 const [owner, target, mode = 'container'] = process.argv.slice(2);
-assert.ok(owner && target && process.env.VIBE_TEST_LINUX_FEM === '1', 'Enable only on an authorized test target');
+assert.ok(owner && target && process.env.FERAE_TEST_LINUX_FEM === '1', 'Enable only on an authorized test target');
 const id = randomUUID();
 const binding = { id, owner, target, mode, directory: '' };
 const host = new LinuxEnvironment(async selected => {

@@ -9,10 +9,10 @@ import { join } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { parseArgs } from 'node:util';
 import pg from 'pg';
-import { requireDisposableDatabase } from '../tests/v2/disposable-database.mjs';
+import { requireDisposableDatabase } from '../tests/database/disposable-database.mjs';
 
 requireDisposableDatabase();
-assert.equal(process.env.VIBE_INTEGRATION_TESTS, '1');
+assert.equal(process.env.FERAE_INTEGRATION_TESTS, '1');
 assert.ok(!process.env.DATABASE_URL_FILE && !process.env.DATA_DIR_FILE);
 const { values } = parseArgs({ options: {
   files: { type: 'string', default: '24' }, blocks: { type: 'string', default: '100' },
@@ -34,8 +34,8 @@ function stats(list) {
 // A local postmaster owns its backend and auxiliary processes directly.
 // Sampling is opt-in and must match this database's actual backend.
 async function clusterSampler(observer) {
-  if (!process.env.VIBE_BENCH_POSTGRES_PID) return;
-  const root = Number(process.env.VIBE_BENCH_POSTGRES_PID);
+  if (!process.env.FERAE_BENCH_POSTGRES_PID) return;
+  const root = Number(process.env.FERAE_BENCH_POSTGRES_PID);
   assert.ok(Number.isSafeInteger(root) && root > 1 && process.platform === 'linux');
   const hz = Number(execFileSync('getconf', ['CLK_TCK'], { encoding: 'utf8' }));
   const fieldsOf = stat => stat.slice(stat.lastIndexOf(')') + 2).split(' ');
@@ -178,9 +178,9 @@ const observer = new pg.Client({ connectionString: process.env.DATABASE_URL });
 const url = new URL(process.env.DATABASE_URL);
 url.searchParams.set('options', '-csearch_path=' + schema + ',public');
 url.searchParams.set('application_name', schema);
-const directory = await mkdtemp(join(tmpdir(), 'vibe-persistence-'));
+const directory = await mkdtemp(join(tmpdir(), 'ferae-persistence-'));
 Object.assign(process.env, { DATABASE_URL: url.href, DATA_DIR: directory, INDEX_ENRICHMENT_ENABLED: 'true' });
-for (const module of ['TEXT', 'STRUCTURE', 'FILE', 'EPUB', 'PDF_TEXT']) process.env['VIBE_' + module + '_PROCESSOR'] = 'legacy';
+for (const module of ['TEXT', 'STRUCTURE', 'FILE', 'EPUB', 'PDF_TEXT']) process.env['FERAE_' + module + '_PROCESSOR'] = 'legacy';
 let connected = false, created = false, stop, pool;
 try {
   await observer.connect(); connected = true;

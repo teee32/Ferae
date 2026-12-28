@@ -6,7 +6,7 @@ export type ThreadMessage = ThreadDetail['messages'][number];
 
 type TurnBody = operations['post_threads__id_messages']['requestBody']['content']['application/json'];
 export type MessageInput = Pick<TurnBody, 'question' | 'query_mode' | 'provider_id' | 'embedding_provider_id'
-  | 'document_ids' | 'retrieval_mode'>;
+  | 'document_ids' | 'retrieval_mode' | 'memory'>;
 type SettingsBody = operations['patch_threads__id']['requestBody']['content']['application/json'];
 export type ThreadSettings = Pick<SettingsBody, 'title' | 'provider_id' | 'embedding_provider_id'
   | 'document_ids' | 'retrieval_mode' | 'auto_compact' | 'compact_threshold'>;

@@ -1,6 +1,7 @@
 import { inspectExecution } from '../platform/execution/manifest.js';
 import { resolvedByPlan } from '../platform/execution/schema.js';
 import { inspectDomain } from './domain.js';
+import { readExtension } from './extensions.js';
 import { z } from 'zod';
 import { component, frontmatter, invalid, json, object, readText, string, strings, type Fields, type Files } from './adapter-input.js';
 import { inspectServers } from './adapter-servers.js';
@@ -148,8 +149,9 @@ export function inspectPackage(files: Files, format?: string): NormalizedPackage
       if (field in manifest) reportIgnored(model, field);
     }
   }
-  if (selected === 'agent-plugin' && object(manifest.extensions) && Object.hasOwn(manifest.extensions, 'vibe-domain')) {
-    model.domain = inspectDomain(manifest.extensions['vibe-domain'], files);
+  if (selected === 'agent-plugin') {
+    const extension = readExtension(manifest.extensions, 'ferae-domain');
+    if (extension) model.domain = inspectDomain(extension.value, files, extension.key);
   }
   inspectSkills(files, paths, manifest, model);
   if (selected === 'agent-skill') {

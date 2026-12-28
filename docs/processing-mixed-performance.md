@@ -1,10 +1,27 @@
 # Reading and search during text preparation
 
-The measurements on this page belong to `50cf425492aa04f323254e9be5562cfd310815a6` and its recorded worker. For current Ferae results see [service measurements](architecture/performance.md). Use the [local load guide](local-load.md) to include uploads, queue pressure, tools or CSV assembly.
+## Measure the current checkout
+
+Use the [Linux prerequisites](processing-matrix.md) and a clean checkout. These commands create an isolated local PostgreSQL instance per run and need no existing database or model credentials.
+
+```sh
+npm ci
+cargo build --release --locked -p ferae-processing-worker
+bash scripts/verify-local-load.sh arrivals --matched --fixed-arrivals --smoke
+node scripts/check-mixed-arrivals.mjs work/benchmarks/mixed/smoke.json
+bash scripts/verify-local-load.sh arrivals --matched --fixed-arrivals
+node scripts/check-mixed-arrivals.mjs work/benchmarks/mixed/fixed.json
+```
+
+Both arms use the current API, identical inputs, one processing slot and a yield every 16 records. The fixed schedule starts pairs every 250 ms regardless of completion. It measures blocks, position, position saves and searches. The reviewer checks arrival order, concurrency, dispatch latency, completion time and per-endpoint percentiles. Four warm repetitions alternate arm order. Each arm also starts 20 fresh servers. A smoke run checks just one short warm and one fresh-server pass per arm.
+
+Use `--server-cpus=0,1` with an available CPU list to check masks on the server and sampled children. Use `--unique-queries` to vary search terms. `--diagnose` adds timing instrumentation. These options change the output filename. Preserve each report before reusing its name. For closed-loop requests without position saves, run `bash scripts/verify-local-load.sh arrivals` on the same checkout.
+
+An optional `--reference DIRECTORY` loads code from a clean, trusted Git checkout with installed dependencies, compatible routes, a session-cookie definition in its OpenAPI file and support for the same database schema. It adds a third arm and uses three warm repetitions. Keep `--matched` to share operation IDs and scheduling across all arms. The default comparison needs no reference tree.
+
+## Earlier three-arm experiment
 
 The corrected three-arm experiment completed **1,140 measured authenticated HTTP requests**, 54 warm-up requests, nine warm runs and 15 fresh-server runs without an HTTP or processing failure. All processing arms produced the same output fingerprint. These results **do not accept a default switch to Rust**: pooled warm P95 improved, but individual repetitions and cold position/recent-reading samples exceeded the 10% regression guardrail. Rust also completed fewer background tasks per second and did not achieve a 20% memory improvement.
-
-[Recorded request samples, summaries and provenance](processing-mixed-results.json) preserve the final experiment. The raw report is reproducible at `work/benchmarks/mixed/report.json`; its checksum is included in the tracked JSON. Development smoke runs and an earlier candidate without the current TypeScript yielding policy are excluded.
 
 ## Workload and controls
 
@@ -16,11 +33,11 @@ In the **same Node service process**, one saturated processing slot repeatedly s
 
 | Arm | Processing policy |
 |---|---|
-| Baseline TS | Helpers pinned at `94661605f048356df7adb9c55a5c00b7e3f92135`, synchronous token preparation and whole-array JSON fingerprinting |
-| Optimized TS | Current helpers, reused segmenter, preparation and incremental fingerprinting yield every 16 records |
-| Rust | Current Rust adapter/worker for splitting; the same TypeScript tokenizer and **same 16-record yielding policy** as optimized TS |
+| Baseline TS | Reference TypeScript helpers, synchronous token preparation and whole-array JSON fingerprinting |
+| Optimized TS | Optimized helpers, reused segmenter, preparation and incremental fingerprinting yield every 16 records |
+| Rust | Rust adapter/worker for splitting; the same TypeScript tokenizer and **same 16-record yielding policy** as optimized TS |
 
-The bounded policy matches the current `saveBlocks` implementation; its source hash is recorded. The baseline represents pinned preparation helpers, **not** the complete historical database publication pipeline. All arms use the same current HTTP handlers, authentication and SQL. Rust includes an independent process and asynchronous handoff, so the experiment measures architecture/scheduling as well as language implementation. It does not isolate a pure language speedup.
+The bounded policy followed the `saveBlocks` implementation used in this experiment. The baseline represents pinned preparation helpers, **not** the complete historical database publication pipeline. All arms use the same current HTTP handlers, authentication and SQL. Rust includes an independent process and asynchronous handoff, so the experiment measures architecture/scheduling as well as language implementation. It does not isolate a pure language speedup.
 
 Each warm run excludes three paired route warmups, then records **20 samples for each reading endpoint and 60 search samples**. Three repetitions rotate arm order, producing 60 warm samples per reading endpoint and 180 searches per arm. Five further fresh application/worker processes per arm each issue four requests. OS and PostgreSQL caches are retained: “process-cold” is not a cold filesystem/database test, and position/recent requests follow the first blocks/search pair. Nearest-rank P95 is used; with five cold samples, P95 is their maximum.
 
@@ -76,24 +93,8 @@ Rust's median background throughput is **13.1% lower** than optimized TS. Its ap
 
 Linux `/proc` sampling reconstructs process trees using parent PIDs every approximately 100 ms. It includes the application and its Rust descendants, and separately the existing disposable PostgreSQL process tree. Sampling may miss short peaks and final counters. **Summed PostgreSQL RSS double-counts shared pages**; the combined column is an observed RSS sum, not physical memory consumption or proof of a total-memory saving. The sampler/client is outside those trees; its CPU is retained separately in JSON. PostgreSQL counters could include other clients; other build, browser, packaging and benchmark jobs were held during this corrected run, but the host was shared.
 
-## Environment, scope and reproduction
-
-The application source was `50cf425492aa04f323254e9be5562cfd310815a6`; instrumentation and relevant source hashes are recorded separately and rechecked after the matrix. The measured release worker is the actual jointly built/package-selected binary **`99d9136822bc28b1944285167b0c892f31ebd48b551befececcc90a96a2efdee`**. This does not relabel earlier unloaded microbenchmarks that used the different worker-only build.
+## Experiment environment
 
 The host ran Linux x64, Node `v24.22.1`, PostgreSQL `17.12` and Intel Xeon Platinum 8573C. Application/worker affinity was CPUs `0,1`; client and PostgreSQL retained `0-4`. The shared outer cgroup limits were four CPU-equivalents (`400000 100000`) and 16 GiB (`17179869184`); the application pool remained 12 and processing concurrency one. No limits were increased to obtain the result.
 
 Corpus SHA-256 is `299b9c14681924b1d635b9b0ce3d2c967cbb68b4ec0cfea01b8417665a2d4e2d`; processing input is `449705f69eefa75a4d9aa3a1e64ff08fb493d9fc711926ba72fa8c8a577840b6`; matching output is `644218f0a107cb13b6bd0d24a5b9e9973840a90d510a32f3831f6251933d4dab`.
-
-For a fresh run use a local disposable PostgreSQL database with vector and trigram extensions available. Set `DATABASE_URL` privately to a loopback database with a name ending in `_test`. Set `TEST_PGDATA` to that test server's data directory. The sampler requires Linux, local access to its PostgreSQL parent PID and a shared PID namespace. Start with a clean shell, no inherited service settings, Node 24 and a checkout containing the baseline. The benchmark still reads `VIBE_*` test options.
-
-```sh
-set -eu
-npm ci
-cargo build --release --locked --workspace
-test -n "$DATABASE_URL"
-test -r "$TEST_PGDATA/postmaster.pid"
-export VIBE_INTEGRATION_TESTS=1
-VIBE_BENCH_POSTGRES_PID="$(head -n 1 "$TEST_PGDATA/postmaster.pid")" node scripts/benchmark-mixed.mjs
-```
-
-`--smoke` is a shorter harness check and is explicitly not acceptance evidence. Reconcile the documented 16-record policy before rerunning after changes to `saveBlocks`. The full benchmark refuses a changed measured source or worker binary. This experiment reduces the previously unrun mixed-API evidence gap, but does not accept broader PDF/upload/import or target-platform latency gates. Processor defaults remain unchanged.

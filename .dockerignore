@@ -57,3 +57,5 @@ workbench
 benchmarks
 *.tgz
 **/*.tgz
+archive
+release

@@ -16,7 +16,7 @@ import {
 test(
   'the non-model engineering application solves and verifies real beam elements through project runs',
   {
-    skip: process.env.VIBE_INTEGRATION_TESTS !== '1',
+    skip: process.env.FERAE_INTEGRATION_TESTS !== '1',
   },
   async (t) => {
     const { app, db, owner, workspace } = await fixture(t, async () => {
@@ -161,13 +161,13 @@ test(
     assert.equal(branch.result.parent_id, null);
     await rule({ ...quantity, limit: { value: 2699, unit: 'g' } }, branch.result.artifact_id);
     await assert.rejects(regenerateBeamReport(client, branch), { code: 'constraint_violation' });
-    process.env.VIBE_DISABLED_DOMAIN_PACKAGES = 'beam-analysis';
+    process.env.FERAE_DISABLED_DOMAIN_PACKAGES = 'beam-analysis';
     try {
       assert.equal(canAnalyze((await client.catalog()).items), false);
       assert.equal((await openBeamStudy(client, a.report.id)).chart.id, a.chart.id);
       await assert.rejects(regenerateBeamReport(client, c), { code: 'tool_unavailable' });
     } finally {
-      delete process.env.VIBE_DISABLED_DOMAIN_PACKAGES;
+      delete process.env.FERAE_DISABLED_DOMAIN_PACKAGES;
     }
     // Reaching a protected report must not force a user to submit the solver
     // a second time. Only the blocked admission is retried with a new grant.

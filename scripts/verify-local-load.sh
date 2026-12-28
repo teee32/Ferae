@@ -9,16 +9,29 @@ fi
 case "${1:-}" in
   mixed) driver=benchmark-local-load.mjs ;;
   import) driver=measure-import.mjs ;;
+  scale) driver=benchmark-import-scale.ts ;;
   complex) driver=profile-import-complex.mjs ;;
-  *) echo 'Usage: bash scripts/verify-local-load.sh mixed|import|complex --cpus MASK --output NEW_PATH [profile options]' >&2; exit 2 ;;
+  matrix) driver=benchmark-processing-matrix.mjs ;;
+  assembly) driver=benchmark-processing-assembly.mjs ;;
+  fences|recovery|project-churn) driver="benchmark-processing-matrix.$1.mjs" ;;
+  arrivals) driver=benchmark-mixed.mjs ;;
+  service) driver=measure-ferae.mjs ;;
+  agent) driver=measure-agent-platform.mjs ;;
+  observers) driver=benchmark-observers.mjs ;;
+  job-read) driver=benchmark-job-read.mjs ;;
+  queue) driver=benchmark-scheduling.mjs ;;
+  idle) driver=measure-ferae-idle.mjs ;;
+  *) echo 'Usage: bash scripts/verify-local-load.sh mixed|import|scale|complex|matrix|assembly|fences|recovery|project-churn|arrivals|service|agent|observers|job-read|queue|idle [driver options]' >&2; exit 2 ;;
 esac
 shift
 drivers=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd -P)
 # Pass only explicit input; ambient PG variables, app settings and authentication
 # material must not select an existing database, workspace, or processing policy.
 exec env -i PATH="$PATH" LD_LIBRARY_PATH="${LD_LIBRARY_PATH:-}" LANG=C.UTF-8 \
-  VIBE_BENCH_OBSERVER_CPU="${VIBE_BENCH_OBSERVER_CPU:-}" \
-  VIBE_PROCESSING_WORKER="${VIBE_PROCESSING_WORKER:-$PWD/target/release/vibe-processing-worker}" \
+  FERAE_BENCH_CLIENT_CPU="${FERAE_BENCH_CLIENT_CPU:-}" \
+  FERAE_AGENT_SAMPLES="${FERAE_AGENT_SAMPLES:-20}" \
+  FERAE_BENCH_OBSERVER_CPU="${FERAE_BENCH_OBSERVER_CPU:-}" \
+  FERAE_PROCESSING_WORKER="${FERAE_PROCESSING_WORKER:-$PWD/target/release/ferae-processing-worker}" \
   bash -s -- "$drivers/$driver" "$@" <<'DISPOSABLE_LOAD'
 set -euo pipefail
 umask 077
@@ -31,8 +44,8 @@ done
 [[ -f "$1" && -r /proc/self/io ]]
 target=$(git rev-parse HEAD)
 [[ -z "$(git status --porcelain)" ]] || { echo 'Use a clean target checkout.' >&2; exit 2; }
-echo "Target $target"
-root=$(mktemp -d /tmp/vibe-load.XXXXXXXX)
+echo "Target $target" >&2
+root=$(mktemp -d /tmp/ferae-load.XXXXXXXX)
 cleanup() {
   if [[ -f "$root/pg/postmaster.pid" ]]; then
     pg_ctl -D "$root/pg" -m fast -w stop >/dev/null || return 1
@@ -70,15 +83,31 @@ if [[ $statements == 1 ]]; then
   PGPASSWORD=$(<"$root/password") psql -Xq -v ON_ERROR_STOP=1 -c 'CREATE EXTENSION pg_stat_statements WITH SCHEMA public'
 fi
 export DATABASE_URL="postgresql://$PGUSER:$(<"$root/password")@$PGHOST:$PGPORT/$PGDATABASE"
-export NODE_ENV=test VIBE_INTEGRATION_TESTS=1 VIBE_PRIVATE_PG=1
+export NODE_ENV=test FERAE_INTEGRATION_TESTS=1 FERAE_PRIVATE_PG=1
+if [[ $1 == */benchmark-mixed.mjs ]]; then
+  read -r FERAE_BENCH_POSTGRES_PID < "$root/pg/postmaster.pid"
+  export FERAE_BENCH_POSTGRES_PID
+fi
 export PUBLIC_ORIGIN=http://127.0.0.1:3000 WEBAUTHN_RP_ID=127.0.0.1
 MASTER_KEY=$(node -e "console.log(require('node:crypto').randomBytes(32).toString('base64'))")
 export MASTER_KEY
 observe=()
-if [[ -n "$VIBE_BENCH_OBSERVER_CPU" ]]; then
-  [[ "$VIBE_BENCH_OBSERVER_CPU" =~ ^[0-9]+$ ]] || { echo 'Use a single available observer CPU number' >&2; exit 2; }
-  observe=(taskset -c "$VIBE_BENCH_OBSERVER_CPU")
+if [[ -n "$FERAE_BENCH_OBSERVER_CPU" ]]; then
+  [[ "$FERAE_BENCH_OBSERVER_CPU" =~ ^[0-9]+$ ]] || { echo 'Use a single available observer CPU number' >&2; exit 2; }
+  observe=(taskset -c "$FERAE_BENCH_OBSERVER_CPU")
 fi
-"${observe[@]}" node "$@"
+case "$1" in
+  */benchmark-scheduling.mjs)
+    export RUN_WORKER=true FERAE_BATCH_SLOTS=4 DATABASE_POOL_SIZE=12
+    "${observe[@]}" node --import tsx "$@" ;;
+  */benchmark-observers.mjs)
+    export RUN_WORKER=false DATABASE_POOL_SIZE=12 RATE_LIMIT_PER_MINUTE=6000
+    "${observe[@]}" node --max-old-space-size=256 --import tsx "$@" ;;
+  */measure-agent-platform.mjs) "${observe[@]}" node --import tsx "$@" ;;
+  */measure-ferae-idle.mjs) "${observe[@]}" node --max-old-space-size=256 "$@" ;;
+  */benchmark-import-scale.ts) "${observe[@]}" node --import ./scripts/env-test.mjs --import tsx "$@" ;;
+  */benchmark-processing-matrix.*.mjs) "${observe[@]}" node --import tsx --test "$@" ;;
+  *) "${observe[@]}" node "$@" ;;
+esac
 [[ "$(git rev-parse HEAD)" == "$target" && -z "$(git status --porcelain)" ]]
 DISPOSABLE_LOAD

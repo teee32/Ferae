@@ -13,6 +13,11 @@ export function uuid(value: unknown, field = 'id'): string {
   if (typeof value !== 'string' || !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value)) throw new HttpError(400, 'INVALID_ID', `Invalid ${field}`);
   return value;
 }
+// Compare an embedded value to a previously validated or database UUID.
+// Keep original request spelling for saved payloads and idempotency digests.
+export function matchesUuid(value: unknown, id: string): boolean {
+  return typeof value === 'string' && value.toLowerCase() === id.toLowerCase();
+}
 export function version(value: unknown): number {
   if (typeof value !== 'number' || !Number.isSafeInteger(value) || value < 0) throw new HttpError(400, 'VERSION_REQUIRED', 'A nonnegative version number is required');
   return value;

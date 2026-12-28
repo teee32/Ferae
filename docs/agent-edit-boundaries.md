@@ -126,4 +126,4 @@ npm run test:integration -- --db-port 55463
 npm run test:workbench
 ```
 
-查看 [Agent 编辑用例](../tests/v2/agent-edits.test.ts)、[对象定位](../tests/v2/edit-objects.test.ts)、[研究任务](../tests/v2/research-task.test.ts)和[原生编辑回传](../tests/v2/native-roundtrip.test.ts)。模型端使用确定性协议夹具，任务租约、持久化和源码读取经过实际服务。旧版页面勾选及冲突展示见[历史客户端交接](architecture/client-handoff.md)，新客户端须自行验证。
+查看 [Agent 编辑用例](../tests/agents/agent-edits.test.ts)、[对象定位](../tests/reading/edit-objects.test.ts)、[研究任务](../tests/research/research-task.test.ts)和[原生编辑回传](../tests/reading/native-roundtrip.test.ts)。模型端使用确定性协议夹具，任务租约、持久化和源码读取经过实际服务。客户端还须验证勾选、取消和冲突提示。发生冲突时保留草稿，重读最新内容后再由使用者确认。

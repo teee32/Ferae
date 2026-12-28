@@ -6,11 +6,11 @@ import { fileURLToPath } from 'node:url';
 import { readdirSync, readFileSync } from 'node:fs';
 import { setTimeout as delay } from 'node:timers/promises';
 import pg from 'pg';
-import { requireDisposableDatabase } from '../tests/v2/disposable-database.mjs';
+import { requireDisposableDatabase } from '../tests/database/disposable-database.mjs';
 
 requireDisposableDatabase();
 assert.equal(process.env.NODE_ENV, 'test');
-assert.equal(process.env.VIBE_INTEGRATION_TESTS, '1');
+assert.equal(process.env.FERAE_INTEGRATION_TESTS, '1');
 assert.ok(!process.env.DATABASE_URL_FILE && !process.env.DATA_DIR_FILE);
 assert.equal(process.platform, 'linux');
 assert.equal(new URL(process.env.DATABASE_URL).hostname, '127.0.0.1');
@@ -24,7 +24,7 @@ const commands = new Map([
   ['profile', [fileURLToPath(new URL('./benchmark-project-fairness.mjs', import.meta.url)),
     '--diagnose', ...(compiled ? ['--compiled'] : []),
     ...process.argv.slice(3).filter((arg) => ['--upload-profile', '--poll'].includes(arg))]],
-  ['suite', ['--test', '--test-concurrency=1', 'tests/v2/work-runs.test.mjs']],
+  ['suite', ['--test', '--test-concurrency=1', 'tests/jobs/work-runs.test.mjs']],
   ['projects', ['scripts/benchmark-project-fairness.mjs']],
   ['recovery', ['scripts/benchmark-run-recovery.mjs']],
 ]);
@@ -105,7 +105,7 @@ const app = spawn('taskset', [
   process.execPath, ...(compiled ? [] : ['--import', 'tsx']), ...commands.get(mode),
 ], {
   stdio: 'inherit', detached: true,
-  env: { ...process.env, NODE_OPTIONS: '--max-old-space-size=' + oldSpace, DATABASE_POOL_SIZE: '2', VIBE_PROCESSING_SLOTS: '1' },
+  env: { ...process.env, NODE_OPTIONS: '--max-old-space-size=' + oldSpace, DATABASE_POOL_SIZE: '2', FERAE_PROCESSING_SLOTS: '1' },
 });
 let failure;
 app.on('error', (error) => { failure = error; });

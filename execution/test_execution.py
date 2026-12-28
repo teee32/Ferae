@@ -169,7 +169,7 @@ class ExecutionTests(unittest.TestCase):
             verify_container_limits({"pids": 64}, self.base, membership)
 
     def test_limit_denial_keeps_recovery_available(self):
-        opts = dict(image="vibe-linux:1", limits=dict(memory_mb=256))
+        opts = dict(image="ferae-linux:1", limits=dict(memory_mb=256))
         executor = Executor({})
         host = Mock()
         name = "vibe-" + self.eid

@@ -29,6 +29,9 @@ const metadata = JSON.parse((await execute('cargo', ['metadata', '--locked', '--
 const registryRoots = new Set(metadata.packages.filter(pkg => pkg.source?.startsWith('registry+'))
   .map(pkg => dirname(dirname(pkg.manifest_path))));
 const remap = [
+  // Apple ld hashes debug-map object paths before stripping them. Omit the
+  // working directory prefix so the UUID and signed pages survive relocation.
+  ...(process.platform === 'darwin' ? ['-Clink-arg=-Wl,-reproducible', '-Clink-arg=-Wl,-oso_prefix,.'] : []),
   `--remap-path-prefix=${metadata.workspace_root}=.`,
   ...Array.from(registryRoots, root => `--remap-path-prefix=${root}=cargo-registry`),
 ];
@@ -49,7 +52,7 @@ if (buildEnv.CARGO_ENCODED_RUSTFLAGS !== undefined || buildEnv.RUSTFLAGS !== und
 }
 await run('cargo', buildArgs);
 const checked = [];
-for (const name of ['vibe-processing-worker', 'vibe-pdf-service']) {
+for (const name of ['ferae-processing-worker', 'ferae-pdf-service']) {
   const filename = name + (process.platform === 'win32' ? '.exe' : '');
   const source = join(resolve(process.env.CARGO_TARGET_DIR || join(repo, 'target')), ...(windowsTarget ? [windowsTarget] : []), 'release', filename);
   const bytes = await readFile(source);

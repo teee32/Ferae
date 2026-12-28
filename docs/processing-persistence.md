@@ -4,7 +4,7 @@
 
 ## 问题定位
 
-阶段 A 提交 `a9e1be1baf9238c8eb42233776da84826097791b` 的千文件对照中，每轮实际输入 110,600,000 字节，包含 100,000 个原文块和 3,000 个持久任务。每个配置有三轮，应用限两个核心、两个上传调用者和一个批处理消费者。表中均为逐轮统计值的中位数。尾段取同轮完整时间减去首次观察到全部原文索引完成的时间，包含排队、补排和增强。不同阶段存在重叠。
+早期的[千文件对照](processing-transport.md)中，每轮实际输入 110,600,000 字节，包含 100,000 个原文块和 3,000 个持久任务。每个配置有三轮，应用限两个核心、两个上传调用者和一个批处理消费者。表中均为逐轮统计值的中位数。尾段取同轮完整时间减去首次观察到全部原文索引完成的时间，包含排队、补排和增强。不同阶段存在重叠。
 
 | 原始处理配置 | 原文索引完成 s | 后续间隔 s | 全部完成 s | 应用 CPU s | 应用峰值 RSS MiB | 应用采样写入 MiB |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -16,7 +16,7 @@
 ## 数据与授权边界
 
 - 每次活性检查都查询 PostgreSQL。租约仍为 60 秒，研究任务的周期检查仍为 2 秒，外部执行器仍为 500 毫秒。余期不超过 45 秒才单独续写。真实进度变化一次写入并续约，重复 JSONB 进度不推进事件游标。并发检查在获得锁后再次核对数据库时钟，已续约的任务无需再写。测试只模拟租约接近到期。
-- 解析、编译、任务类型 `vibe` 和增强任务的活性检查同时绑定任务、租约所有者、用户、工作区、资料、修订及项目。账户停用和权限变化实时生效。用户显式选择的历史修订继续独立可读，头版本变化不会重定向已排队的任务。
+- 解析、编译、综合分析 和增强任务的活性检查同时绑定任务、租约所有者、用户、工作区、资料、修订及项目。账户停用和权限变化实时生效。用户显式选择的历史修订继续独立可读，头版本变化不会重定向已排队的任务。
 - 发布事务先锁定任务、账户和资料。无项目限制的资料所有者无需锁项目。共享资料只查有关联的项目，指定项目时还会检查祖先链。按固定顺序锁定实际项目、资料关联和请求人的授权行，使用等待结束后得到的所有权、可见性、父节点和成员角色。合法编辑授权与可读路径可以来自两个不同链接。工作区角色为只读时不能发布。
 - 原文指纹仍按原始有序块的完整 JSON 流计算 SHA-256。指纹相同保留原文块、向量和词法行。直接写入的单批数据在取得连接前准备，最多 256 行且编码总长不超过 1 MiB。更大的输入（含单个超出 1 MiB 的块）在连接本地的 `pg_temp.processing_source_blocks` 分批暂存。准备阶段不占用任务或授权行锁。每次写入核对实际行数，替换、新指纹和增强任务同事务提交。发布前后都校验当前任务、输入、取消状态和租约。
 - 暂存表由 PostgreSQL 会话管理，提交时 `ON COMMIT DELETE ROWS`，回滚撤销本次所有写入。首次建表失败和重连会重新建表。没有进程级的表存在标记。暂存期间的只读活性检查共用当前连接，独立计时器负责长任务续约。多批工作要为周期检查和交互请求留出连接，特别是一次暂存可能持续数十秒时。
@@ -32,33 +32,33 @@
 - 原生 PDF 分段读取前，打开文件并用至多 1 MiB 的缓冲区完成摘要扫描。读取前后核对大小、设备、文件号及修改和状态时间。可用时在 Linux 通过已固定的文件描述符重新打开，避免路径替换。没有 procfs 时使用原路径并复核身份。扫描增加了一个顺序读取过程。编译产物及已存在的 Office 派生 PDF 都使用 PDF 修订本身的摘要。超出本机限制的大 PDF 仍走隔离服务。
 - 发生 `source_changed` 应先从可信备份恢复该修订的原始字节后再重试。用户有意修改的内容应保存为新修订。不能把新摘要直接写回旧记录，也不能因校验失败删除上一代完整索引。
 
-在下面同样的独立环境执行 `VIBE_INTEGRATION_TESTS=1 node --env-file=work/v2-tests/.env --import tsx --test --test-concurrency=1 tests/v2/source-publication.test.mjs tests/v2/input-limits.test.ts`。前者使用真实上传和持久队列，需开启 `VIBE_INTEGRATION_TESTS=1`。测试在临时目录中等长替换文件，核对错误码、索引未发布、恢复后重试成功及旧结构未被替换。后者还检查大于缓冲区的文件在读取中被写入或替换、提前取消和处理中取消。
+在下面同样的独立环境执行 `FERAE_INTEGRATION_TESTS=1 node --env-file=work/database-tests/.env --import tsx --test --test-concurrency=1 tests/processing/source-publication.test.mjs tests/processing/input-limits.test.ts`。前者使用真实上传和持久队列，需开启 `FERAE_INTEGRATION_TESTS=1`。测试在临时目录中等长替换文件，核对错误码、索引未发布、恢复后重试成功及旧结构未被替换。后者还检查大于缓冲区的文件在读取中被写入或替换、提前取消和处理中取消。
 
 ## 复现
 
-按[开发指南](backend-developer-guide.md)准备一次性测试环境。不要加载生产数据库、密钥、文件覆盖或 `FERAE_*` 处理器和调度配置。这里的诊断脚本仍使用 `VIBE_*` 兼容变量。以下历史计时对应各节标注的提交，当前 Ferae 版本的端到端数据见[性能报告](architecture/performance.md)。
+按[开发指南](backend-developer-guide.md)准备一次性测试环境。不要加载生产数据库、密钥、文件覆盖或 `FERAE_*` 处理器和调度配置。以下局部计时来自早期实验。完整服务的测量方法见[性能报告](architecture/performance.md)。
 
 在独占、可丢弃的 PostgreSQL 17 测试库和已安装项目依赖的 Node 24 检出目录运行。需要 pgvector 和 pg_trgm。脚本拒绝使用未显式指定或数据库名不以 `_test` 或 `_e2e` 结尾的连接。请将诊断和其他性能测试串行运行。
 
 ```sh
-node scripts/test-v2-db.mjs
-export VIBE_INTEGRATION_TESTS=1 DATABASE_POOL_SIZE=4 VIBE_BATCH_SLOTS=1
-node --env-file=work/v2-tests/.env --import ./scripts/env-test.mjs --import tsx \
-  --test --test-concurrency=1 tests/v2/job-lease.test.ts tests/v2/processing-persistence.test.ts \
-  tests/v2/index-publication.test.ts tests/v2/enrichment.test.ts tests/v2/research.test.ts \
-  tests/v2/pdf-engine-pinning.test.ts tests/v2/large-pdf-api.test.ts tests/v2/processing-plan.test.ts
-node --env-file=work/v2-tests/.env --import ./scripts/env-test.mjs --import tsx \
+node scripts/test-database.mjs
+export FERAE_INTEGRATION_TESTS=1 DATABASE_POOL_SIZE=4 FERAE_BATCH_SLOTS=1
+node --env-file=work/database-tests/.env --import ./scripts/env-test.mjs --import tsx \
+  --test --test-concurrency=1 tests/jobs/job-lease.test.ts tests/processing/processing-persistence.test.ts \
+  tests/processing/index-publication.test.ts tests/processing/enrichment.test.ts tests/research/research.test.ts \
+  tests/processing/pdf-engine-pinning.test.ts tests/processing/large-pdf-api.test.ts tests/processing/processing-plan.test.ts
+node --env-file=work/database-tests/.env --import ./scripts/env-test.mjs --import tsx \
   scripts/profile-persistence.mjs --files 24 --blocks 100
-node --env-file=work/v2-tests/.env --import ./scripts/env-test.mjs --import tsx \
+node --env-file=work/database-tests/.env --import ./scripts/env-test.mjs --import tsx \
   scripts/profile-persistence.mjs --files 24 --blocks 100 --shared --projects 200
-node --env-file=work/v2-tests/.env --import ./scripts/env-test.mjs --import tsx \
+node --env-file=work/database-tests/.env --import ./scripts/env-test.mjs --import tsx \
   scripts/profile-persistence.mjs --files 4 --blocks 513
 for repeat in 1 2 3
 do
-  node --env-file=work/v2-tests/.env --import ./scripts/env-test.mjs --import tsx \
+  node --env-file=work/database-tests/.env --import ./scripts/env-test.mjs --import tsx \
     scripts/profile-persistence.mjs --files 24 --blocks 100 --plain
 done
-node --env-file=work/v2-tests/.env --import ./scripts/env-test.mjs --import tsx \
+node --env-file=work/database-tests/.env --import ./scripts/env-test.mjs --import tsx \
   scripts/profile-persistence-batches.mjs --rows 100 --repeats 15
 ```
 
@@ -66,17 +66,17 @@ node --env-file=work/v2-tests/.env --import ./scripts/env-test.mjs --import tsx 
 
 诊断的 `by_sql` 按语句类别输出调用次数、驱动等待时间、返回或变更行数、连接收发字节及错误数，省略 SQL 内容、参数和用户数据。事务时长从发出 BEGIN 到 COMMIT 或 ROLLBACK 返回。驱动时间包含事件循环和网络，不能直接等同于数据库 CPU。各类别及事务时长有重叠。百分位采用最近秩，少于 100 个样本时 P99 通常为最大值。共享资料的项目锁查询在计时后另行 `EXPLAIN ANALYZE` 并回滚。`--plain` 关闭语句、事务及数据库进程采样，保留任务状态轮询、应用 RSS 采样和最终验证。
 
-数据库写入来自测试 schema 的 `pg_stat_user_tables`，各物理连接在计时后请求刷新计数，不重置其他统计。WAL 为整套测试实例的插入位置差额，可能包含后台活动。锁等待为轮询样本，短暂竞争可能落在样本之间。在同一 Linux PID 命名空间可将 `VIBE_BENCH_POSTGRES_PID` 指向该测试库 postmaster，采样数据库进程 CPU、磁盘字节及 RSS。脚本核对观察连接确为其子进程。数据库汇总包含观察连接和辅助进程，共享页计入多个 RSS，短生命周期进程和采样间的峰值可能遗漏。宿主机不允许读取 /proc 进程 I/O 计数时报告 null，未指定 PID 时省略该组资源数据。
+数据库写入来自测试 schema 的 `pg_stat_user_tables`，各物理连接在计时后请求刷新计数，不重置其他统计。WAL 为整套测试实例的插入位置差额，可能包含后台活动。锁等待为轮询样本，短暂竞争可能落在样本之间。在同一 Linux PID 命名空间可将 `FERAE_BENCH_POSTGRES_PID` 指向该测试库 postmaster，采样数据库进程 CPU、磁盘字节及 RSS。脚本核对观察连接确为其子进程。数据库汇总包含观察连接和辅助进程，共享页计入多个 RSS，短生命周期进程和采样间的峰值可能遗漏。宿主机不允许读取 /proc 进程 I/O 计数时报告 null，未指定 PID 时省略该组资源数据。
 
 `profile-persistence-batches.mjs` 轮换 JSONB、JSON、数组展开、参数化 VALUES 和命名预编译 JSONB。各方案使用相同的 Unicode 输入、定位和检索向量构造。每轮核对完整结果摘要，跳过一次预热统计。计时只覆盖参数编码、驱动和临时表插入，排除后续校验、事务提交、正式表索引及 WAL。
 
 ## 回归范围
 
-计时提交在上述 8 个文件合计通过 72 项测试，无失败、取消或跳过。043 的单独复测覆盖原 013 和 014 数据升级、历史行逐列比较、重复迁移、原文发布、PDF 及当前补排。两份独立测试库均验证了跨用户的五种恢复情形。不同指纹、相同指纹和旧编辑权撤销时由新发布者单独补排。没有更新的发布者或两人均停用时均未生成错误的完成标记。
+迁移 043 的单独复测覆盖原 013 和 014 数据升级、历史行逐列比较、重复迁移、原文发布、PDF 及当前补排。两份独立测试库均验证了跨用户的五种恢复情形。不同指纹、相同指纹和旧编辑权撤销时由新发布者单独补排。没有更新的发布者或两人均停用时均未生成错误的完成标记。
 
 新测试覆盖重复进度、等待锁时过期、等待期间已续租或转给其他消费者、并发角色变化、项目移动、链接撤销、账户停用、所有权和版本头变化。两连接用例同时发布两个多批文档，再检查回滚、清空、重连、字节限制、临时表会话隔离和不完整写入拒绝。增强测试覆盖重试不重复改写、词项损坏修复、运行中唯一约束冲突和当前替换事务尚未提交时的补排。原有索引、检索、取消与恢复用例保留原断言及超时。
 
-后续以同一组输入复现并修复停机过期、同代任务时间归属及兄弟任务完成后重排已取消目标。租约、持久化、处理计划和独立跨用户恢复四组共 27 项通过，无跳过。验收还覆盖在暂存事务开始后才出现的旧代冲突。最终生产代码 `030768acb69742d54d880593b01c2a0c3972603c` 另跑研究任务、项目运行和工作流 41 项，全部通过且无跳过，包含本机 Linux 执行器、ngspice RC 电路、临时测试库的 pg_dump 和 pg_restore。服务端 TypeScript 及改动文件 ESLint 均通过。各轮回归项目有重叠，不累加为唯一测试数。
+还要覆盖停机过期、同代任务的时间归属、兄弟任务完成后误排已取消目标和暂存事务开始后出现的旧代冲突。
 
 ### 锁等待回归
 
@@ -93,7 +93,7 @@ node --env-file=work/v2-tests/.env --import ./scripts/env-test.mjs --import tsx 
 
 ## 局部实测的边界
 
-对照为 `ce18a098c5fc0416acd8470921d0b42a35387b0d`，在上述 A 上只增加了结构绑定参数的类型声明和两个诊断脚本，生产运行逻辑相同。计时的持久化候选为 `b86b978849e608c50263062e2497097d9cdae2c7`，未含随后加入的 043 发布时间和任务记录，也未含解析修订行锁的额外复核。Node 24.22.1 和 PostgreSQL 17.12 同在一颗逻辑核心上，连接池上限为 4，解析、结构和词法都走 TypeScript，普通资料、共享资料、多批资料和三轮 `--plain` 按此顺序串行运行。测试版本使用两个真实任务消费循环，只有批处理循环有任务。两个版本的 24 份原件按序组合摘要均为 `64da9d3a2d3d23fb6d267c9d8b795753b8413112f22e7d495182ded0bcd32d74`。各轮都启用 `fsync` 和 `synchronous_commit`。此处未开启可选数据库进程采样。宿主限制了数据库进程的 I/O 统计读取，数据库按应用数据库连接的往返、写入计数和实例 WAL 计量。
+本组比较原有实现与优化后的持久化路径。测量早于迁移 043 的发布时间、任务归属记录及解析修订行锁的额外复核。Node 24.22.1 和 PostgreSQL 17.12 同在一颗逻辑核心上，连接池上限为 4，解析、结构和词法都走 TypeScript，普通资料、共享资料、多批资料和三轮 `--plain` 按此顺序串行运行。测试版本使用两个真实任务消费循环，只有批处理循环有任务。两个版本的 24 份原件按序组合摘要均为 `64da9d3a2d3d23fb6d267c9d8b795753b8413112f22e7d495182ded0bcd32d74`。各轮都启用 `fsync` 和 `synchronous_commit`。此处未开启可选数据库进程采样。宿主限制了数据库进程的 I/O 统计读取，数据库按应用数据库连接的往返、写入计数和实例 WAL 计量。
 
 ### 局部运行
 

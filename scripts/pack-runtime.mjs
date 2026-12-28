@@ -22,6 +22,9 @@ try {
   await mkdir(join(root, 'docs'), { recursive: true });
   for (const file of ['package.json', 'package-lock.json', 'Cargo.lock', 'rust-toolchain.toml', 'docs/openapi.json'])
     await copyFile(file, join(root, file));
+  if (/^license = "Apache-2.0"$/mu.test(await readFile('Cargo.toml', 'utf8'))) {
+    for (const name of ['LICENSE', 'NOTICE']) await copyFile(name, join(root, name));
+  }
   await copyFile('deploy/runtime.md', join(root, 'README.md'));
   await cp('dist-server', join(root, 'dist-server'), { recursive: true });
   const sums = [];

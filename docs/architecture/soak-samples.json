@@ -35,7 +35,7 @@
     ]
   },
   "build": {
-    "revision": "4209c2b29e4b2a52b55044a7bb7940b493e9241d",
+    "source_id": "f0e15ffdd593a86d369eaccebecba90132a2c24fb86a7e50b75e41b1369150f7",
     "id": "2421f1e751f150fa118b19fb3ad3a6ac2d5572980f5ff5445700af3b7f5605c8",
     "source_sha256": "d971fe239dc97ec1250d62a46c798680757aa35457792c3177b99e29d516d210",
     "schema": "070-executor-revocation-due.sql",
@@ -52,7 +52,7 @@
     "work-client.mjs": "26925a34e72a0acd3d7d8202112e8d6982cc3c4818bc3f4736216fc5940746a9",
     "release.mjs": "977db6239f445fab438b2af1526f097a5355d23e4b0bd91832e4c847ebbf9cf1",
     "benchmark-processing-matrix.resources.mjs": "671a594fc1265bb93baf45dfa900d4013a65c9f04c0464281c762539448b816f",
-    "../tests/v2/disposable-database.mjs": "bf23ed3edc7ba067913781158a91c89618f97d24ddd6145c490aa77b04f0799f"
+    "disposable-database.mjs": "bf23ed3edc7ba067913781158a91c89618f97d24ddd6145c490aa77b04f0799f"
   },
   "started": "2026-12-28T03:27:39.169Z",
   "load_started": "2026-12-28T03:27:50.030Z",

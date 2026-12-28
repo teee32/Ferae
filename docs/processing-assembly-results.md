@@ -1,12 +1,12 @@
 # CSV 装配在 8 MiB 分块边界的五轮对照
 
-此页保留候选 `47e3fc0ed3c4c53753bc23600ce0b2aaa0f75cee` 的历史样本。该候选的 H 组曾按 CSV 大小自动选择 Rust。当前 [Ferae 选择逻辑](../server/processing/config.ts)在 `FERAE_PROCESSING_POLICY=auto` 下默认采用 TypeScript 单片提升或多片流式装配。只有显式设置 `FERAE_FILE_PROCESSOR=rust` 才采用原生装配。现行测试见[处理器矩阵](processing-matrix.md)。
+历史试验的 H 组曾按 CSV 大小自动选择 Rust。当前 [Ferae 选择逻辑](../server/processing/config.ts)在 `FERAE_PROCESSING_POLICY=auto` 下默认采用 TypeScript 单片提升或多片流式装配。只有显式设置 `FERAE_FILE_PROCESSOR=rust` 才采用原生装配。现行测试见[处理器矩阵](processing-matrix.md)。
 
 **建议保留 TypeScript 默认装配和现有人工覆盖。** 16 MiB 文件的自动策略首次装配中位数降低 42.6%，首次上传到发布降低 34.8%。但复用时，装配降低 29.8%，上传到发布只降低 5.4%，五次同轮比较仅两次更快。32 MiB 下，自动策略的首次、复用上传中位数分别增加 1.2% 和 2.6%。在此候选上，尚无可稳定外推到整个跨块区间的自动切换阈值。
 
 ## 运行与测量边界
 
-按[装配分块边界复现说明](processing-matrix.md#装配分块边界)运行 `--arms BCH --rounds 5`。三组来自同一份干净的 Linux 生产构建。B 显式选择 TypeScript。C 仅将文件装配改为 Rust。H 试验策略在检测到可执行工作进程且 CSV 大于 8 MiB、至多 32 MiB 时选择 Rust。本次记录的固定计划与此规则全部一致。每轮轮换尺寸，同一尺寸也轮换组序。
+当时的驱动使用 `--arms BCH --rounds 5`。当前同名 H 组执行现行策略，适合[重新测量分块边界](processing-matrix.md#装配分块边界)，不能重放已放弃的自动选择规则。三组来自同一份干净的 Linux 生产构建。B 显式选择 TypeScript。C 仅将文件装配改为 Rust。H 试验策略在检测到可执行工作进程且 CSV 大于 8 MiB、至多 32 MiB 时选择 Rust。本次记录的固定计划与此规则全部一致。每轮轮换尺寸，同一尺寸也轮换组序。
 
 - “装配”从真实队列领取至原件和解析任务持久发布，包含校验、文件同步和数据库事务。
 - “上传”从创建上传会话到上述发布返回，另含分块传输、排队和启动资源观察的握手时间。两段相互包含。未计入 HTTP、整件客户端摘要、解析执行或全文索引建立。
@@ -39,9 +39,6 @@
 
 共 75 个应用进程，150 次成功发布，75 次整件摘要不匹配，75 次在写入资料、修订和解析任务后、事务提交前强制回滚。每次均验证逐字节一致、SHA-256、幂等、固定计划及清理结果。故障均未留下额外正式记录或原件。每个进程仅保留两份已验证的正式原件，清理后预留空间归零。
 
-## 可核对版本
+## 测量环境
 
-- 被测候选 `47e3fc0ed3c4c53753bc23600ce0b2aaa0f75cee`，构建 ID `791e5b95514e88833bc6752866ae6110a7c3847c8ed947d31d731257076963a8`。这组数字描述该次早期候选实验。
-- 工作进程 SHA-256 `d9f3cefd2096b6c1ed6f59959da2f4c82a9282f649926ad50c977586e5db948b`。
-- 驱动提交 `343e4b877aabb763e1d5ec2ebcec74643c277a08`。原始报告 `edge5.json` 的 SHA-256 为 `d58915b1e1a7905f0d4d43743788c7695f4bfe7b22b3c6a686de088940251b4f`。配套 `edge5.paired.json` 记录实际组序、逐轮差异和波动。
-- Node 24.22.1，PostgreSQL 17.12，V8 老生代 192 MiB，应用 CPU 0 和 1，观察器 CPU 4，数据库 CPU 0 至 4。共享 cgroup 限额为四核等效、16 GiB。数据库 fsync、同步提交和完整页写入均开启。
+Node 24.22.1，PostgreSQL 17.12，V8 老生代 192 MiB，应用 CPU 0 和 1，观察器 CPU 4，数据库 CPU 0 至 4。共享 cgroup 限额为四核等效、16 GiB。数据库 fsync、同步提交和完整页写入均开启。

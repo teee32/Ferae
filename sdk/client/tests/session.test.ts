@@ -293,3 +293,23 @@ test('plugin grants accept declared authentication metadata only and never forwa
   } } }), { code: 'invalid_plugin_input' });
   assert.deepEqual(received, [grant]);
 });
+
+test('agent detail exposes memory selections only on an explicit request', async t => {
+  const id = crypto.randomUUID();
+  const observed: string[] = [];
+  const client = createFeraeClient({ baseUrl, fetch: async request => {
+    const url = new URL(request.url);
+    if (url.pathname.endsWith('/auth/me')) return me('session');
+    assert.equal(url.pathname, '/api/v1/agent-groups/' + id);
+    observed.push(url.search);
+    return Response.json({ id, project_id: projectId,
+      tasks: [url.search ? { memory: { mode: 'off' } } : {}] });
+  } });
+  t.after(client.close);
+  await client.auth.me();
+  const { agents } = client.project(projectId);
+  assert.equal((await agents.show(id)).tasks[0]?.memory, undefined);
+  assert.equal((await agents.show(id, { includeMemory: false })).tasks[0]?.memory, undefined);
+  assert.equal((await agents.show(id, { includeMemory: true })).tasks[0]?.memory?.mode, 'off');
+  assert.deepEqual(observed, ['', '', '?include_memory=true']);
+});

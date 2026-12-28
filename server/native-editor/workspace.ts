@@ -1,5 +1,5 @@
 import { constants } from 'node:fs';
-import { mkdir, open, writeFile } from 'node:fs/promises';
+import { lstat, mkdir, open, realpath, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import type { User } from '../types.js';
@@ -52,12 +52,25 @@ export function localWorkspace(root: string): EditorWorkspace {
     async readFile({ sessionId, filename }, limit) {
       // Pin the directory during lookup, and reopen the name on every poll
       // so atomic rename saves work even when the inode changes.
-      const dir = await open(join(root, sessionId), constants.O_DIRECTORY | constants.O_NOFOLLOW).catch(pending);
+      const darwin = process.platform === 'darwin';
+      // Darwin's sys/fcntl.h defines O_NOFOLLOW_ANY. Node exposes only the
+      // final-component flag. Resolve the trusted root, never the session.
+      const noLinks = darwin ? 0x20000000 : constants.O_NOFOLLOW;
+      const directory = join(darwin ? await realpath(root).catch(pending) : root, sessionId);
+      const dir = await open(directory, constants.O_DIRECTORY | noLinks).catch(pending);
       try {
-        const file = await open(join('/proc/self/fd', String(dir.fd), filename), constants.O_NOFOLLOW | constants.O_NONBLOCK);
+        const location = join(darwin ? directory : join('/proc/self/fd', String(dir.fd)), filename);
+        const file = await open(location, noLinks | constants.O_NONBLOCK);
         try {
           const stat = await file.stat({ bigint: true });
           if (!stat.isFile() || stat.nlink !== 1n || stat.size <= 0n || stat.size > limit) pending();
+          if (darwin) {
+            const pinned = await dir.stat({ bigint: true });
+            const parent = await lstat(directory, { bigint: true });
+            const entry = await lstat(location, { bigint: true });
+            if (pinned.dev !== parent.dev || pinned.ino !== parent.ino ||
+              stat.dev !== entry.dev || stat.ino !== entry.ino) pending();
+          }
           const data = Buffer.alloc(Number(stat.size));
           let offset = 0;
           while (offset < data.length) {

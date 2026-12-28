@@ -6,12 +6,11 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
-import { corpusManifest } from './processing-corpus.mjs';
+import { corpusManifest, ensureCorpus } from './processing-corpus.mjs';
 
 export const sha = bytes => createHash('sha256').update(bytes).digest('hex');
 export const entries = [
-  ...corpusManifest.entries.filter(entry => entry.format === 'epub' || entry.format === 'pdf')
-    .map(entry => entry.format === 'epub' ? { ...entry, notice: entry.notice.split(' Acquired from ')[0] } : entry),
+  ...corpusManifest.entries.filter(entry => entry.format === 'epub' || entry.format === 'pdf'),
   {
     id: 'joss-01124', file: 'joss-01124.pdf', format: 'pdf', bytes: 134115,
     sha256: 'b106869ec0acc096d7025d3b17f4e11600cad4ac669bb9ab11a9313dc76a8917',
@@ -21,7 +20,19 @@ export const entries = [
   },
 ];
 
-// Only the three pinned, public inputs may be passed to the local Poppler process.
+export async function localEntries() {
+  const inputs = await ensureCorpus({ local: true });
+  return inputs.filter(entry => entry.format !== 'markdown');
+}
+
+export function epubExpectation(sha256) {
+  const entry = [...corpusManifest.entries, ...corpusManifest.local]
+    .find(input => input.format === 'epub' && input.sha256 === sha256);
+  assert.ok(entry?.expected, 'Missing pinned EPUB outputs');
+  return entry.expected;
+}
+
+// Only checked inputs from the pinned manifests may reach Poppler.
 function poppler(tool, data, args) {
   return execFileSync(tool, args, {
     input: data, encoding: 'utf8', timeout: 15_000, maxBuffer: 8 * 1024 ** 2,
@@ -29,7 +40,7 @@ function poppler(tool, data, args) {
   });
 }
 
-export async function corpus(base, profile) {
+export async function corpus(base, profile, inputs = entries) {
   const input = [];
   const add = (group, file, format, bytes, pages) => {
     const data = Buffer.isBuffer(bytes) ? bytes : Buffer.from(bytes);
@@ -56,7 +67,7 @@ export async function corpus(base, profile) {
   add('tex', 'analysis.tex', 'latex', '\\documentclass{article}\n\\begin{document}\n' +
     lines(200, i => '\\section{结果 ' + i + '}\nThe measured flux is $q_' + i + '= -k\\nabla T$.\n\n') +
     '\\end{document}\n');
-  for (const entry of entries) {
+  for (const entry of inputs) {
     const path = join(base, entry.file);
     const data = await readFile(path);
     assert.equal(data.length, entry.bytes, entry.file + ': byte length');
@@ -112,7 +123,10 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
     assert.equal(bytes.length, entry.bytes, entry.file + ': size mismatch');
     assert.equal(sha(bytes), entry.sha256, entry.file + ': digest mismatch');
     if (args.fetch) await writeFile(file + '.NOTICE.txt', entry.notice + '\n', { mode: 0o600, flag: 'wx' })
-      .catch(error => { if (error.code !== 'EEXIST') throw error; });
+      .catch(async error => {
+        if (error.code !== 'EEXIST') throw error;
+        assert.equal(await readFile(file + '.NOTICE.txt', 'utf8'), entry.notice + '\n', 'Existing attribution differs');
+      });
     console.log(entry.sha256, entry.file);
   }
 }

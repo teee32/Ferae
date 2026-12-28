@@ -5,7 +5,7 @@ import { connectReading } from '../../domain-sdk/reading.js';
 import { fixture } from './database.js';
 
 test('a domain app keeps one selected revision through knowledge review, a scoped approval, a chart and a new session', {
-  skip: process.env.VIBE_INTEGRATION_TESTS !== '1',
+  skip: process.env.FERAE_INTEGRATION_TESTS !== '1',
 }, async t => {
   const { app, db, workspace, owner, member, login } = await fixture(t, async () => {
     const { projectExecutors } = await import('../../server/handoff/domains.js');

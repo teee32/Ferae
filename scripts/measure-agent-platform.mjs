@@ -1,5 +1,5 @@
 // After npm run build, use a disposable PostgreSQL database on loopback.
-// node --env-file=work/v2-tests/.env --import tsx scripts/measure-agent-platform.mjs
+// node --env-file=work/database-tests/.env --import tsx scripts/measure-agent-platform.mjs
 import assert from 'node:assert/strict';
 import { execFile } from 'node:child_process';
 import { randomBytes, randomUUID } from 'node:crypto';
@@ -11,9 +11,8 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { promisify } from 'node:util';
 import pg from 'pg';
 import { connectReading } from '../domain-sdk/reading.ts';
-import { requireDisposableDatabase } from '../tests/v2/disposable-database.mjs';
-// Allow --startup-only from a clean checkout of the preceding release.
-// Both the verifier and the database migrator must belong to that release.
+import { requireDisposableDatabase } from '../tests/database/disposable-database.mjs';
+// The verifier and migrator must belong to the checkout being measured.
 const fromCheckout = name => import(pathToFileURL(join(process.cwd(), name)).href);
 // Only time the disabled path in the diagnostic pass. Do not mix
 // instrumented samples with the on/off comparison.
@@ -21,11 +20,8 @@ const startupPhases = process.argv.includes('--startup-phases');
 const startupDiscovery = process.argv.includes('--startup-discovery');
 assert(!(startupDiscovery && startupPhases), 'Measure startup phases and discovery in separate runs.');
 const startupOnly = startupDiscovery || startupPhases || process.argv.includes('--startup-only');
-const verify = JSON.parse(await readFile('dist-server/release.json', 'utf8')).web
-  ? (await fromCheckout('scripts/web-build.mjs')).verifyWebRelease
-  : (await fromCheckout('scripts/release.mjs')).verifyRelease;
-
-const repetitions = Number(process.env.VIBE_AGENT_SAMPLES || 20);
+const { verifyRelease: verify } = await fromCheckout('scripts/release.mjs');
+const repetitions = Number(process.env.FERAE_AGENT_SAMPLES || 20);
 assert(Number.isInteger(repetitions) && repetitions >= 1 && repetitions <= 100);
 requireDisposableDatabase();
 const url = new URL(process.env.DATABASE_URL);
@@ -34,7 +30,7 @@ assert.equal(process.env.NODE_ENV, 'test');
 assert(!process.env.DATABASE_URL_FILE && !process.env.NODE_ENV_FILE);
 await verify(process.cwd());
 const { git_sha, dirty, build_id } = JSON.parse(await readFile('dist-server/release.json', 'utf8'));
-const dir = await mkdtemp(join(tmpdir(), 'vibe-agent-measure-'));
+const dir = await mkdtemp(join(tmpdir(), 'ferae-agent-measure-'));
 const schema = 'agent_measure_' + randomUUID().replaceAll('-', '');
 const cleanup = new AsyncDisposableStack();
 cleanup.defer(() => rm(dir, { recursive: true, force: true }));
@@ -72,7 +68,7 @@ function report() {
 // fixture setup are outside both the startup and the discovery timings.
 const discover = startupDiscovery ? String.raw`
   const { default: assert } = await import('node:assert/strict');
-  const { mcpFixture } = await import('./tests/v2/mcp-fixture.ts');
+  const { mcpFixture } = await import('./tests/plugins/mcp-fixture.ts');
   const teardown = [];
   const endpoint = await mcpFixture({ after: fn => teardown.push(fn) });
   try {
@@ -154,7 +150,7 @@ async function benchmark() {
   const env = {
     PATH: process.env.PATH, TMPDIR: dir, NODE_ENV: 'test', PUBLIC_ORIGIN: 'http://localhost:5173',
     DATABASE_URL: url.href, DATA_DIR: dir, MASTER_KEY: randomBytes(32).toString('base64'),
-    RUN_WORKER: 'true', VIBE_AGENT_CONCURRENCY: '4', PLUGINS_ENABLED: 'false',
+    RUN_WORKER: 'true', FERAE_AGENT_CONCURRENCY: '4', PLUGINS_ENABLED: 'false',
   };
   for (const key of Object.keys(env)) assert(!process.env[key + '_FILE']);
   Object.assign(process.env, env);
@@ -188,7 +184,7 @@ async function benchmark() {
   await db.query("INSERT INTO users(id,workspace_id,name,role) VALUES($1,$2,'owner','owner')", [user, workspace]);
   await db.query("INSERT INTO sessions(id,user_id,token_hash,expires_at) VALUES($1,$2,$3,now()+interval '1 hour')",
     [randomUUID(), user, hashToken(token)]);
-  const headers = { origin: env.PUBLIC_ORIGIN, cookie: 'vibe_session=' + token };
+  const headers = { origin: env.PUBLIC_ORIGIN, cookie: 'ferae_session=' + token };
   const project = await fetch(api + '/projects', { method: 'POST', headers: { ...headers, 'content-type': 'application/json' },
     body: JSON.stringify({ title: 'Schedule', visibility: 'private' }) });
   assert.equal(project.status, 201);

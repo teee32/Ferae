@@ -11,6 +11,9 @@ await rm('dist-server', { recursive: true, force: true });
 const compiler = createRequire(import.meta.url).resolve('typescript/bin/tsc');
 execFileSync(process.execPath, [compiler, '-p', 'tsconfig.server.json'], { stdio: 'inherit' });
 await import('./copy-server-assets.mjs');
+// Validate the actual packaged files with the same code used at startup.
+const { readMigrationPlan } = await import('../dist-server/migration-plan.js');
+await readMigrationPlan();
 if (mode === '--native') {
   execFileSync(process.execPath, ['scripts/build-rust.mjs'], {
     stdio: 'inherit', env: { ...process.env, FERAE_RUST_OUTPUT: 'dist-server/native' },

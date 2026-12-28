@@ -41,7 +41,7 @@ test('research sends only the selected knowledge pins and leaves old requests un
 });
 
 test('a reader can page through detailed knowledge revisions until project access is revoked', {
-  skip: process.env.VIBE_INTEGRATION_TESTS !== '1',
+  skip: process.env.FERAE_INTEGRATION_TESTS !== '1',
 }, async t => {
   const { app, db, workspace, owner, member } = await fixture(t);
   const api = await app.listen({ host: '127.0.0.1', port: 0 }) + '/api/v1';

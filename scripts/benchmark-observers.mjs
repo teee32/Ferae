@@ -3,11 +3,11 @@ import { get } from 'node:http';
 import { randomUUID } from 'node:crypto';
 import { setTimeout as delay } from 'node:timers/promises';
 import assert from 'node:assert/strict';
-import { requireDisposableDatabase } from '../tests/v2/disposable-database.mjs';
+import { requireDisposableDatabase } from '../tests/database/disposable-database.mjs';
 
 requireDisposableDatabase();
 assert.ok(!process.env.DATABASE_URL_FILE && !process.env.DATA_DIR_FILE);
-assert.equal(process.env.VIBE_INTEGRATION_TESTS, '1');
+assert.equal(process.env.FERAE_INTEGRATION_TESTS, '1');
 const { db, migrate } = await import('../server/db.ts');
 const { createApp } = await import('../server/app.ts');
 const { hashToken } = await import('../server/auth.ts');
@@ -39,7 +39,7 @@ async function run() {
       user,
       hashToken(token),
     ]);
-    cookies.push('vibe_session=' + token);
+    cookies.push('ferae_session=' + token);
     if (documents) {
       // Match upload publication: parse jobs pin a document and a revision
       // without making the job itself a project-scoped resource.

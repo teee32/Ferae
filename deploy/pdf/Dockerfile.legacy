@@ -25,14 +25,14 @@ RUN --mount=type=bind,source=deploy/pdf/service.mjs,target=/build/service.mjs \
     && cat /opt/pdf/package-versions.txt /opt/pdf/engine-files.sha256 | sha256sum | cut -d' ' -f1 > /opt/pdf/engine-build-id.txt \
     && install -m 0644 /build/service.mjs /opt/pdf/service.mjs \
     && node --version > /opt/pdf/node-version.txt \
-    && mkdir -p /opt/pdf/licenses /var/lib/vibe-pdf \
+    && mkdir -p /opt/pdf/licenses /var/lib/ferae-pdf \
     && cp /usr/share/doc/poppler-utils/copyright /opt/pdf/licenses/poppler-utils.txt \
     && cp /usr/share/doc/fonts-noto-core/copyright /opt/pdf/licenses/fonts-noto-core.txt \
     && cp /usr/share/doc/fonts-noto-cjk/copyright /opt/pdf/licenses/fonts-noto-cjk.txt \
-    && chown node:node /var/lib/vibe-pdf \
-    && chmod 700 /var/lib/vibe-pdf \
+    && chown node:node /var/lib/ferae-pdf \
+    && chmod 700 /var/lib/ferae-pdf \
     && rm -rf /var/lib/apt/lists/* /etc/apt/apt.conf.d/99-ferae-build-ca /tmp/ferae-build-ca.crt
-ENV PORT=8082 PDF_DATA_DIR=/var/lib/vibe-pdf PDF_ENGINE_BUILD_ID_FILE=/opt/pdf/engine-build-id.txt
+ENV PORT=8082 PDF_DATA_DIR=/var/lib/ferae-pdf PDF_ENGINE_BUILD_ID_FILE=/opt/pdf/engine-build-id.txt
 USER node
 EXPOSE 8082
 HEALTHCHECK --interval=20s --timeout=5s --start-period=15s --retries=3 \

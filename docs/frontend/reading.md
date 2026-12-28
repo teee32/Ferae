@@ -211,6 +211,14 @@ export async function removeAnnotation(client: FeraeClient, prior: Recorded) {
 
 对于派生 PDF，显示页的位置使用 `revision_id = pdf_revision_id`，`locator.revision_id` 与其一致，并保留 `locator.source_revision_id = pdf_source_revision_id`。恢复时先确认它与原件的关系。检索命中的 `revision_id` 仍可能是原文修订。分别保存这两个值，不能把 PDF 页码应用到新编译件。
 
+### 报告引用回跳
+
+导出的研究报告将原文链接指向已配置的客户端首页，例如 `https://read.example.org/#view=reader&id=<document_id>&locator=<编码后的 JSON>`。浏览器示例演示 API 调用，完整阅读器应自行接收这个路由。
+
+1. 用 `new URLSearchParams(location.hash.slice(1))` 解析片段，确认 `view` 为 `reader`。校验 `id`，对 `locator` 的解析结果只做一次 `JSON.parse`，限制大小并检查字段类型。不要从链接取服务地址或直接执行跳转。
+2. 用当前账号重新查询该文档及修订的权限。保留 `source_revision_id`、`source_block_id` 与页面或行号等位置。派生 PDF 的显示修订 `revision_id` 可以与来源修订不同。
+3. 取得指定修订和原文块后再定位。尚未登录时完成认证后重试。原文已撤权、失效或找不到时提示无法打开，不要降级到最新版或从缓存展示旧正文。不要将片段内容发到诊断日志。
+
 ## 5. Markdown 与 LaTeX 编辑
 
 `GET /documents/{id}/sources?revision_id=…` 列出 `items` 和可选 `main_file`，只向编辑器开放 `text=true` 的路径。读取旧版可以用于对比，提交需基于当前修订。下面默认用主文件或首个文本文件，工程编辑器可显式传用户选择的 `path`。

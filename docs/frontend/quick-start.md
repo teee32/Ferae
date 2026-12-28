@@ -31,7 +31,7 @@ npm run sandbox -- --example --fixture
 
 ### 已有测试服务
 
-从维护者取得 API origin、获准的前端 origin、SDK 和示例包、初始化凭据或邀请。若有现成账号，只需其 Passkey。在空目录按[示例安装说明](../../examples/browser/README.md#安装与启动)执行 `npm install` 和 `serve.mjs`。只开发自有客户端时安装 `ferae-client-1.0.0.tgz` 即可。不要在公共 Registry 猜测同名包。前后端不同源时检查[允许列表、Cookie、RP ID](authentication.md)，服务地址只填 origin。
+从维护者取得 API origin、获准的前端 origin、SDK 和示例包、初始化凭据或邀请。若有现成账号，只需其 Passkey。在空目录按[示例安装说明](../../examples/browser/README.md#安装与启动)执行 `npm install` 和 `serve.mjs`。只开发自有客户端时安装 `ferae-client-1.0.1.tgz` 即可。不要在公共 Registry 猜测同名包。前后端不同源时检查[允许列表、Cookie、RP ID](authentication.md)，服务地址只填 origin。
 
 ## 2. 核对版本和身份
 
@@ -49,7 +49,7 @@ curl -fsS "$api/api/v1/auth/me"
 | --- | --- |
 | 存活 | `{"status":"ok"}`。若检索或执行异常，继续检查对应功能 |
 | 初始化 | `initialized=false`、`registration="bootstrap"`、`rp_id="localhost"`、`public_origin="http://localhost:4333"` |
-| 能力 | `product="Ferae"`、`version="1.0.0"`、`api_versions=["v1"]`、`contract_version="2.1.0"`、`scope="anonymous"`，另有文件、分片、事件及入口信息 |
+| 能力 | `product="Ferae"`、`version="1.0.1"`、`api_versions=["v1"]`、`contract_version="2.1.1"`、`scope="anonymous"`，另有文件、分片、事件及入口信息 |
 | 身份 | `{"user":null,"csrf_token":null}`。终端与浏览器的会话相互独立 |
 
 在示例页输入显示名和一次性凭据，点“注册”，在设备上完成验证。首次用户的角色应为 `owner`。已初始化的服务会要求邀请，新成员使用自己的邀请注册。点“退出登录”再点“登录”，确认仍是同一个用户。刷新后应由 `GET /api/v1/auth/me` 恢复登录态。SDK 自动处理会话和 CSRF。切换账号要清除前一个人的页面及缓存。

@@ -3,6 +3,7 @@ import { projectExecutors } from './handoff/domains.js';
 import { configuredLinuxExecutors } from './execution/configured.js';
 import { createApp } from './app.js';
 import { config } from './config.js';
+import { isLocalShutdown, localReadyMessage } from './local-mode.js';
 import { closeDb, migrate } from './db.js';
 import { startResearchWorker } from './research/worker.js';
 import { closeProcessingWorker } from './processing/client.js';
@@ -37,13 +38,13 @@ process.once('SIGTERM',stop);
 process.once('SIGINT',stop);
 if (config.localMode && process.send) {
   process.on('message', (message: unknown) => {
-    if (message && typeof message === 'object' && 'type' in message && message.type === 'vibe:shutdown') stop();
+    if (isLocalShutdown(message)) stop();
   });
   process.once('disconnect', stop);
 }
 try {
   await app.listen({host:config.host,port:config.port});
-  if (config.localMode && process.send) process.send({type:'vibe:ready'});
+  if (config.localMode && process.send) process.send(localReadyMessage());
 } catch (error) {
   await shutdown();
   throw error;

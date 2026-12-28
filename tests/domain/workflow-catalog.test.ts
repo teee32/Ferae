@@ -4,7 +4,7 @@ import { connectReading } from '../../domain-sdk/reading.js';
 import { fixture } from './database.js';
 
 test('personal catalogs page past 100 tied timestamps and keep immutable anchors across edits and deletion', {
-  skip: process.env.VIBE_INTEGRATION_TESTS !== '1',
+  skip: process.env.FERAE_INTEGRATION_TESTS !== '1',
 }, async t => {
   const { app, db, workspace, owner, member } = await fixture(t);
   const api = await app.listen({ host: '127.0.0.1', port: 0 }) + '/api/v1';

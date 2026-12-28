@@ -467,7 +467,8 @@ action('cancelGroup', async signal => {
 function showJob(p, snapshot) {
   job = snapshot;
   $('jobId').value = job.id;
-  text('job', ['工作流 ' + job.status, job.progress?.stage, publishedId() || ''].filter(Boolean).join(' · '));
+  const stage = ['queued', 'running'].includes(job.status) ? job.progress?.stage : undefined;
+  text('job', ['工作流 ' + job.status, stage, publishedId() || ''].filter(Boolean).join(' · '));
   review = undefined;
   text('publication', '');
   text('review', '');

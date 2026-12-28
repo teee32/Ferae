@@ -2,6 +2,8 @@
 
 [前端接入](README.md) · [SDK](sdk.md) · [Agent](agents.md) · [扩展协议](extensions.md) · [OpenAPI](../openapi.json)
 
+[个人经验](memory.md)经本人确认后可提出参数化工作流草稿。请用下述原有接口复核、保存和审批，个人记忆不会自动发布到项目方法库。
+
 这里的 HTTP 路径相对 `/api/v1`，代码中的 `client.request` 使用完整路径。通过[登录和选择项目](agents.md#跑通两节点协作)取得已登录的 `client` 和 `project`。下面的 JavaScript 函数可以放进同一个独立的 ES 模块。示例需要可写的活动测试项目和消费研究队列的服务，不消耗模型额度。
 
 | 入口 | 适用场景 | 保存的内容 |

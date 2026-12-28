@@ -9,7 +9,7 @@ import { cpus, release, tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { parseArgs } from 'node:util';
-import { requireDisposableDatabase } from '../tests/v2/disposable-database.mjs';
+import { requireDisposableDatabase } from '../tests/database/disposable-database.mjs';
 import { postmaster, sample } from './benchmark-processing-matrix.resources.mjs';
 import { verifyRelease } from './release.mjs';
 import { client, sha } from './work-client.mjs';
@@ -23,7 +23,7 @@ assert.ok(process.platform === 'linux' && process.getuid() !== 0 && process.vers
 const minutes = Number(values.minutes);
 assert.ok(Number.isSafeInteger(minutes) && minutes >= 1 && minutes <= 90);
 assert.ok(values.report, 'Supply --report with a new file path');
-assert.equal(process.env.VIBE_INTEGRATION_TESTS, '1', 'Set VIBE_INTEGRATION_TESTS=1 for this disposable test');
+assert.equal(process.env.FERAE_INTEGRATION_TESTS, '1', 'Set FERAE_INTEGRATION_TESTS=1 for this disposable test');
 assert.ok(!process.env.DATABASE_URL && !process.env.PGDATA, 'Unset inherited database settings');
 process.umask(0o077);
 const candidate = resolve(values.candidate);
@@ -44,7 +44,7 @@ async function identity() {
   assert.ok(build.dirty === false || build.dirty === null, 'Use a clean checkout or a pinned source archive');
   const driver = {};
   for (const file of ['soak-backend.mjs', 'work-client.mjs', 'release.mjs', 'benchmark-processing-matrix.resources.mjs',
-    '../tests/v2/disposable-database.mjs']) driver[file] = sha(await readFile(new URL(file, import.meta.url)));
+    '../tests/database/disposable-database.mjs']) driver[file] = sha(await readFile(new URL(file, import.meta.url)));
   return { build, driver };
 }
 

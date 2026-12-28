@@ -1,6 +1,7 @@
 import { projectReadSql } from '../access.js';
-import { db, type PoolClient } from '../db.js';
+import { db, type PoolClient, type QueryResultRow } from '../db.js';
 import { HttpError } from '../errors.js';
+import { unavailableTargets } from '../memory/bridge.js';
 import type { User } from '../types.js';
 
 // contexts(id, project_id, document_ids) contains either one prompt or a
@@ -62,8 +63,8 @@ export async function checkConversationScope(
   }
 }
 
-// Only use persisted context for permission checks. V1 has citations alone,
-// the platform stores document IDs, and newer answers also pin revisions.
+// Only use persisted context for permission checks. Read citation-only answers,
+// document IDs and pinned revisions according to the saved record.
 const dependencies = `
   SELECT CASE WHEN pg_input_is_valid(pin->>'document_id','uuid')
               THEN (pin->>'document_id')::uuid END AS document_id,
@@ -73,14 +74,13 @@ const dependencies = `
     || coalesce(c.input_dependencies,'[]'::jsonb)) pin
   UNION ALL SELECT unnest(c.context_document_ids),NULL`;
 
-type ScienceHistory = { client: PoolClient } & ({ kind: 'questions' } | { kind: 'answer'; id: string });
+type HistoryView = { client: PoolClient; kind: 'questions' } | { client?: PoolClient; kind: 'answer'; id: string };
 
-/** Apply visibility before LIMIT and in one snapshot. A citation readable
+/** Apply visibility before the public limit. A citation readable
  * elsewhere cannot stand in for its link to the conversation's project.
  * As in visibleDocumentIds(..., true), readable archived sources retain history. */
-export async function conversationHistory(user: User, projectId?: string, science?: ScienceHistory) {
-  const labels = science?.kind === 'questions';
-  const selected = science?.kind === 'answer';
+export async function conversationHistory(user: User, projectId?: string, view?: HistoryView) {
+  const labels = view?.kind === 'questions';
   // Only the question selector can retain an author's own label after an
   // unlink. Every original input must be known and still theirs. A grant
   // from another project never substitutes for ownership or unlocks answers.
@@ -91,9 +91,8 @@ export async function conversationHistory(user: User, projectId?: string, scienc
             AND d.owner_id=$1 AND d.id=ANY(c.context_document_ids)
         )
       ))` : '';
-  const args = [user.id, user.workspace_id, projectId ?? null];
-  if (selected) args.push(science.id);
-  const { rows } = await (science?.client ?? db).query(`WITH RECURSIVE scope(root,id) AS (
+  const args = [user.id, user.workspace_id, projectId ?? null, view?.kind === 'answer' ? view.id : null];
+  const query = `WITH RECURSIVE scope(root,id) AS (
       SELECT p.id,p.id FROM projects p WHERE p.workspace_id=$2 AND ${projectReadSql('p')}
         AND p.id IN (SELECT project_id FROM research_conversations
           WHERE user_id=$1 AND ($3::uuid IS NULL OR project_id=$3))
@@ -101,10 +100,12 @@ export async function conversationHistory(user: User, projectId?: string, scienc
       SELECT s.root,child.id FROM scope s JOIN projects child ON child.parent_id=s.id
         WHERE child.workspace_id=$2 AND ${projectReadSql('child')}
     )
-    SELECT c.id,c.question${labels ? '' : ',c.answer,c.citations,c.created_at,c.project_id'}
+    SELECT c.id,c.created_at::text AS cursor_time,c.question${labels ? '' : ',c.answer,c.citations,c.created_at,c.project_id'}
     FROM research_conversations c
     WHERE c.user_id=$1 AND ($3::uuid IS NULL OR c.project_id=$3)
-      ${selected ? 'AND c.id=$4' : ''}
+      AND ($4::uuid IS NULL OR c.id=$4)
+      AND ($5::timestamptz IS NULL OR c.created_at<$5 OR (c.created_at=$5 AND c.id>$6::uuid))
+      AND ($7::uuid[] IS NULL OR c.id=ANY($7))
       AND EXISTS (SELECT FROM users WHERE id=$1 AND workspace_id=$2 AND active)
       AND (c.context_project_id IS NULL OR c.project_id=c.context_project_id)
       AND (c.project_id IS NULL OR EXISTS (SELECT FROM scope WHERE root=c.project_id))
@@ -124,6 +125,26 @@ export async function conversationHistory(user: User, projectId?: string, scienc
             ))
         )
       ) ${ownQuestion})
-    ORDER BY c.created_at DESC,c.id LIMIT 50`, args);
-  return { items: rows };
+    ORDER BY c.created_at DESC,c.id LIMIT 50`;
+  // Never let the owner's question-label exception bypass memory revocation.
+  // Keep full database timestamp precision when scanning past hidden answers.
+  type Row = QueryResultRow & { id: string; cursor_time: string };
+  const page = async (after?: Row, ids?: string[]) => {
+    const { rows } = await (view?.client ?? db).query<Row>(query, [...args, after?.cursor_time, after?.id, ids]);
+    const blocked = await unavailableTargets(user, 'conversation', rows.map(row => row.id), undefined, view?.client);
+    return { visible: rows.filter(row => !blocked.has(row.id)), next: rows.length === 50 ? rows.at(-1) : undefined };
+  };
+  let { visible, next } = await page();
+  if (visible.length < 50 && next) {
+    const ids = visible.map(row => row.id);
+    do {
+      const more = await page(next);
+      ids.push(...more.visible.map(row => row.id));
+      next = more.next;
+    } while (ids.length < 50 && next);
+    // Recheck the whole response after a multi-page scan. Earlier grants or
+    // memory versions may have changed while later pages were being read.
+    visible = ids.length ? (await page(undefined, ids.slice(0, 50))).visible : [];
+  }
+  return { items: visible.map(({ cursor_time, ...row }) => { void cursor_time; return row; }) };
 }

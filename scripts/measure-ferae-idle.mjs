@@ -10,14 +10,14 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
 import pg from 'pg';
-import { requireDisposableDatabase } from '../tests/v2/disposable-database.mjs';
+import { requireDisposableDatabase } from '../tests/database/disposable-database.mjs';
 import { verifyRelease } from './release.mjs';
 
 const { values } = parseArgs({ options: { candidate: { type: 'string', default: '.' }, mode: { type: 'string' } } });
 const { mode } = values;
 assert.ok(['off', 'research', 'agent', 'executor', 'all'].includes(mode), 'Use --mode off, research, agent, executor or all');
 requireDisposableDatabase();
-assert.equal(process.env.VIBE_INTEGRATION_TESTS, '1');
+assert.equal(process.env.FERAE_INTEGRATION_TESTS, '1');
 assert.ok(!process.env.DATABASE_URL_FILE && !process.env.DATA_DIR_FILE);
 const url = new URL(process.env.DATABASE_URL);
 assert.ok(['postgres:', 'postgresql:'].includes(url.protocol) && !url.search && !url.hash &&
@@ -49,7 +49,7 @@ try {
   process.env = { PATH: original.PATH, LANG: 'C.UTF-8', TZ: 'UTC', TMPDIR: data, NODE_ENV: 'production',
     PUBLIC_ORIGIN: 'http://127.0.0.1:3000', HOST: '127.0.0.1', PORT: '3000', DATABASE_URL: url.href,
     DATA_DIR: data, MASTER_KEY: randomBytes(32).toString('base64'), RUN_WORKER: String(mode !== 'off'),
-    INDEX_ENRICHMENT_ENABLED: 'true', DATABASE_POOL_SIZE: '12', VIBE_BATCH_SLOTS: '1', VIBE_PROCESSING_SLOTS: '1' };
+    INDEX_ENRICHMENT_ENABLED: 'true', DATABASE_POOL_SIZE: '12', FERAE_BATCH_SLOTS: '1', FERAE_PROCESSING_SLOTS: '1' };
   cleanup.defer(() => { process.env = original; });
   const { db, migrate, closeDb } = await load('db');
   cleanup.defer(closeDb);

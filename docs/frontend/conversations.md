@@ -2,6 +2,8 @@
 
 [前端指南](README.md) · [模型与授权](vault-and-credentials.md) · [原文回跳](search.md) · [事件说明](events-and-streaming.md)
 
+使用[可选的长期记忆](memory.md)可为每次请求选择 Agent、指定版本或临时关闭。原有客户端继续省略 `memory`，使用本人已确认的设置。问答完成后用 `client.memory.uses('conversation', id)` 读取实际采用回执。
+
 下文路径相对于主服务 `/api/v1`。先在项目中上传并解析一份资料，确认全文搜索可命中，再检查聊天模型的服务端执行授权。第一次接入可以使用[本地协议夹具](quick-start.md)。它能验证请求、进度和引用往返，无法评估真实模型的知识或推理质量。
 
 | 用户想做什么 | 选择的入口 | 如何恢复 |

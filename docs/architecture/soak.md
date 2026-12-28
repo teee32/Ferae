@@ -4,7 +4,7 @@
 
 ## 75 分钟实测
 
-**一次连续运行完成 22,950 个经校验的 HTTP 请求，零异常。** [脱敏样本](soak-samples.json)记录完整构建身份、各项分布与 75 个逐分钟窗口。负载从 2026-12-28 03:27:50 UTC 开始，计时 4,500.020 秒，单进程持续运行。4,500 轮共读取 22,500 次，另有 150 次上传和 300 条 SSE 连接，150 次主动断开后都成功续接。轮次启动偏移 P95 为 11.675 ms，最大 553.999 ms。
+**一次连续运行完成 22,950 个经校验的 HTTP 请求，零异常。** [脱敏样本](soak-samples.json)记录脱敏来源标识、构建摘要、各项分布与 75 个逐分钟窗口。负载从 2026-12-28 03:27:50 UTC 开始，计时 4,500.020 秒，单进程持续运行。4,500 轮共读取 22,500 次，另有 150 次上传和 300 条 SSE 连接，150 次主动断开后都成功续接。轮次启动偏移 P95 为 11.675 ms，最大 553.999 ms。
 
 合成语料包括一份 17,278 字节的参考文档和 150 份新增短文，共 151 份、312 个原文块。持续阶段的 450 个任务和准备阶段的 3 个任务各成功一次，数据库中共 453 条尝试记录。会话最后一次活动更新时间距创建 4,210.134 秒。结束时再次校验参考文档，应用和数据库均以 0 退出，临时目录已删除。
 
@@ -31,7 +31,7 @@
 
 应用 RSS 中位数按逐分钟中位数再取中位数。CPU 为窗口内占一个逻辑核的平均比例，应用累计 184.09 CPU 秒，数据库累计 189.03 CPU 秒。驱动峰值 RSS 83.25 MiB，450 次应用进程树检查均未观察到子进程。样本中 FD 和连接数没有持续累积。应用 RSS 在第 4 分钟达到峰值后回落，中段到末段的中位数仍增长了 **9.25 MiB**。本次只覆盖一名用户、一个应用进程、一个逻辑核和不断增加的小文档。结果不足以排除缓慢泄漏，也不能据此推算多日或饱和负载容量。
 
-本次使用提交 `4209c2b29e4b2a52b55044a7bb7940b493e9241d` 的源码归档，以 `npm run build:server` 生成 TypeScript 构建，`build_id` 为 `2421f1e751f150fa118b19fb3ad3a6ac2d5572980f5ff5445700af3b7f5605c8`，59 份迁移。复用已安装的根依赖，核对了安装清单 373 项的版本与锁文件校验字段。未编译 Rust，未更改默认处理器。
+样本的 `driver_sha256` 用文件名标识当时驱动及其依赖。此次历史观测使用当时的源码归档，以 `npm run build:server` 生成 TypeScript 构建，`build_id` 为 `2421f1e751f150fa118b19fb3ad3a6ac2d5572980f5ff5445700af3b7f5605c8`，59 份迁移。复用已安装的根依赖，核对了安装清单 373 项的版本与锁文件校验字段。未编译 Rust，未更改默认处理器。
 
 - Linux 6.18.64 x86-64、Xeon Platinum 8573C、Node.js 24.22.1。共享 cgroup 额度为 4 核、16 GiB。测试进程均绑定逻辑核 2。应用旧生代上限 256 MiB，驱动 144 MiB，单批次槽、单处理器槽。
 - PostgreSQL 17.12、pgvector 1.0.0、pg_trgm 1.6，应用连接池 12，`shared_buffers` 为 32 MiB。开启 fsync、全页写和同步提交。
@@ -45,15 +45,15 @@
 npm ci
 npm run build:server
 mkdir -p work/soak
-env -i PATH="$PATH" VIBE_INTEGRATION_TESTS=1 taskset -c 2 \
+env -i PATH="$PATH" FERAE_INTEGRATION_TESTS=1 taskset -c 2 \
   node --max-old-space-size=144 scripts/soak-backend.mjs --smoke --report work/soak/smoke.json
-env -i PATH="$PATH" VIBE_INTEGRATION_TESTS=1 taskset -c 2 \
+env -i PATH="$PATH" FERAE_INTEGRATION_TESTS=1 taskset -c 2 \
   node --max-old-space-size=144 scripts/soak-backend.mjs --minutes 75 --report work/soak/long.json
 ```
 
 冒烟跑 12 秒、每 4 轮触发一次导入。常规模式默认 75 分钟，可指定 1 至 90 分钟的整数。传 `--candidate` 可选择独立构建目录。使用 Git 归档时，构建与测试命令都要显式传同一完整提交号 `FERAE_REVISION`，并保留[构建校验](../../scripts/release.mjs)所需全部输入。脚本在启动和退出时重算构建、源码、锁文件及驱动摘要。源码归档的 Git 清洁状态为未知。
 
-脚本不接收外部服务地址或数据库地址。每次使用私有新建目录、随机回环端口、随机 SCRAM 密码和一次性 `soak_test` 库，先检查[测试库保护](../../tests/v2/disposable-database.mjs)、数据库父进程与空表状态。应用使用独立临时文件目录和随机主密钥。只在该库内写入一个合成账号和两小时有效的会话。请求使用真实 Cookie、Origin 与从 `/api/v1/auth/me` 获取的会话绑定令牌。未走 Passkey 注册与登录，不访问外部模型。
+脚本不接收外部服务地址或数据库地址。每次使用私有新建目录、随机回环端口、随机 SCRAM 密码和一次性 `soak_test` 库，先检查[测试库保护](../../tests/database/disposable-database.mjs)、数据库父进程与空表状态。应用使用独立临时文件目录和随机主密钥。只在该库内写入一个合成账号和两小时有效的会话。请求使用真实 Cookie、Origin 与从 `/api/v1/auth/me` 获取的会话绑定令牌。未走 Passkey 注册与登录，不访问外部模型。
 
 另做了独立的保护与清理检查。省略测试开关、继承数据库地址、时长为零、报告路径已存在时均拒绝启动。向另一轮已经开始负载的驱动发送 SIGTERM，报告按预期记为失败，应用和 PostgreSQL 仍以 0 退出，临时目录已清除。
 

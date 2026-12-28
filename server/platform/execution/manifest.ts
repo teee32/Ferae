@@ -1,7 +1,8 @@
 import { constants } from 'node:fs';
 import { open } from 'node:fs/promises';
 import { join } from 'node:path';
-import { invalid, json, object, type Files } from '../../plugins/adapter-input.js';
+import { invalid, json, type Files } from '../../plugins/adapter-input.js';
+import { readExtension } from '../../plugins/extensions.js';
 import type { LocalServer, NormalizedPackage } from '../../plugins/model.js';
 import type { Package, PackageFile } from '../../plugins/store.js';
 import { digest } from '../../research/text.js';
@@ -56,9 +57,10 @@ export function inspectExecution(files: Files, model?: ServerModel): ExecutionPl
   const plan: ExecutionPlan = { schema_version: 1, network: 'none', tools: [], diagnostics: [] };
   if (files.has('plugin.json') && (!model?.format || model.format === 'agent-plugin')) {
     const { extensions } = json(files, 'plugin.json');
-    if (object(extensions) && Object.hasOwn(extensions, 'vibe-execution')) {
-      const parsed = execution.safeParse(extensions['vibe-execution']);
-      if (!parsed.success) invalid('vibe-execution.' + parsed.error.issues[0].path.join('.') + ' 声明无效');
+    const extension = readExtension(extensions, 'ferae-execution');
+    if (extension) {
+      const parsed = execution.safeParse(extension.value);
+      if (!parsed.success) invalid(extension.key + '.' + parsed.error.issues[0].path.join('.') + ' 声明无效');
       const hashes = new Map<string, string>();
       for (const tool of parsed.data.tools) {
         validateTool(tool, files, hashes);

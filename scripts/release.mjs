@@ -76,7 +76,7 @@ export async function buildIdentity(root) {
   build.record('package.json', pkg);
   const dependencies = build.record('package-lock.json', await load('package-lock.json'));
   const processing = { protocol_version: 1, binaries: [] };
-  for (const name of ['vibe-processing-worker','vibe-pdf-service']) {
+  for (const name of ['ferae-processing-worker','ferae-pdf-service']) {
     const path = 'dist-server/native/' + name + (process.platform === 'win32' ? '.exe' : '');
     const bytes = await load(path).catch(optional);
     if (bytes) processing.binaries.push({ name, size: bytes.length, sha256: digest(bytes) });

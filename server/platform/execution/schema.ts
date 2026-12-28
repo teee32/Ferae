@@ -40,7 +40,7 @@ export const execution = z.strictObject({
 });
 
 export type ExecutionTool = z.infer<typeof toolSchema>;
-/** Only runtimes explicitly supported by the V1 Linux agent program registry. */
+/** Only runtimes explicitly supported by the Linux agent program registry. */
 export function supportsLinuxTool(tool: Pick<ExecutionTool, 'runtime' | 'stdio'>) {
   return !tool.stdio && (tool.runtime === 'python' || tool.runtime === 'node');
 }

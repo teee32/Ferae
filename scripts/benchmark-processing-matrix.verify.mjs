@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
-import { sha } from './benchmark-processing-matrix.corpus.mjs';
+import { sha, epubExpectation } from './benchmark-processing-matrix.corpus.mjs';
 
 const revision = 'aaaaaaaa-aaaa-5aaa-aaaa-aaaaaaaaaaaa';
 const document = 'bbbbbbbb-bbbb-5bbb-abbb-bbbbbbbbbbbb';
@@ -108,8 +108,9 @@ export async function verifier(load, db) {
       }
     } else if (item.format === 'epub') {
       blocks = await time('epub_and_ranges', () => parseEpubFile(item.path, undefined, ranges, item.sha256));
-      assert.equal(blocks.length, 99);
-      assert.equal(ranges.length, 830);
+      const expected = epubExpectation(item.sha256);
+      assert.equal(blocks.length, expected.block_count);
+      assert.equal(ranges.length, expected.range_count);
     } else {
       text = await time('decode_utf8', () => decodeSource(bytes));
       const parts = await time('split', () => splitSource(text));
@@ -144,8 +145,9 @@ export async function verifier(load, db) {
     };
     // The published EPUB corpus is pinned independently of either implementation.
     if (item.format === 'epub') {
-      assert.equal(identity.blocks, 'bee352133eb2ad27b2f01a16d1633b38a50953fe2f2ab547cb4f9d07490b8478');
-      assert.equal(identity.structure, 'b7a2dc452355c892eaa23d119acf2c28046807db67a41fcc2d811737f5e9d7cc');
+      const expected = epubExpectation(item.sha256);
+      assert.equal(identity.blocks, expected.blocks);
+      assert.equal(identity.structure, expected.structure);
     }
     return { identity, lexical: verify ? await checkPublication(db, item, blocks, ranges, nodes) : undefined };
   }, item.plan);

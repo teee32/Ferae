@@ -25,7 +25,7 @@ export function validateProject(body) {
   let total = 0;
   const files = body.files.map(file => {
     const name = file?.path;
-    if (typeof name !== 'string' || !name || name.length > 240 || /[\\\0\r\n]/.test(name) || path.posix.isAbsolute(name) || name.split('/').some(part => !part || part === '.' || part === '..' || part === '.vibe-output') || path.posix.normalize(name) !== name) {
+    if (typeof name !== 'string' || !name || name.length > 240 || /[\\\0\r\n]/.test(name) || path.posix.isAbsolute(name) || name.split('/').some(part => !part || part === '.' || part === '..' || part === '.ferae-output' || part === '.vibe-output') || path.posix.normalize(name) !== name) {
       throw new CompileError(400, 'invalid_path', 'Project files must have safe relative paths.');
     }
     if (!allowedExtensions.has(path.posix.extname(name).toLowerCase()) || names.has(name)) throw new CompileError(400, 'invalid_file', 'Unsupported or duplicate project file.');
@@ -41,8 +41,8 @@ export function validateProject(body) {
 }
 
 export async function compileProject(project, options = {}) {
-  const work = await mkdtemp(path.join(tmpdir(), 'vibe-tex-'));
-  const output = path.join(work, '.vibe-output');
+  const work = await mkdtemp(path.join(tmpdir(), 'ferae-tex-'));
+  const output = path.join(work, '.ferae-output');
   await mkdir(output);
   try {
     for (const file of project.files) {
@@ -54,7 +54,7 @@ export async function compileProject(project, options = {}) {
     let log = '';
     const deadline = Date.now() + timeout;
     for (let pass = 0; pass < 2; pass++) await new Promise((resolve, reject) => {
-      const child = spawn(options.binary || process.env.LATEX_BIN || 'xelatex', ['-no-shell-escape', '-halt-on-error', '-interaction=nonstopmode', '-file-line-error', '-synctex=1', '-output-directory=.vibe-output', project.mainFile], {
+      const child = spawn(options.binary || process.env.LATEX_BIN || 'xelatex', ['-no-shell-escape', '-halt-on-error', '-interaction=nonstopmode', '-file-line-error', '-synctex=1', '-output-directory=.ferae-output', project.mainFile], {
         cwd: work,
         stdio: ['ignore', 'pipe', 'pipe'],
         detached: process.platform !== 'win32',

@@ -4,7 +4,7 @@
 
 | 要使用的宿主 | 初始化命令 | 如何运行 |
 | --- | --- | --- |
-| Ferae 项目的独立客户端 | `npm run domain -- init my-notes --reading` | 打包后由管理员审阅、授权和启用独立 Worker。`--reading` 是沿用的 CLI 参数 |
+| Ferae 项目的独立客户端 | `npm run domain -- init my-notes --reading` | 打包后由管理员审阅、授权和启用独立 Worker。`--reading` 选择项目工作台模板 |
 | 本机临时开发宿主 | `npm run domain -- init my-chapters --name my-chapters` | 用 `dev` 打开 HTML 页面，用 `smoke` 检查本机工具 |
 
 ## 在独立客户端打开项目工作台
@@ -21,15 +21,15 @@ npm run domain -- pack work/my-notes --out work/my-notes.zip
 
 `--reading` 仅用于 `init`。隔离 Worker 模式默认用目录名作为包名，HTML 模式默认用 `my-domain`，两者都可通过 `--name my-notes` 指定包名。包名限 1 至 64 个小写英文字母、数字或连字符，首尾须为字母或数字，不能有连续连字符。两种模式都接受新目录或空目录，拒绝以符号链接作为目标目录。修改后重新执行 `check` 和 `pack`，输出 ZIP 须使用新路径。
 
-1. 在 `plugin.json` 修改描述和版本，在 `ui/main.js` 编写界面。生成的包只有这两个文件。Worker 通过预置的 `Vibe` 访问获准的版本。可直接安装初始包，也可以先参考[前端 SDK](plugin-frontend-sdk.md#编写插件)调整控件和交互。
-2. 在开启插件的实例上按[插件开发指南](plugins/README.md)上传 ZIP、检查包和入口摘要、暂存并授予领域和隔离前端权限，核对实际目录后显式启用。`Vibe` 与 `vibe-domain` 是已发布的协议名称。
+1. 在 `plugin.json` 修改描述和版本，在 `ui/main.js` 编写界面。生成的包只有这两个文件。Worker 通过预置的 `Ferae` 访问获准的版本。可直接安装初始包，也可以先参考[前端 SDK](plugin-frontend-sdk.md#编写插件)调整控件和交互。
+2. 在开启插件的实例上按[插件开发指南](plugins/README.md)上传 ZIP、检查包和入口摘要、暂存并授予领域和隔离前端权限，核对实际目录后显式启用。已有发行物见[插件升级说明](plugins/README.md#升级已有插件)。
 3. 独立应用使用[隔离宿主](frontend/extension-host.md)在可写项目挂载 `my-notes`。示例 Worker 提供「保存 Markdown」与「打开 Markdown 版本」。请在宿主核对、确认保存，并回读固定版本。
 
 `check` 检查包结构和声明的依赖。实际显示、选取文件和保存都需要在独立宿主中验证。本机 `dev` 和 `smoke` 适用于下面的 HTML 示例。
 
 ## 第一次调用
 
-在包含领域开发工具的仓库根目录执行。已有项目只需连接现行服务时，按[独立前端指南](agent-capabilities-v2.md#在独立前端使用浏览器-sdk)安装公有接口包。下列步骤会启动专供本机使用的页面开发服务。写作和电路 HTML 示例共用一个 HTTP 客户端，首次运行无需数据库、模型或 ngspice。发布领域声明不会把 HTML 挂载到 Ferae。项目工作台需要上面的 Worker 入口。
+在包含领域开发工具的仓库根目录执行。已有项目只需连接现行服务时，按[独立前端指南](agent-capabilities.md#在独立前端使用浏览器-sdk)安装公有接口包。下列步骤会启动专供本机使用的页面开发服务。写作和电路 HTML 示例共用一个 HTTP 客户端，首次运行无需数据库、模型或 ngspice。发布领域声明不会把 HTML 挂载到 Ferae。项目工作台需要上面的 Worker 入口。
 
 ```sh
 npm ci
@@ -64,7 +64,7 @@ my-chapters/
   "name": "my-chapters",
   "version": "1.0.0",
   "extensions": {
-    "vibe-domain": {
+    "ferae-domain": {
       "schema_version": 1,
       "api_versions": [1],
       "inputs": ["text/markdown"],
@@ -77,7 +77,7 @@ my-chapters/
 }
 ```
 
-沿用 Agent Plugins 的 name 作为包标识，version 标明发行版。schema_version 约束声明结构，api_versions 列出能使用的 API 主版本，当前必须含 1。输入输出是 MIME 列表，Workbench v1 每个类型最长 100 字符，含斜线。机械、数学、笔记与数据分析包可替换成自己的类型和 UI。二进制用 save 的 base64 和 download。内置单输入工具适配器只接收 UTF-8；多输入、二进制算法用框架 Tool 和 start，不要把二进制伪装成文本。
+沿用 Agent Plugins 的 name 作为包标识，version 标明发行版。schema_version 约束声明结构，api_versions 列出能使用的 API 主版本，当前必须含 1。输入输出是 MIME 列表，Workbench v1 每个类型最长 100 字符，含斜线。机械、数学、笔记与数据分析包可替换成自己的类型和 UI。二进制用 save 的 base64 和 download。内置单输入工具只接收 UTF-8。处理多输入或二进制算法时使用 Workbench 的 `Tool` 和 `start`。
 
 ## 接入自己的前端
 
@@ -105,7 +105,7 @@ for await (const state of sdk.subscribe(task.id)) {
 - 用 `await sdk.extensions()` 获取 Workbench 的包标识、版本、formats、tools 和 templates。开发宿主只返回当前已启用包。localExtension 会将唯一确定的 MIME 绑定到文件名。多种候选格式由工具根据实际版本检查。
 - 版本选择器显示 project.revisions，使用 heads[name] 标出当前版本。长期引用保留 space、artifactId、版本 id。read 和 download 先核对版本所属产物。新建文件用 `sdk.save({name:'note.md', media:'text/markdown', content:'# Note', encoding:'utf8', base:null})`，后续提交携带读取时的 base。
 - run 用同名的单工具模板。已有复杂模板用 `sdk.start({template, goal, tools, inputs:[version.id]})`。工具名来自 catalog()，依赖声明不自动取得执行权限。任务 id 由 Engine 创建。artifact(task.id, index) 读取最后一步的第 index 个文本结果，跨步骤用 steps[].outputs 中的版本 ID。下载二进制应调用 download。
-- subscribe 轮询状态快照，自动停在非 queued/running 状态。传 AbortSignal 仅停止订阅。取消任务用 `await sdk.cancel(task.id)`。持久 Workbench 另提供 `sdk.events(task.id, after, signal)`，断线重连把最后消费的 seq 传回 after。开发宿主仅提供快照。框架自 `bbffc53fd17d35ba3ab8808e8fc2f30602b0bda8` 起，执行事件的 `execution_started` 表示发起提交，`execution_submitted` 才表示执行端已确认接收，`execution_finished` 表示拿到输出。三者使用同一个 `detail.run`。通过 SDK 取消任务时传 task.id，不能把该执行编号当成任务 ID。
+- subscribe 轮询状态快照，自动停在非 queued/running 状态。传 AbortSignal 仅停止订阅。取消任务用 `await sdk.cancel(task.id)`。持久 Workbench 另提供 `sdk.events(task.id, after, signal)`，断线重连把最后消费的 seq 传回 after。开发宿主仅提供快照。执行事件中， `execution_started` 表示发起提交，`execution_submitted` 才表示执行端已确认接收，`execution_finished` 表示拿到输出。三者使用同一个 `detail.run`。通过 SDK 取消任务时传 task.id，不能把该执行编号当成任务 ID。
 - 手工保存和发布前核对基准版本。收到 409 version_conflict 后保留草稿并重新读取，不能静默覆盖。跨项目、撤权后的旧链接返回 404。禁用后历史仍由项目权限控制，重跑返回 409 extension_unavailable。开发宿主同时拒绝从已禁用的页面保存。未授权工具为 403 tool_denied。已取消任务为 cancelled，迟到结果不能发布。
 
 二进制示例中的 encoded 是文件内容的标准 Base64 字符串，不带 data URL 前缀。新建文件时使用 base 为 null，修改已有文件时传入读取到的版本 id。工具只需要接收已存储的版本引用。
@@ -137,7 +137,7 @@ node --input-type=module - "$demo/plugin.json" <<'JS'
 import { readFileSync, writeFileSync } from 'node:fs'
 const path = process.argv[2]
 const pkg = JSON.parse(readFileSync(path, 'utf8'))
-pkg.extensions['vibe-domain'].tools.push({name:'heading_count', required:true})
+pkg.extensions['ferae-domain'].tools.push({name:'heading_count', required:true})
 writeFileSync(path, JSON.stringify(pkg, null, 2))
 JS
 npm run domain -- check "$demo" --tools "$demo.mjs"
@@ -217,7 +217,7 @@ Ferae 管理员按[审核流程](plugins/README.md)上传 ZIP、暂存、授予�
 
 有登录态的独立 Ferae 前端可用 `await sdk.workspaceDomains()` 发现已启用并获授权的领域声明。返回数组中的 slug 是包名，id 指安装，package_id 指不可变包，grant_revision 标记授权修订，domain 是声明。管理员也只看到可用项。若后台返回 409 plugins_disabled，则隐藏插件发现入口。工作区声明与项目可运行工具分别查询。比如安装了 circuit，并不保证当前项目已绑定 ngspice。界面可先按 domain.inputs 过滤包，再以 `sdk.catalog()` 返回的实际绑定控制执行按钮。不能将包内 frontend 路径直接拼接到主站 URL。
 
-现有 PUT /api/v1/plugins/{id}/grant 增加可选 domain。示例请求体 `{"version":1,"skills":[],"domain":true}`，成功响应含 `{"version":2,"state":"ready","permissions":{"domain":true,"skills":[],"servers":{}}}` 和实际 catalog_digest。保存是替换操作，省略 domain 会清除它。GET /api/v1/plugins 向成员展示已启用且获准的声明，管理者也能审阅停用版本。完整可执行请求与响应断言在 [安装测试](../tests/v2/domain-install.test.ts)。
+`PUT /api/v1/plugins/{id}/grant` 接受可选的 `domain` 权限。示例请求体 `{"version":1,"skills":[],"domain":true}`，成功响应含 `{"version":2,"state":"ready","permissions":{"domain":true,"skills":[],"servers":{}}}` 和实际 catalog_digest。保存是替换操作，省略 domain 会清除它。GET /api/v1/plugins 向成员展示已启用且获准的声明，管理者也能审阅停用版本。完整可执行请求与响应断言在 [安装测试](../tests/plugins/domain-install.test.ts)。
 
 | 边界 | 标识与接口 | 宿主职责 |
 | --- | --- | --- |
@@ -268,7 +268,7 @@ node --import tsx scripts/native-project.mjs return "$folder"
 
 ## 复验
 
-只使用临时数据库。[CLI 用例](../tests/v2/domain-cli.test.ts)检查两种模板、目录保护和打包结果。启用数据库集成后还会通过正式接口安装生成的 Worker、授权、启用并核对项目读取到的源码。Chromium 使用 Playwright 安装的版本或指定 PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH。
+只使用临时数据库。[CLI 用例](../tests/plugins/domain-cli.test.ts)检查两种模板、目录保护和打包结果。启用数据库集成后还会通过正式接口安装生成的 Worker、授权、启用并核对项目读取到的源码。Chromium 使用 Playwright 安装的版本或指定 PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH。
 
 先在干净检出安装根、Workbench、两个 SDK 与 Vue 示例依赖。以下命令会重建并核对公开类型。后两条集成命令需要 Docker Compose，浏览器模式还需要 Chromium。工具会使用一次性的独立 PostgreSQL 实例，确认监听端口空闲。
 
@@ -287,26 +287,26 @@ npm run test:workbench
 NODE_ENV=test node --import tsx --test tests/domain/workbench.test.ts
 ```
 
-若只运行下列单项联测，请按[平台验收准备](architecture/platform-validation.md)单独创建测试数据库与 `work/v2-tests/.env`。前文的自动集成命令退出时已清理其专属实例。
+若只运行下列单项联测，请按[平台验收准备](architecture/platform-validation.md)单独创建测试数据库与 `work/database-tests/.env`。前文的自动集成命令退出时已清理其专属实例。
 
 ```sh
-VIBE_INTEGRATION_TESTS=1 node --env-file=work/v2-tests/.env --import tsx --test tests/domain/reading.test.ts
+FERAE_INTEGRATION_TESTS=1 node --env-file=work/database-tests/.env --import tsx --test tests/domain/reading.test.ts
 ```
 
 项目交接联测使用 PostgreSQL、真实工具和测试账号，无需外部模型。
 
 ```sh
-VIBE_INTEGRATION_TESTS=1 node --env-file=work/v2-tests/.env --import tsx --test --test-concurrency=1 tests/domain/handoff.test.ts tests/v2/handoff.test.mjs
+FERAE_INTEGRATION_TESTS=1 node --env-file=work/database-tests/.env --import tsx --test --test-concurrency=1 tests/domain/handoff.test.ts tests/reading/handoff.test.mjs
 ```
 
 原生编辑器测试需要 vi。临时测试库配置中的 `PUBLIC_ORIGIN` 必须是带空闲端口的本机 HTTP 地址。测试核对父版本、输入引用、过期写入、编辑保护、跨会话读取和撤权。
 
 ```sh
-VIBE_INTEGRATION_TESTS=1 VIBE_DOMAIN_EDITOR_TESTS=1 node --env-file=work/v2-tests/.env --import tsx --test tests/domain/handoff.test.ts
+FERAE_INTEGRATION_TESTS=1 FERAE_DOMAIN_EDITOR_TESTS=1 node --env-file=work/database-tests/.env --import tsx --test tests/domain/handoff.test.ts
 ```
 
 Linux 适配器的回环 SSH 联测另需一次性非 root 测试账号、OpenSSH 客户端、`/usr/sbin/sshd`、Python 3.11+（含 venv 和 ensurepip）及 `/usr/bin/ngspice` 或已设置的 `FERAE_DOMAIN_NGSPICE_ROOT`。使用新临时密钥和固定主机指纹，仅运行合成网表，结束时清理。
 
 ```sh
-VIBE_INTEGRATION_TESTS=1 VIBE_DOMAIN_SSH_TESTS=1 node --env-file=work/v2-tests/.env --import tsx --test tests/domain/ssh.test.ts
+FERAE_INTEGRATION_TESTS=1 FERAE_DOMAIN_SSH_TESTS=1 node --env-file=work/database-tests/.env --import tsx --test tests/domain/ssh.test.ts
 ```

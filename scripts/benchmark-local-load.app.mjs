@@ -8,11 +8,11 @@ import { availableParallelism } from 'node:os';
 import { resolve } from 'node:path';
 import { monitorEventLoopDelay, PerformanceObserver } from 'node:perf_hooks';
 import { pathToFileURL } from 'node:url';
-import { requireDisposableDatabase } from '../tests/v2/disposable-database.mjs';
+import { requireDisposableDatabase } from '../tests/database/disposable-database.mjs';
 
 assert.ok(process.send);
 requireDisposableDatabase();
-assert.equal(process.env.VIBE_INTEGRATION_TESTS, '1');
+assert.equal(process.env.FERAE_INTEGRATION_TESTS, '1');
 const [{ schema, actors, projects, tools, source, diagnose, samples }] = await once(process, 'message');
 assert.match(schema, /^load_[a-f0-9]{32}$/);
 assert.equal(new URL(process.env.DATABASE_URL).searchParams.get('options'), '-csearch_path=' + schema + ',public');
@@ -38,7 +38,7 @@ for (const [name, { id, owner }] of Object.entries(projects)) {
   await db.query("INSERT INTO projects(id,workspace_id,owner_id,title,visibility) VALUES($1,$2,$3,$4,'private')", [id, workspace, actors[owner].id, name]);
 }
 const executors = [];
-if (process.env.VIBE_LOCAL_RESULT_CACHE_MB !== undefined) {
+if (process.env.FERAE_LOCAL_RESULT_CACHE_MB !== undefined) {
   const { projectExecutors } = await load('handoff/domains');
   executors.push(...projectExecutors());
 }
@@ -51,7 +51,7 @@ const app = await createApp({ logger: false, executors });
 const origin = await app.listen({ host: '127.0.0.1', port: 0 });
 const stop = await startResearchWorker();
 const gc = [], admission = [];
-channel('vibe.scheduling.admission').subscribe(info => {
+channel('ferae.scheduling.admission').subscribe(info => {
   if (admission.length < 16_384) admission.push(info);
 });
 const observer = new PerformanceObserver(entries => {

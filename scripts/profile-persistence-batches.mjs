@@ -3,11 +3,11 @@
 import assert from 'node:assert/strict';
 import { parseArgs } from 'node:util';
 import pg from 'pg';
-import { requireDisposableDatabase } from '../tests/v2/disposable-database.mjs';
+import { requireDisposableDatabase } from '../tests/database/disposable-database.mjs';
 import { blockId, digest, normalizeSearch, tokenize } from '../server/research/text.ts';
 
 requireDisposableDatabase();
-assert.equal(process.env.VIBE_INTEGRATION_TESTS, '1');
+assert.equal(process.env.FERAE_INTEGRATION_TESTS, '1');
 assert.ok(!process.env.DATABASE_URL_FILE);
 const { values } = parseArgs({ options: {
   rows: { type: 'string', default: '100' }, repeats: { type: 'string', default: '15' },

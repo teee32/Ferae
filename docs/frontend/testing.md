@@ -2,6 +2,8 @@
 
 [快速上手](quick-start.md) · [可运行示例](../../examples/browser/README.md) · [异常处理](errors.md) · [AI 接入说明](AI-INTEGRATION.md)
 
+若接入个人记忆，请补做[双人隔离、失效和任务恢复](memory.md)以及[旧客户端对照](memory-changes.md)。
+
 用普通开发者可取得的地址、契约、示例和发行包创建一个空工程。后端与页面分别使用独立 origin，打开浏览器网络面板确认所有读写都经过公开 HTTP。验收实例与生产数据分离。以自己的应用重走下面的流程，避免只检查能否打开示例页。
 
 ## 准备条件
@@ -44,6 +46,8 @@
 
 运行时应分别记录浏览器版本和自动化控制器版本。独立工程保留开发者使用的 Playwright 1.66.1，主项目使用 1.65.0，测试脚本传递浏览器可执行文件路径。更新任一版本后，复验通行密钥、跨源 Cookie、Worker 运行和断线恢复。
 
+[双用户记忆示例](../../examples/memory-notebook/README.md)包含另一套独立浏览器验收。使用全新测试环境，可观察已确认经验、共享撤回、来源失效、执行授权、检查点和使用回执。两套测试要分开初始化账号。
+
 ## 维护者复现
 
 在 Linux 上完成 `npm run build` 后，`npm run test:consumer -- --release` 会在仓库外分别安装编译后的服务运行包和独立客户端开发包。服务使用生产模式、一次性 PostgreSQL 和本机模型夹具。测试记录服务提交号和构建标识。该验收不会连接生产数据或绕过通行密钥注册。仅测试开发入口可省略 `--release`。
@@ -59,9 +63,10 @@ npm run test:client-guides
 npm run test:sandbox
 npm run test:browser-examples
 npm run test:consumer
+npm run test:consumer:memory
 ```
 
-没有系统 Chromium 时可先运行 `npx --no-install playwright install chromium`，或将 `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH` 设为可信的本机 Chromium 路径。`test:client-guides` 用安装后的 tarball 严格编译 TypeScript 并检查 JavaScript 语法。`test:sandbox` 验证临时服务的匿名入口、私有文件权限和终止清理。`test:browser-examples` 通过真实浏览器验证示例流程，输出六个阶段。它覆盖上述矩阵的一部分。角色切换、冲突和独立工程的行为仍需在实际客户端中验证。
+没有系统 Chromium 时可先运行 `npx --no-install playwright install chromium`，或将 `PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH` 设为可信的本机 Chromium 路径。`test:client-guides` 用安装后的 tarball 严格编译 TypeScript 并检查 JavaScript 语法。`test:sandbox` 验证临时服务的匿名入口、私有文件权限和终止清理。`test:browser-examples` 通过真实浏览器验证示例流程，输出七个阶段。最后一段覆盖个人记忆的自愿开启、确认、更正、召回、整理事件、遗忘、重新登录和暂停。它覆盖上述矩阵的一部分。角色切换、冲突和独立工程的行为仍需在实际客户端中验证。
 
 ## 如何报告问题
 

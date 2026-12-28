@@ -48,15 +48,19 @@ async function assemble() {
     await writeFile(join(output, name), data, { flag: 'wx' });
     manifest.add(name);
   }
-  await copy('LICENSE');
+  for (const name of ['LICENSE', 'NOTICE']) {
+    const path = source('sdk/client/' + name);
+    assert((await lstat(path)).isFile());
+    await emit(name, await readFile(path));
+  }
   const guides = [
     'README', 'quick-start', 'concepts', 'architecture', 'authentication', 'permissions',
     'vault-and-credentials', 'projects', 'uploads', 'reading', 'search', 'conversations',
     'agents', 'workflows', 'research', 'extensions', 'extension-host', 'events-and-streaming',
-    'errors', 'compatibility', 'sdk', 'testing', 'AI-INTEGRATION',
+    'errors', 'compatibility', 'sdk', 'testing', 'AI-INTEGRATION', 'memory', 'memory-changes', 'upgrade-1.0.1',
   ];
   for (const name of guides) await copy('docs/frontend/' + name + '.md');
-  for (const name of ['README.md', 'operations.md', 'fields.md', 'requests.md', 'error-codes.md', 'events.json', 'baselines.json'])
+  for (const name of ['README.md', 'operations.md', 'fields.md', 'requests.md', 'error-codes.md', 'events.json'])
     await copy('docs/api/' + name);
   for (const name of ['docs/sdk/README.md', 'docs/plugins/README.md', 'docs/openapi.json', 'workbench/openapi.json'])
     await copy(name);
@@ -68,6 +72,13 @@ async function assemble() {
   ]) {
     const pkg = await packClient(source(folder), output);
     assert.equal(pkg.name, expected);
+    const metadata = await json(folder + '/package.json');
+    assert.equal(metadata.license, 'Apache-2.0');
+    assert.equal(metadata.repository.directory, folder);
+    for (const name of ['LICENSE', 'NOTICE']) {
+      assert(pkg.files.some(f => f.path === name), 'Missing distribution file ' + name);
+      assert.equal(await hash(source(folder + '/' + name)), await hash(join(output, name)));
+    }
     assert(pkg.files.some(f => f.path === entry), 'Missing ' + entry);
     for (const { path } of pkg.files) {
       if (expected === '@ferae/browser-examples') await copy(folder + '/' + path);
@@ -109,18 +120,32 @@ async function assemble() {
   for (const name of ['README.md', 'acceptance.zh-CN.md', 'package.json', 'package-lock.json',
     '.gitignore', 'serve.mjs', 'qa.mjs', 'checks.mjs', 'public/app.css', 'public/index.html',
     'public/main.js', 'public/reader.js', 'public/research.js']) await copy(acceptance + name);
+  // The independently written notebook uses only the public browser SDK.
+  // Never include its local test data, screenshots or installed dependencies.
+  const notebook = 'examples/memory-notebook/';
+  const notebookLock = await json(notebook + 'package-lock.json');
+  assert.equal(notebookLock.packages['node_modules/@ferae/client'].integrity, packages[0].integrity,
+    'Rebuild the client and run npm run consumer:lock before creating a new kit');
+  for (const name of ['README.md', 'package.json', 'package-lock.json', '.gitignore', 'serve.mjs',
+    'public/index.html', 'public/notebook.js', 'public/theme.css']) await copy(notebook + name);
+  for (const name of ['verify', 'harness', 'identity', 'projects', 'review', 'scopes', 'sharing', 'jobs',
+    'fixtures', 'chat', 'threads', 'compact', 'nodes', 'shared-model', 'semantic', 'revoke', 'tools',
+    'experience', 'evidence', 'expiry', 'final']) await copy(notebook + 'tests/' + name + '.mjs');
   await emit('manifest.json', JSON.stringify({
     product: 'Ferae', sdk: client.version, contracts: { ferae: api.info.version, workbench: bench.info.version }, packages,
   }, null, 2) + '\n');
   await emit('README.md', [
     '# Ferae 客户端开发包', '',
     '[开发者指南](docs/frontend/README.md) · [AI 编程代理接入说明](docs/frontend/AI-INTEGRATION.md) · [公开契约](docs/api/README.md)', '',
+    '发行许可见 [LICENSE](LICENSE)，归属及第三方声明见 [NOTICE](NOTICE) 和各包内的依赖声明。', '',
     '先从可信渠道取得服务与客户端的 origin 和登录方式。核对发行摘要，在本目录执行 `sha256sum -c SHA256SUMS`。', '',
     '在独立应用中仅安装本地客户端即可。将下行的相对路径改为该文件的实际位置。', '',
     '```sh', 'npm install ./' + packages[0].file, '```', '',
     '若要直接运行完整接入示例，请按[浏览器示例](examples/browser/README.md)同时安装客户端与示例压缩包。扩展界面宿主按需单独安装。', '',
     '[独立消费验收](examples/acceptance/README.md)使用空实例验证注册、恢复、协作和审批。将主 SDK 压缩包按其说明另存为 ferae-client.tgz。', '',
-    '[原生编辑器和命令行](docs/sdk/native-cli.md)放在 `cli/`，Linux 下用 Node 24 独立运行。', '',
+    '[可选长期记忆](docs/frontend/memory.md)提供账号级偏好、来源与撤销示例。升级已有客户端时先看[客户端升级](docs/frontend/upgrade-1.0.1.md)。', '',
+    '[双用户记忆示例](examples/memory-notebook/README.md)可以独立运行，附共享撤回、任务经验、出处和使用回执等浏览器测试。', '',
+    '[原生编辑器和命令行](docs/sdk/native-cli.md)放在 `cli/`，Linux 或 macOS 下用 Node 24 独立运行。', '',
     '本包不含服务进程、账号、测试凭据或应用私有数据。维护命令仅适用于服务的源码检出。', '',
   ].join('\n'));
 

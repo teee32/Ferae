@@ -1,10 +1,13 @@
 {
   "name": "@ferae/client",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Ferae v1 HTTP client, browser authentication, local vaults, uploads and streaming",
   "private": true,
+  "license": "Apache-2.0",
+  "repository": { "type": "git", "url": "git+https://github.com/1GggG1/Ferae.git", "directory": "sdk/client" },
   "type": "module",
   "files": [
+    "NOTICE",
     "dist/",
     "examples/check.mjs"
   ],

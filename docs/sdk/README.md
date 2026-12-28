@@ -1,16 +1,16 @@
 # Ferae 公共 SDK
 
-普通前端只需本地安装 `@ferae/client` 1.0.0。项目接入顺序、认证、分片上传、阅读、事件和审批示例见[前端 SDK 指南](../frontend/sdk.md)。完整流程见[身份认证](../frontend/authentication.md)和[保险箱与模型授权](../frontend/vault-and-credentials.md)。请求和响应契约见 [OpenAPI](../openapi.json)。非 TypeScript 客户端直接使用公开 HTTP 协议。托管插件前端的可信应用可以另装[可选宿主](../frontend/extension-host.md)，它与主包共用一个登录会话。
+普通前端只需本地安装 `@ferae/client` 1.0.1。项目接入顺序、认证、分片上传、阅读、事件和审批示例见[前端 SDK 指南](../frontend/sdk.md)。完整流程见[身份认证](../frontend/authentication.md)和[保险箱与模型授权](../frontend/vault-and-credentials.md)。请求和响应契约见 [OpenAPI](../openapi.json)。非 TypeScript 客户端直接使用公开 HTTP 协议。托管插件前端的可信应用可以另装[可选宿主](../frontend/extension-host.md)，它与主包共用一个登录会话。
 
 命令行和本地编辑器可直接解开客户端开发包的 `cli/`。见[独立 Linux 客户端](native-cli.md)。这些工具只访问公开 HTTP 路由。
 
 ## 从空目录使用
 
-取得发行物 `ferae-client-1.0.0.tgz`，切换到新应用目录后执行下列命令。将实际地址替换为可信服务的 origin。
+取得发行物 `ferae-client-1.0.1.tgz`，切换到新应用目录后执行下列命令。将实际地址替换为可信服务的 origin。
 
 ```sh
 npm init -y
-npm install /path/to/ferae-client-1.0.0.tgz
+npm install /path/to/ferae-client-1.0.1.tgz
 node node_modules/@ferae/client/examples/check.mjs https://ferae.example.org
 ```
 
@@ -33,7 +33,7 @@ node node_modules/@ferae/client/examples/check.mjs https://ferae.example.org
 | `@ferae/client/client`、`@ferae/client/harness`、`@ferae/client/engineering`、`@ferae/client/platform` | 既有 Workbench、工具、工程和插件宿主协议。独立 Workbench 的空间、版本、会话 ID 不能传给项目 API |
 | `@ferae/client/browser` | 预打包 ESM，公开 API 与主入口一致。应用内固定一种入口，保证错误类和上下文身份一致 |
 
-SDK 1.0.0 针对 Ferae 1.0 与 API v1 验证。应用应按语义化版本固定依赖和锁文件，同时检查服务器能力及项目权限。API 路径版本、SDK 发行版本、提供方修订、文档修订和产物版本分别演进。旧服务缺少能力端点时保留错误并提示升级；未知字段或缺失可选能力均不能推断为已授权。
+SDK 1.0.1 针对 Ferae 1.0 与 API v1 验证。应用应按语义化版本固定依赖和锁文件，同时检查服务器能力及项目权限。API 路径版本、SDK 发行版本、提供方修订、文档修订和产物版本分别演进。旧服务缺少能力端点时保留错误并提示升级；未知字段或缺失可选能力均不能推断为已授权。
 
 旧客户端从 `@vibe-reading/sdk` 迁移时，替换依赖名和各子路径的前缀，例如把 `@vibe-reading/sdk/reading` 改为 `@ferae/client/reading`。旧名仅在自行将兼容子集安装到原路径时仍可解析，完整包不会注册旧别名。
 
@@ -58,4 +58,4 @@ npm pack
 - `npm run test:browser` 再次独立安装同一类产物。Chromium 使用虚拟认证器进行真实 WebAuthn 签名和 PRF 验证，检查 Cookie、跨端口凭据预检、锁定、分片传输、Worker 和事件游标。HTTP 对端是隔离的 SDK 协议夹具，不代表已完成真实后端验收。
 - `npm pack` 包含已编译 ESM、声明、浏览器包、Worker、第三方许可证、最小示例和包内说明。测试、后端、Web 框架和测试密钥都不进入发行包。
 
-仅当公开契约变化时，由服务维护者在仓库根执行 `npm run api:generate`。`sdk/client/src/generated-api.d.ts` 从 `docs/openapi.json` 生成，`scripts/domain-types.mjs` 同时提取 Ferae 项目协议及 `workbench/openapi.json` 的宿主协议声明。重新生成后执行上述测试、`npm run typecheck:domain` 及 `node --test tests/v2/browser-sdk.test.mjs`。勿手改生成类型。
+仅当公开契约变化时，由服务维护者在仓库根执行 `npm run api:generate`。`sdk/client/src/generated-api.d.ts` 从 `docs/openapi.json` 生成，`scripts/domain-types.mjs` 同时提取 Ferae 项目协议及 `workbench/openapi.json` 的宿主协议声明。重新生成后执行上述测试、`npm run typecheck:domain` 及 `node --test tests/contracts/browser-sdk.test.mjs`。勿手改生成类型。

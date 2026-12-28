@@ -5,7 +5,7 @@ import { connectReading } from '../../domain-sdk/reading.js';
 import { fixture } from './database.js';
 
 test('one review authorizes only the enumerated operations and never a range of parameters', {
-  skip: process.env.VIBE_INTEGRATION_TESTS !== '1',
+  skip: process.env.FERAE_INTEGRATION_TESTS !== '1',
 }, async t => {
   const { db, app, owner, member, workspace } = await fixture(t, async () => {
     const { projectExecutors } = await import('../../server/handoff/domains.js');

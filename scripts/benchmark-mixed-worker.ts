@@ -7,8 +7,8 @@ import type { splitText as SplitText, tokenize as Tokenize } from '../server/res
 
 // Private child of benchmark-mixed.mjs. Never accepts arbitrary database schemas.
 const database = new URL(process.env.DATABASE_URL ?? '');
-const schema = process.env.VIBE_MIXED_SCHEMA ?? '';
-if (process.env.VIBE_INTEGRATION_TESTS !== '1' || !decodeURIComponent(database.pathname).endsWith('_test') ||
+const schema = process.env.FERAE_MIXED_SCHEMA ?? '';
+if (process.env.FERAE_INTEGRATION_TESTS !== '1' || !decodeURIComponent(database.pathname).endsWith('_test') ||
     !/^mixed_[a-f0-9]{32}$/u.test(schema) || database.searchParams.get('options') !== `-csearch_path=${schema},public`) {
   throw new Error('Mixed benchmark requires its own isolated schema in an explicit *_test database');
 }
@@ -32,13 +32,13 @@ if (process.argv.includes('--seed')) {
         terms.push({ value, terms: tokenize(value).join(' '), normalized: normalizeSearch(value) });
       }
       for (let first = 0; first < terms.length; first += 200) await client.query(`INSERT INTO benchmark_terms SELECT value,terms,normalized FROM jsonb_to_recordset($1::jsonb) AS t(value text,terms text,normalized text)`, [JSON.stringify(terms.slice(first, first + 200))]);
-      await client.query("INSERT INTO workspaces(id,name) VALUES($1,'Disposable mixed benchmark')", [process.env.VIBE_MIXED_WORKSPACE]);
-      await client.query("INSERT INTO users(id,workspace_id,name,role) VALUES($1,$2,'Synthetic benchmark reader','owner')", [process.env.VIBE_MIXED_USER, process.env.VIBE_MIXED_WORKSPACE]);
-      await client.query("INSERT INTO sessions(id,user_id,token_hash,expires_at) VALUES(gen_random_uuid(),$1,$2,now()+interval '4 hours')", [process.env.VIBE_MIXED_USER, hash(process.env.VIBE_MIXED_TOKEN!)]);
+      await client.query("INSERT INTO workspaces(id,name) VALUES($1,'Disposable mixed benchmark')", [process.env.FERAE_MIXED_WORKSPACE]);
+      await client.query("INSERT INTO users(id,workspace_id,name,role) VALUES($1,$2,'Synthetic benchmark reader','owner')", [process.env.FERAE_MIXED_USER, process.env.FERAE_MIXED_WORKSPACE]);
+      await client.query("INSERT INTO sessions(id,user_id,token_hash,expires_at) VALUES(gen_random_uuid(),$1,$2,now()+interval '4 hours')", [process.env.FERAE_MIXED_USER, hash(process.env.FERAE_MIXED_TOKEN!)]);
       await client.query('CREATE TEMP TABLE benchmark_documents AS SELECT generate_series AS n,gen_random_uuid() AS document_id,gen_random_uuid() AS revision_id FROM generate_series(1,1000)');
       await client.query(`INSERT INTO documents(id,workspace_id,owner_id,title,format)
         SELECT document_id,$1,$2,'Benchmark document '||n||
-          CASE WHEN n%100=0 THEN repeat(' 长标题与📚',32) ELSE '' END,'markdown' FROM benchmark_documents`, [process.env.VIBE_MIXED_WORKSPACE, process.env.VIBE_MIXED_USER]);
+          CASE WHEN n%100=0 THEN repeat(' 长标题与📚',32) ELSE '' END,'markdown' FROM benchmark_documents`, [process.env.FERAE_MIXED_WORKSPACE, process.env.FERAE_MIXED_USER]);
       await client.query(`INSERT INTO document_revisions(id,document_id,hash,filename,mime,storage_path,byte_size,parse_status)
         SELECT revision_id,document_id,md5(n::text),'synthetic.md','text/markdown','benchmark-not-a-file',100000,'ready' FROM benchmark_documents`);
       await client.query('UPDATE documents d SET current_revision_id=b.revision_id FROM benchmark_documents b WHERE d.id=b.document_id');
@@ -58,9 +58,9 @@ if (process.argv.includes('--seed')) {
       await client.query(`INSERT INTO document_indexes(revision_id,parser_version,fingerprint,block_count)
         SELECT revision_id,'benchmark-synthetic-v1',md5(n::text),100 FROM benchmark_documents`);
       await client.query(`INSERT INTO reading_positions(user_id,document_id,revision_id,locator,progress,updated_at)
-        SELECT $1,document_id,revision_id,jsonb_build_object('type','markdown','start_line',51),0.5,'2026-01-01T00:00:00Z'::timestamptz FROM benchmark_documents WHERE n<=20`, [process.env.VIBE_MIXED_USER]);
+        SELECT $1,document_id,revision_id,jsonb_build_object('type','markdown','start_line',51),0.5,'2026-01-01T00:00:00Z'::timestamptz FROM benchmark_documents WHERE n<=20`, [process.env.FERAE_MIXED_USER]);
       await client.query(`INSERT INTO reading_activity(user_id,document_id,revision_id,last_read_at)
-        SELECT $1,document_id,revision_id,'2026-01-01T00:00:00Z'::timestamptz+n*interval '1 second' FROM benchmark_documents WHERE n<=20`, [process.env.VIBE_MIXED_USER]);
+        SELECT $1,document_id,revision_id,'2026-01-01T00:00:00Z'::timestamptz+n*interval '1 second' FROM benchmark_documents WHERE n<=20`, [process.env.FERAE_MIXED_USER]);
       for (const table of ['documents', 'document_revisions', 'source_blocks', 'document_indexes', 'reading_activity', 'reading_positions', 'users', 'sessions']) await client.query(`ANALYZE ${table}`);
       const docs = (await client.query('SELECT document_id,revision_id FROM benchmark_documents WHERE n<=20 ORDER BY n')).rows;
       process.send?.({ kind: 'seeded', documents: docs, corpus_sha256: corpus.digest('hex'), processing_input_sha256: hash(text), processing_utf16_units: text.length,
@@ -68,18 +68,21 @@ if (process.argv.includes('--seed')) {
     } finally { client.release(); }
   } finally { await closeDb(); process.disconnect?.(); }
 } else {
-  const mode = process.env.VIBE_MIXED_MODE;
-  const mainCheckout = mode === 'baseline-ts' ? process.env.VIBE_MIXED_MAIN_CHECKOUT : undefined;
-  const appModule = mainCheckout ? pathToFileURL(join(mainCheckout, 'server/app.ts')).href : '../server/app.js';
-  const baselineDb = mainCheckout ? await import(pathToFileURL(join(mainCheckout, 'server/db.ts')).href) : null;
+  const mode = process.env.FERAE_MIXED_MODE;
+  const reference = mode === 'baseline-ts' ? process.env.FERAE_MIXED_REFERENCE : undefined;
+  if (mode === 'baseline-ts' && !reference) throw new Error('Missing reference checkout');
+  const appModule = reference ? pathToFileURL(join(reference, 'server/app.ts')).href : '../server/app.js';
+  const baselineDb = reference ? await import(pathToFileURL(join(reference, 'server/db.ts')).href) : null;
   const [{ createApp }, current, { splitSource }, { closeProcessingWorker }] = await Promise.all([
     import(appModule) as Promise<typeof import('../server/app.js')>, import('../server/research/text.js'), import('../server/processing/text.js'), import('../server/processing/client.js'),
   ]);
-  const baseline = await import(pathToFileURL(process.env.VIBE_MIXED_BASELINE!).href) as { splitText: typeof SplitText; tokenize: typeof Tokenize };
+  const baseline = reference
+    ? await import(pathToFileURL(join(reference, 'server/research/text.ts')).href) as { splitText: typeof SplitText; tokenize: typeof Tokenize }
+    : current;
   if (!['baseline-ts', 'optimized-ts', 'rust'].includes(mode!)) throw new Error('Invalid mixed benchmark arm');
   const split = mode === 'baseline-ts' ? baseline.splitText : mode === 'optimized-ts' ? current.splitText : splitSource;
   const tokenize = mode === 'baseline-ts' ? baseline.tokenize : current.tokenize;
-  const diagnostics = process.env.VIBE_MIXED_DIAGNOSE === '1'
+  const diagnostics = process.env.FERAE_MIXED_DIAGNOSE === '1'
     ? (await import('./benchmark-mixed-diagnostics.mjs')).diagnoseMixed(baselineDb?.db ?? db)
     : undefined;
   const app = await createApp({ logger: false });
@@ -96,7 +99,7 @@ if (process.argv.includes('--seed')) {
         const start = performance.now();
         const blocks = await split(text);
         let fingerprint: string;
-        if (mode === 'baseline-ts' && process.env.VIBE_MIXED_MATCHED !== '1') {
+        if (mode === 'baseline-ts' && process.env.FERAE_MIXED_MATCHED !== '1') {
           const records = blocks.map(({ text, start, end }) => ({ text, start, end, terms: tokenize(text) }));
           fingerprint = hash(JSON.stringify(records));
         } else {

@@ -19,7 +19,7 @@
 服务端记录语义见[编排器](../server/platform/orchestration/)。时间比较见[公开算法](../sdk/client/src/protocol/platform/agents/timing.ts)。安装根依赖后可运行以下单测。
 
 ```sh
-node --import tsx --test tests/v2/platform-timing.test.ts
+node --import tsx --test tests/agents/platform-timing.test.ts
 ```
 
-[平台验收](architecture/platform-validation.md)通过独立 Chromium 和真实 PostgreSQL 核对任务、步骤与重叠记录。旧入口 `079661574794a3fff9b2910374d75deadf1de40f:tests/v2/platform-timing.e2e.ts` 另测了键盘与 320 像素布局。新应用需要自行补测这些交互。
+[平台验收](architecture/platform-validation.md)通过独立 Chromium 和真实 PostgreSQL 核对任务、步骤与重叠记录。应用还需验证键盘选择、焦点移动和窄屏布局，例如在 320 像素宽度下检查任务名称、时间轴和状态是否都可读。

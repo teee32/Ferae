@@ -15,7 +15,7 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 import { createLargePdf, verifyLargePdf } from './test-large-pdf.mjs';
 import { createPdfServer, runPdfProcess } from '../deploy/pdf/service.mjs';
-import { pdfFixture } from '../tests/v2/fixtures.mjs';
+import { pdfFixture } from '../tests/support/fixtures.mjs';
 
 const self = fileURLToPath(import.meta.url);
 const argument = (name, fallback) => { const index = process.argv.indexOf(name); return index < 0 ? fallback : process.argv[index + 1]; };
@@ -38,7 +38,7 @@ if (process.argv.includes('--legacy-child')) {
   const bytes = Number(argument('--bytes', 2 * 1024 ** 3));
   const repeats = Number(argument('--repeats', 3));
   if (!Number.isInteger(repeats) || repeats < 1 || repeats > 20) throw new Error('Invalid repeat count');
-  const binary = resolve(argument('--binary', 'target/release/vibe-pdf-service'));
+  const binary = resolve(argument('--binary', 'target/release/ferae-pdf-service'));
   if (!existsSync(binary)) throw new Error('Build the release Rust PDF service first.');
   let sample;
   if (existsSync(file)) { sample = JSON.parse(await readFile(file + '.json', 'utf8')); if ((await stat(file)).size !== sample.bytes) throw new Error('Existing sample size changed'); }
@@ -50,7 +50,7 @@ if (process.argv.includes('--legacy-child')) {
     const modes = ['typescript', 'typescript-batched', 'rust'];
     const order = [...modes.slice(repeat % modes.length), ...modes.slice(0, repeat % modes.length)];
     for (const mode of order) {
-      const directory = await mkdtemp(join(tmpdir(), 'vibe-pdf-benchmark-'));
+      const directory = await mkdtemp(join(tmpdir(), 'ferae-pdf-benchmark-'));
       const portServer = createServer(); await new Promise(r => portServer.listen(0, '127.0.0.1', r));
       const port = portServer.address().port; await new Promise(r => portServer.close(r));
       const token = 'synthetic-pdf-benchmark-token-0123456789';

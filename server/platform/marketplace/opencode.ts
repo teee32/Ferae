@@ -4,7 +4,7 @@ import { credentialField } from '../../plugins/credential-fields.js';
 import { hasLiteralCredential } from '../execution/credentials.js';
 
 export const openCodePaths = ['opencode.json', 'opencode.jsonc', '.opencode/opencode.json', '.opencode/opencode.jsonc'];
-const secret = () => invalid('OpenCode 配置或注释中含疑似凭据，请移除并在 Reading 中另行授权');
+const secret = () => invalid('OpenCode 配置或注释中含疑似凭据，请移除并在 Ferae 中另行授权');
 const name = /^[a-zA-Z0-9_][a-zA-Z0-9_.-]{0,63}$/;
 const placeholder = /^(Bearer )?\{env:([A-Za-z_]\w{0,127})\}$/;
 
@@ -107,12 +107,12 @@ export function openCodeServers(config: Fields, files: Files, notes: string[]) {
   const mcp: Fields = config.mcp ?? {};
   // In a legacy file even "servers" can name a server. Never merge two
   // generations or accept a same-name override without explicit review.
-  const v2 = 'servers' in mcp && !(object(mcp.servers) && (mcp.servers.type === 'local' || mcp.servers.type === 'remote'));
-  if (v2 && (Object.keys(mcp).some(key => !['servers', 'timeout'].includes(key)) ||
+  const hasServerMap = 'servers' in mcp && !(object(mcp.servers) && (mcp.servers.type === 'local' || mcp.servers.type === 'remote'));
+  if (hasServerMap && (Object.keys(mcp).some(key => !['servers', 'timeout'].includes(key)) ||
       object(mcp.timeout) && 'type' in mcp.timeout)) invalid('请勿混合 OpenCode 两代 MCP 目录');
-  const rows = v2 ? mcp.servers : mcp;
+  const rows = hasServerMap ? mcp.servers : mcp;
   if (!object(rows) || Object.keys(rows).length > 128) invalid('OpenCode 服务器目录必须是至多 128 项的对象');
-  if (v2 && mcp.timeout !== undefined) notes.push('全局超时需在 Reading 授权时另行配置');
+  if (hasServerMap && mcp.timeout !== undefined) notes.push('全局超时需在 Ferae 授权时另行配置');
   const common = ['type', 'disabled', 'enabled', 'protocol', 'timeout', 'pool', 'codemode'];
   let defaultOAuth = false;
   for (const [id, row] of Object.entries(rows)) {
@@ -126,7 +126,7 @@ export function openCodeServers(config: Fields, files: Files, notes: string[]) {
         'disabled' in row && 'enabled' in row) invalid('OpenCode 启停开关无效或相互冲突');
     if (row.disabled === true || row.enabled === false) { skip('上游配置已禁用'); continue; }
     if (row.protocol !== undefined && row.protocol !== 'auto') { skip('不能保证固定协议版本'); continue; }
-    if (row.timeout !== undefined) notes.push(id + ' 的超时需在 Reading 授权时另行配置');
+    if (row.timeout !== undefined) notes.push(id + ' 的超时需在 Ferae 授权时另行配置');
     if (row.pool !== undefined || row.codemode !== undefined) notes.push('不复用共享连接或 OpenCode 代码执行模式');
     const fields = row.type === 'remote' ? ['url', 'headers', 'oauth', 'identity'] : ['command', 'cwd', 'environment', 'env'];
     if (Object.keys(row).some(k => !common.includes(k) && !fields.includes(k))) {
@@ -139,7 +139,7 @@ export function openCodeServers(config: Fields, files: Files, notes: string[]) {
       if (row.type === 'remote' && row.oauth === undefined) defaultOAuth = true;
     }
   }
-  if (defaultOAuth) notes.unshift('OpenCode 默认支持 OAuth。Reading 不会自动登录，仅可匿名访问或另行绑定受支持的认证头');
+  if (defaultOAuth) notes.unshift('OpenCode 默认支持 OAuth。Ferae 不会自动登录，仅可匿名访问或另行绑定受支持的认证头');
   if (!Object.keys(servers).length) notes.unshift('没有可导入的 OpenCode MCP 服务，请检查启停状态、认证与执行环境');
   return { servers, keep };
 }

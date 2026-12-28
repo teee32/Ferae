@@ -6,7 +6,9 @@ import { TaskLedger } from '../../research/task-ledger.js';
 import { retireInaccessibleGroups } from './admission.js';
 import { maxAttempts, sharedResult } from './policy.js';
 import { hasReceiptChannel, receivedModelResponse } from './reconciliation.js';
-import { authorize, claimTasks, fence, markDispatch, releaseClaim, renew, type Claim } from './scheduler.js';
+import {
+  authorize, claimTasks, fence, markDispatch, mayUseMemory, releaseClaim, renew, reservePrivateReply, type Claim,
+} from './scheduler.js';
 import { defer, fail, succeed } from './settlement.js';
 import type { AgentHandle, AgentHost, AgentReport, AgentRequest, ModelCheckpoint } from './types.js';
 
@@ -83,6 +85,19 @@ async function runClaim(host: AgentHost, claim: Claim, stop: AbortSignal) {
       task: structuredClone(task.spec), pin: structuredClone(task.pin), run_id: task.job_id, signal,
       // Never give an adapter a mutable reference to the scheduler's meter.
       budget: { ...reservation },
+      ...(mayUseMemory(claim) && {
+        // A renewal can revoke access while the adapter is still checking
+        // private context. Only a live, explicitly unsent checkpoint refunds
+        // the single turn. Drop it as soon as transport may start.
+        checkpointModelUsage(value: ModelCheckpoint) {
+          if (!signal.aborted) checkpoint = value.pending_model ? undefined : { ...value };
+        },
+        async beforeMemorySend(context) {
+          signal.throwIfAborted();
+          await reservePrivateReply(host, claim, context);
+          signal.throwIfAborted();
+        },
+      }),
       ...(ledger && {
         steps: { run: ledger.run.bind(ledger) },
         checkpointModelUsage(value: ModelCheckpoint) {

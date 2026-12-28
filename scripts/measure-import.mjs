@@ -9,7 +9,7 @@ import { createInterface } from 'node:readline';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import pg from 'pg';
-import { requireDisposableDatabase } from '../tests/v2/disposable-database.mjs';
+import { requireDisposableDatabase } from '../tests/database/disposable-database.mjs';
 import { postmaster, sample as sampleResources } from './benchmark-processing-matrix.resources.mjs';
 
 const { values } = parseArgs({ options: {
@@ -20,9 +20,9 @@ const { values } = parseArgs({ options: {
 requireDisposableDatabase();
 assert.equal(process.platform, 'linux');
 assert.equal(process.env.NODE_ENV, 'test');
-assert.equal(process.env.VIBE_INTEGRATION_TESTS, '1');
+assert.equal(process.env.FERAE_INTEGRATION_TESTS, '1');
 assert.equal(process.env.DATABASE_URL_FILE, undefined);
-assert.equal(process.env.VIBE_PRIVATE_PG, '1', 'Requires a dedicated temporary PostgreSQL instance');
+assert.equal(process.env.FERAE_PRIVATE_PG, '1', 'Requires a dedicated temporary PostgreSQL instance');
 assert.ok(['127.0.0.1','localhost','[::1]'].includes(new URL(process.env.DATABASE_URL).hostname));
 const n = Number(values.files);
 assert.ok(Number.isSafeInteger(n) && n >= 10 && n <= 1000);
@@ -46,11 +46,11 @@ const track = new pg.Client({ connectionString:process.env.DATABASE_URL, applica
 const hash = file => createHash('sha256').update(readFileSync(file)).digest('hex');
 const tool = fileURLToPath(import.meta.url);
 const worker = values.processors === 'rust'
-  ? resolve(process.env.VIBE_PROCESSING_WORKER ?? 'target/release/vibe-processing-worker') : undefined;
+  ? resolve(process.env.FERAE_PROCESSING_WORKER ?? 'target/release/ferae-processing-worker') : undefined;
 const workerHash = worker ? hash(worker) : undefined;
 const driver = 'scripts/benchmark-import-scale.ts';
 const benchmark = slots === undefined ? driver : 'scripts/benchmark-import-scheduling.ts';
-const env = { ...process.env, VIBE_BATCH_SLOTS:slots ?? '1', VIBE_PROCESSING_SLOTS:'1', VIBE_PROFILE_OUTPUT:resolve(out,'phases.json') };
+const env = { ...process.env, FERAE_BATCH_SLOTS:slots ?? '1', FERAE_PROCESSING_SLOTS:'1', FERAE_PROFILE_OUTPUT:resolve(out,'phases.json') };
 const run = [
   ...(values.cpus ? ['taskset','-c',values.cpus] : []),
   ...(values.diagnostic === 'syscalls' ? ['strace','-f','-c','-e','trace=%file,read,write,readv,writev,pread64,pwrite64,fsync,fdatasync,close','-o',resolve(out,'syscalls.txt')] : []),
@@ -142,7 +142,7 @@ try {
         started=performance.now();
         walStart=observe(wal);
         sqlBefore=snapshot();
-        stopResources=sampleResources(child.pid,master,env.VIBE_PROCESSING_WORKER);
+        stopResources=sampleResources(child.pid,master,env.FERAE_PROCESSING_WORKER);
         sample();
         timer=setInterval(sample,200);
       }

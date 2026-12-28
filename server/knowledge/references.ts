@@ -101,3 +101,13 @@ export async function checkReferences(job: SourceJob, client: PoolClient | typeo
     [value, false, job.project_id, current]);
   if (unreadable.rowCount) throw changed();
 }
+
+// Call after lockReferences. A caller may wait for another lock before its
+// final send or publication. Bind that final guard to the earliest deadline.
+export async function referenceDeadline(client: PoolClient, job: SourceJob): Promise<string|null> {
+  const {sql,value} = referencesFor(job);
+  const {rows:[row]} = await client.query<{deadline:string|null}>(`WITH refs AS (${sql})
+    SELECT min(r.expires_at)::text AS deadline FROM refs
+    JOIN knowledge_revisions r ON r.entry_id=refs.entry_id AND r.version=refs.version`,[value]);
+  return row.deadline;
+}

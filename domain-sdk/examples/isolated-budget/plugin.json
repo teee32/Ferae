@@ -1,11 +1,11 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "isolated-budget",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "Budget Allocator 2.2.0 的离线改编。核对预算占比，按分分配总额，保存可追溯的 CSV 版本。",
   "repository": "https://github.com/modelcontextprotocol/ext-apps/tree/7ddbd2d16feb3ed9150b58e02dbc19bb36f069b0/examples/budget-allocator-server",
   "extensions": {
-    "vibe-domain": {
+    "ferae-domain": {
       "schema_version": 1,
       "api_versions": [1],
       "inputs": ["text/csv"],

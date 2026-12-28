@@ -103,7 +103,7 @@ sequenceDiagram
 - 生产使用 HTTPS 和有效证书。origin 包括协议、主机、非默认端口，无路径、末尾斜线、查询和片段。RP ID 只含域名，不含协议、端口或路径。配置多个客户端时用逗号分隔精确 origin。默认客户端 origin 必须也在允许集合内，未设置时使用 `PUBLIC_ORIGIN`。启用受限的本地模式时只允许服务自身 origin。
 - 受信任的独立前端与服务须共用协议、站点和适配的 RP ID。不能将 localhost 与 127.0.0.1 混作同一主机。两个无关网站应通过可信部署统一访问入口。浏览器禁止的跨站 Cookie 和 WebAuthn 限制无法仅靠 CORS 解决。任何额外获准的 origin 都能代表用户发起会话请求，逐个评估其信任边界。
 - 反向代理需保持 API 路径、Origin、Cookie、Set-Cookie、X-CSRF-Token、Idempotency-Key、Last-Event-ID、Range 和相应响应头，允许 OPTIONS 预检。不要在网关统一重写 Origin，或将允许凭据的 CORS 配为通配符。避免缓存会话和私人响应，事件流需禁用代理缓冲。前端开发代理应让服务的 `PUBLIC_ORIGIN` 对应浏览器实际访问的公开来源。
-- `vibe_session` 和 `vibe_challenge` 是保留的兼容标识，Path 为 `/`，启用 HttpOnly 和 SameSite=Strict。HTTPS 时启用 Secure。会话签发期 30 天，撤销、禁用、角色变化或账号恢复都可提前结束。浏览器负责 Cookie，不要从脚本读取、复制或自行重建。客户端中不持久保存 CSRF、挑战、邀请、恢复令牌或认证器输出。
+- 新登录签发 `ferae_session` 和 `ferae_challenge`。仅在新名称缺失时读取原名 `vibe_session`、`vibe_challenge`。原生客户端使用 Cookie 容器并处理所有 Set-Cookie，包括清除旧值的响应。Cookie 的 Path 为 `/`，启用 HttpOnly 和 SameSite=Strict。HTTPS 时启用 Secure。会话签发期 30 天，撤销、禁用、角色变化或账号恢复都可提前结束。浏览器负责 Cookie，不要从脚本读取、复制或自行重建。客户端中不持久保存 CSRF、挑战、邀请、恢复令牌或认证器输出。
 - 已有部署升级时保持原 RP ID 和公开域名。品牌变更不会迁移凭证。更换 RP ID 前必须验证原有账号的登录及恢复方案，新域名下无法假定旧 Passkey 可用。不要同时更改域名、RP ID 和服务器密钥后再验证登录。
 
 ## HTTP 请求和会话边界

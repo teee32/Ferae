@@ -39,7 +39,7 @@
       else entry.resolve(data.value);
     }
   });
-  self.Vibe = Object.freeze({
+  self.Ferae = Object.freeze({
     ready, onAction: fn => listen(actions, fn), onContext: fn => listen(contexts, fn),
     render: blocks => send({ type: 'render', blocks }),
     markDraftChanged(action) {
@@ -66,4 +66,7 @@
       }
     },
   });
+  // Previously reviewed workers and SDK bundles use the previous global.
+  // Share state, requests and one-use gestures across both entry points.
+  self.Vibe = self.Ferae;
 })();

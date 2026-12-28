@@ -2,7 +2,7 @@
 
 Ferae 可以独立运行在 localhost、局域网或自有服务器。基本部署使用 Fastify、PostgreSQL 17 和 pgvector，不需要官方账号、域名、前端构建或模型密钥。以下命令以仓库根目录、Linux x64、Git、Node.js 24、Docker Engine 和 Compose v2 为例。首次构建需要取得容器和锁文件列出的依赖。服务器无需长期访问软件仓库。限制运行时出站连接时请同时考虑证书更新、远程工具和已启用的模型端点。
 
-**已有用户数据时，先看[升级](#升级与选区阅读验收)、[数据库兼容](migration/database.md)及[备份恢复](migration/backup.md)。** 旧部署沿用 `vibe-reading` Compose 项目名及原有卷。若原来用 `-p`，后续所有命令设置相同的 `COMPOSE_PROJECT_NAME`。切勿用 `down --volumes` 升级。
+**已有用户数据时，先看[升级](#升级与选区阅读验收)、[数据库兼容](migration/database.md)及[备份恢复](migration/backup.md)。** 全新环境由初始化脚本写入项目名、库名和角色 `ferae`。原部署继续使用原 Compose 项目名和原卷。只有原配置缺少新字段时才沿用 `vibe-reading` 和数据库角色 `vibe`。不要用新示例覆盖原 `.env`。若原来用 `-p`，后续所有命令设置相同的 `COMPOSE_PROJECT_NAME`。切勿用 `down --volumes` 升级。
 
 | 场景 | 建议入口 | 负责 TLS 的进程 |
 | --- | --- | --- |
@@ -104,10 +104,11 @@ docker compose --profile worker logs --tail=80 worker
 
 `worker` 复用本地构建的应用镜像，固定 `RUN_WORKER=true`，HTTP 只监听容器内部回环且无端口映射。`app` 继续校验、接收与查询请求。两个实例共享数据库、文档卷、密钥、处理器版本、执行绑定与工具目录。提交一份小型 Markdown，核实后台进程完成解析、可按修订检索。只启动禁用 Worker 的 API 会导致后台任务无人领取。临时许可只在授予它的进程内存中有效，无法供另一进程使用。需要跨进程持续执行时，须经持有人明确同意使用 Full，或回到单进程方案。停止拆分前先让 Worker 退出，再恢复 `RUN_WORKER=true` 并重建应用。
 
-**Linux 执行服务单独安装。** 按[操作指南](../execution/OPERATIONS.md)设置非 root 账号、个人目标、已核实的 SSH 主机指纹、受保护的私钥引用与 systemd 服务。Ferae 只获得专用 Unix RPC 套接字，避免将 SSH 目录、主机系统目录或 Docker socket 暴露给应用。以下假设服务已运行且宿主与容器 GID 映射一致。
+**Linux 执行服务单独安装。** 按[操作指南](../execution/OPERATIONS.md)设置非 root 账号、个人目标、已核实的 SSH 主机指纹、受保护的私钥引用与 systemd 服务。Ferae 只获得专用 Unix RPC 套接字，避免将 SSH 目录、主机系统目录或 Docker socket 暴露给应用。以下针对新装，假设服务已运行且宿主与容器 GID 映射一致。原实例将第一行替换成宿主实际目录，容器内套接字由覆盖文件指定。
 
 ```sh
-export FERAE_EXECUTION_GID="$(stat -c %g /run/vibe-execution/service.sock)"
+export FERAE_EXECUTION_DIR=/run/ferae-execution
+export FERAE_EXECUTION_GID="$(stat -c %g "$FERAE_EXECUTION_DIR/service.sock")"
 export FERAE_COMPOSE_OVERRIDE_FILE="$PWD/deploy/compose.execution.yaml"
 docker compose -f compose.yaml -f "$FERAE_COMPOSE_OVERRIDE_FILE" --profile worker config --quiet
 docker compose -f compose.yaml -f "$FERAE_COMPOSE_OVERRIDE_FILE" --profile worker up -d --wait
@@ -121,7 +122,7 @@ docker compose -f compose.yaml -f "$FERAE_COMPOSE_OVERRIDE_FILE" --profile worke
 
 | 对象 | 保存内容与部署要求 |
 | --- | --- |
-| `postgres_data` | PostgreSQL 17、pgvector 和 pg_trgm。保留原数据库与角色 `vibe`。首次启动需有创建必要扩展的权限。按所有实例的连接池总和为迁移、备份和运维预留连接 |
+| `postgres_data` | PostgreSQL 17、pgvector 和 pg_trgm。按初始化文件选择 `ferae` 或沿用原数据库与角色。首次启动需有创建必要扩展的权限。按所有实例的连接池总和为迁移、备份和运维预留连接 |
 | `app_data` | 文档、修订文件、产物和分片。生产目录保持可写。预留原文、暂存、组装副本、派生结果和备份空间。`MAX_UPLOAD_BYTES` 默认 2 GiB，`MAX_MULTIPART_UPLOAD_BYTES` 默认 256 MiB，较大文件用[分片协议](frontend/uploads.md) |
 | `deploy/secrets` | 数据库密码、32 字节主密钥、初始化、编译与 PDF 服务凭据。父目录仅部署账号可进入，文件须允许容器非 root UID 读取。妥善备份主密钥，不能通过重跑初始化恢复已丢失的密钥 |
 | `caddy_data`、`caddy_config` | 证书、CA 等代理状态。内部 CA 单独加密备份 |
@@ -149,6 +150,8 @@ RUN_WORKER=true
 
 数据库文件中使用完整 PostgreSQL URL。主密钥文件是随机 32 字节的 Base64 编码，初始化令牌使用独立高熵随机值。由进程管理器执行 `node --env-file=/etc/ferae/runtime.env dist-server/index.js`，允许 SIGTERM 优雅退出，再由反向代理对外提供 HTTPS。扩展所需的原生工具需在真实运行环境中探测。`DATABASE_POOL_SIZE` 为每进程连接上限，默认 12。Docker Compose 仅传递[配置](../compose.yaml)中列明的值，额外变量要对相应服务显式补充。
 
+建议为 `DATA_DIR` 配置固定的绝对物理路径，主服务和 Worker 挂载到相同位置。已有实例升级时保持原路径及其指向。文件记录保留创建时的路径，服务先检查记录位于配置目录内，再按实际解析的目录与文件核对边界。系统目录别名可以使用，不能依靠链接把单个原件指向目录之外。更换路径或卷前先在离线恢复副本验证历史原件、引用和处理任务。
+
 ## 模型配置与执行授权
 
 默认允许的模型来源为 `https://api.openai.com`、`https://api.anthropic.com`。未配置提供方与许可时依然可以管理、阅读和全文检索资料。部署方用 `MODEL_ALLOWED_ORIGINS` 逐个列出受信任的精确来源。用户在自己的客户端配置提供商、端点、用途与模型，按[保险箱与授权](frontend/vault-and-credentials.md)决定是否允许服务执行。
@@ -160,6 +163,12 @@ RUN_WORKER=true
 - **Full** 经明确同意，用服务器主密钥加密持久化可执行副本，直到用户撤销，无强制期限或额度。可同时获得数据库和主密钥的运维人员有能力解开这个副本。
 
 撤销会阻止新的授权使用。已发出的内容、已经发生的费用和接收者已解密的副本无法追回，成员离开时还须评估是否在提供商处轮换原密钥。Passkey 与保险箱解锁相互独立。管理员身份不授予私人历史或保险箱明文读取权。
+
+### 长期记忆与后台整理
+
+[个人记忆](architecture/memory.md)使用现有 PostgreSQL、pg_trgm、pgvector 和研究 Worker，无需单独的向量服务。升级完成后每人默认关闭。管理、全文召回和本地增量整理不依赖嵌入服务。启用后台工作需保证至少一个研究 Worker 消费队列。用户在实例内单独选择功能和允许的模型修订，执行还需要有效授权。Temporary 只在相应进程持有，拆分 Worker 或重启可能需要重新授权。
+
+先在隔离副本核对[数据库与索引](migration/database.md)和[恢复后的撤权状态](migration/backup.md)。监控前台 P95、队列等待和磁盘增长时参照[测量条件](architecture/memory-performance.md)。不要在反向代理记录请求正文、记忆查询或模型输入。确认代理没有缓存带登录态的响应，长连接允许事件流及时送达。
 
 ## 文档处理与隔离编译
 
@@ -186,7 +195,7 @@ docker compose --profile latex exec -T compiler sh -c 'cat /sys/fs/cgroup/memory
 
 ```sh
 git ls-tree --name-only HEAD:server/migrations | grep '\.sql$'
-docker compose exec -T db psql -U vibe -d vibe -c "SELECT name FROM schema_migrations ORDER BY name;"
+docker compose exec -T db sh -c 'psql -X -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "SELECT name FROM schema_migrations ORDER BY name;"'
 docker compose exec -T app cat /app/dist-server/release.json
 ```
 

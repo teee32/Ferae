@@ -85,6 +85,35 @@ export async function addEvidence(
   return data
 }
 
+// Only call after the user reviews the selected hypothesis, evidence, plan and claim.
+export async function confirmPlanAndClaim(
+  client: FeraeClient, saved: Study,
+  reviewed: {
+    plan: Pick<Study['draft']['plan'], 'data_sources' | 'variables' | 'controls' | 'steps' | 'metrics' | 'criteria'>,
+    evidenceId: string, kind: 'fact' | 'inference', text: string,
+  },
+  signal: AbortSignal,
+) {
+  const evidence = saved.draft.evidence.find(row => row.id === reviewed.evidenceId)
+  if (!evidence?.source || evidence.stance === 'pending' ||
+      evidence.hypothesis_id !== saved.draft.selected_id || !reviewed.text.trim()) {
+    throw new Error('请为选定的假设核对原文和主张')
+  }
+  const draft: Study['draft'] = {
+    ...saved.draft,
+    plan: { ...saved.draft.plan, ...reviewed.plan, confirmed: true },
+    claims: [...saved.draft.claims, {
+      kind: reviewed.kind, text: reviewed.text.trim(), evidence_ids: [evidence.id],
+    }],
+  }
+  const { data } = await client.api.PUT('/api/v1/projects/{projectId}/science/{id}', {
+    params: { path: { projectId: saved.project_id, id: saved.id } },
+    body: { version: saved.version, draft }, signal,
+  })
+  if (!data) throw new Error('请重新读取研究版本并核对修改')
+  return data
+}
+
 export async function exportStudy(client: FeraeClient, saved: Study, signal: AbortSignal) {
   const { data } = await client.api.GET('/api/v1/projects/{projectId}/science/{id}/export', {
     params: {
@@ -95,6 +124,10 @@ export async function exportStudy(client: FeraeClient, saved: Study, signal: Abo
   return data?.markdown
 }
 ```
+
+调用顺序为 `startStudy`、`findSources`、`addEvidence`。在 `addEvidence` 返回的草稿中显示选定假设和对应证据，用户填写并核对下列六项后再提交。传入证据的草稿 ID，保留用户实际写的主张。最后将 **`confirmPlanAndClaim` 返回的新版本** 传给 `exportStudy`。确认之前只保存草稿，不要为通过校验虚构实验结果。
+
+`409 INCOMPLETE_REPORT` 表示缺少已确认计划、选定假设的有效证据，或至少一条有原文支持的主张。每条主张均需正文和关联证据。`results` 可暂空。收到 Markdown 后按[引用回跳](reading.md#报告引用回跳)处理其中的定位链接。
 
 - `source` 来自原文。`id` 在草稿内部关联假设、证据和主张。`hypothesis_id` 必须存在，`claims[].evidence_ids` 不能重复或指向待核验的 `pending` 项。区分原文事实 `fact` 和研究者推断 `inference`，实验结果写入 `results`。
 - 计划至少填写 `data_sources`、`variables`、`controls`、`steps`、`metrics` 和 `criteria`。呈现风险、局限和待办。选择了明确假设并由用户复核后才能把 `plan.confirmed` 设为 `true`。改变假设、来源或计划时再次要求确认。

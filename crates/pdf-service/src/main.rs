@@ -416,7 +416,7 @@ async fn run() -> std::result::Result<(), Box<dyn std::error::Error>> {
     let idle = Duration::from_millis(setting("PDF_CACHE_IDLE_MS", 30 * 60_000, u64::MAX / 2)?);
     let directory = std::env::var_os("PDF_DATA_DIR")
         .map(PathBuf::from)
-        .unwrap_or_else(|| PathBuf::from("/var/lib/vibe-pdf"));
+        .unwrap_or_else(|| PathBuf::from("/var/lib/ferae-pdf"));
     let store = Store::open(
         directory,
         max_cache,
@@ -505,7 +505,7 @@ async fn run() -> std::result::Result<(), Box<dyn std::error::Error>> {
     let host = std::env::var("HOST").unwrap_or_else(|_| "127.0.0.1".into());
     let port = setting("PORT", 8082, 65535)?;
     let listener = tokio::net::TcpListener::bind((host.as_str(), port as u16)).await?;
-    eprintln!("vibe-pdf-service ready");
+    eprintln!("ferae-pdf-service ready");
     let signal_app = app.clone();
     axum::serve(listener, router)
         .with_graceful_shutdown(async move {

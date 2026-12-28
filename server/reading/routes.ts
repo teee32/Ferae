@@ -4,7 +4,7 @@ import { db, transaction, type PoolClient } from '../db.js';
 import { requireUser } from '../auth.js';
 import { documentReadSql, projectReadSql } from '../access.js';
 import { HttpError } from '../errors.js';
-import { object, uuid, version, locator as checkedLocator } from '../validation.js';
+import { matchesUuid, object, uuid, version, locator as checkedLocator } from '../validation.js';
 import { canonicalJson, digest } from '../research/text.js';
 import type { User } from '../types.js';
 import { array, id, integer, nullable, obj, str, timestamp, locator, error, type ContractMap } from '../api-schema.js';
@@ -126,13 +126,14 @@ export async function registerReading(app:FastifyInstance):Promise<void> {
   app.put('/api/v1/documents/:id/position',async(request,reply)=>{
     const user=requireUser(request);const documentId=uuid((request.params as {id:string}).id);const body=object(request.body);
     const revisionId=uuid(body.revision_id,'revision_id');const expected=version(body.version);const location=checkedLocator(body.locator);
-    if(location.revision_id!==undefined&&location.revision_id!==revisionId) throw new HttpError(400,'REVISION_MISMATCH','位置与资料版本不一致');
+    if(location.revision_id!==undefined&&!matchesUuid(location.revision_id,revisionId)) throw new HttpError(400,'REVISION_MISMATCH','位置与资料版本不一致');
     const progress=body.progress;
     if(typeof progress!=='number'||!Number.isFinite(progress)||progress<0||progress>1) throw new HttpError(400,'INVALID_PROGRESS','进度须为 0–1 的有限数字');
     const operationId=body.operation_id===undefined?null:uuid(body.operation_id,'operation_id');
     if(body.resolve_conflicts!==undefined&&(!Array.isArray(body.resolve_conflicts)||body.resolve_conflicts.length>32)) throw new HttpError(400,'INVALID_CONFLICTS','冲突选择无效');
     const resolved=body.resolve_conflicts===undefined?[]:(body.resolve_conflicts as unknown[]).map(value=>uuid(value,'resolve_conflicts'));
-    if(new Set(resolved).size!==resolved.length) throw new HttpError(400,'INVALID_CONFLICTS','冲突选择不能重复');
+    const resolvedIds=new Set(resolved.map(id=>id.toLowerCase()));
+    if(resolvedIds.size!==resolved.length) throw new HttpError(400,'INVALID_CONFLICTS','冲突选择不能重复');
     const fingerprint=digest(canonicalJson({kind:'position',documentId,revisionId,expected,location,progress,resolved:[...resolved].sort()}));
     const result=await mutate(user,documentId,revisionId,operationId,fingerprint,async client=>{
       const { current, pending }=(await client.query<{current:number|null; pending:string[]}>(`SELECT
@@ -149,7 +150,7 @@ export async function registerReading(app:FastifyInstance):Promise<void> {
           VALUES($1,$2,$3,$4,$5,$6,$7,$8) ON CONFLICT(user_id,document_id,fingerprint) DO NOTHING`,[randomUUID(),user.id,documentId,revisionId,expected,JSON.stringify(location),progress,candidateFingerprint]);
         return conflictResult();
       }
-      if(pending.length!==resolved.length||pending.some(id=>!resolved.includes(id))) return conflictResult('READING_CONFLICTS_CHANGED','待确认位置已变化，请重新读取并明确选择');
+      if(pending.length!==resolved.length||pending.some(id=>!resolvedIds.has(id))) return conflictResult('READING_CONFLICTS_CHANGED','待确认位置已变化，请重新读取并明确选择');
       const saved=(await client.query<Position>(`WITH saved AS (
           INSERT INTO reading_positions(user_id,document_id,revision_id,locator,progress) VALUES($1,$2,$3,$4,$5)
           ON CONFLICT(user_id,document_id) DO UPDATE SET revision_id=EXCLUDED.revision_id,locator=EXCLUDED.locator,

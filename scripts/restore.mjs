@@ -5,7 +5,7 @@ import { parseEnv } from 'node:util';
 import path from 'node:path';
 import { copyColumn } from '../deploy/backup/lib.mjs';
 import {
-  compose, composeFromFile, composeFiles, workerRunning, deploymentIdentity, envDifferences, envPath,
+  databaseIdentity, compose, composeFromFile, composeFiles, workerRunning, deploymentIdentity, envDifferences, envPath,
   openBackup, requiredSecrets, secretsDir, sha256,
 } from './deploy-common.mjs';
 
@@ -53,6 +53,7 @@ async function verify(source) {
     PUBLIC_ORIGIN: savedOrigin, WEBAUTHN_RP_ID: manifest.webauthn_rp_id,
   });
   const target = deploymentIdentity(envPath, process.env);
+  const database = databaseIdentity();
   const originChanged = prior.public_origin !== target.public_origin;
   const identityChanged = originChanged || prior.webauthn_rp_id !== target.webauthn_rp_id;
   console.log(`Backup:  ${source}`);
@@ -95,7 +96,7 @@ async function verify(source) {
   // pg_restore --list reads just the table of contents. Stream the data too.
   composeFromFile([...pgRestore, '--file=/dev/null'], dump, { quiet: true });
   composeFromFile([...reader('app', 'tar'), '-tzf', '-'], file('files.tar.gz'), { quiet: true });
-  return { manifest, identityChanged };
+  return { manifest, identityChanged, database };
 }
 
 function stageSecrets(source, manifest, suffix, staged) {
@@ -114,19 +115,19 @@ function stageSecrets(source, manifest, suffix, staged) {
   }
 }
 
-function restore(source, { manifest, identityChanged }) {
+function restore(source, { manifest, identityChanged, database: target }) {
   // Never remove a pre-existing database named vibe_restore. Only this
   // invocation owns the generated database and file staging directory.
   const suffix = randomBytes(12).toString('hex');
   const staging = 'ferae_restore_' + suffix, previous = 'ferae_previous_' + suffix;
   const directory = '/app/data/.' + staging;
   compose(['up', '-d', '--no-recreate', '--wait', 'db']);
-  database('createdb', '-U', 'vibe', '-O', 'vibe', staging);
+  database('createdb', '-U', target.user, '-O', target.user, staging);
   const stagedSecrets = [];
   let replacing = false, promoted = false, stagedFiles = false;
   let services = [];
   try {
-    composeFromFile(['exec', '-T', 'db', 'pg_restore', '-U', 'vibe', '-d', staging, '--no-owner', '--no-privileges', '--exit-on-error'],
+    composeFromFile(['exec', '-T', 'db', 'pg_restore', '-U', target.user, '-d', staging, '--no-owner', '--no-privileges', '--exit-on-error'],
       path.join(source, 'database.dump'));
     // A historical ledger may need forward migrations. Run only the target
     // release's database module, with no HTTP listener, worker or executor.
@@ -154,8 +155,8 @@ function restore(source, { manifest, identityChanged }) {
     appNode(`require('node:fs').mkdirSync('${directory}',{mode:0o700})`);
     stagedFiles = true;
     composeFromFile([...run, 'tar', 'app', '-C', directory, '-xzf', '-', '--no-same-owner'], path.join(source, 'files.tar.gz'));
-    database('psql', '-X', '-U', 'vibe', '-d', 'postgres', '-v', 'ON_ERROR_STOP=1', '-qc',
-      `BEGIN; ALTER DATABASE vibe RENAME TO ${previous}; ALTER DATABASE ${staging} RENAME TO vibe; COMMIT;`);
+    database('psql', '-X', '-U', target.user, '-d', 'postgres', '-v', 'ON_ERROR_STOP=1', '-qc',
+      `BEGIN; ALTER DATABASE "${target.name}" RENAME TO ${previous}; ALTER DATABASE ${staging} RENAME TO "${target.name}"; COMMIT;`);
     promoted = true;
     appNode(`const fs=require('node:fs'), root='/app/data/', stage='${directory}/';
       for (const name of fs.readdirSync(root)) if (root+name+'/' !== stage) fs.rmSync(root+name,{recursive:true,force:true});
@@ -167,7 +168,7 @@ function restore(source, { manifest, identityChanged }) {
     for (const [profile, service] of services) compose(['--profile', profile, 'up', '-d', '--force-recreate', '--wait', service]);
   } catch (error) {
     if (!promoted) {
-      database('dropdb', '-U', 'vibe', '--if-exists', staging);
+      database('dropdb', '-U', target.user, '--if-exists', staging);
       if (stagedFiles) appNode(`require('node:fs').rmSync('${directory}',{recursive:true,force:true})`);
     }
     if (!replacing) throw new Error(`The backup could not be loaded or migrated. The original deployment was not changed. ${error.message}`);
@@ -184,7 +185,7 @@ function restore(source, { manifest, identityChanged }) {
   } finally {
     for (const [temp] of stagedSecrets) rmSync(temp, { force: true });
   }
-  try { database('dropdb', '-U', 'vibe', previous); }
+  try { database('dropdb', '-U', target.user, previous); }
   catch { throw new Error(`The restored application is running. Could not remove the previous database ${previous}. Verify the deployment and complete cleanup separately.`); }
   console.log('Restore complete. Verify login, source files, private annotations and authorized credentials.');
   if (identityChanged) console.log('The identity changed: existing passkeys are bound to the old RP ID. Recover the owner with a new passkey if needed (see docs/deployment.md).');

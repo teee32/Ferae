@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 import { chmodSync, copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
-import { compose, composeToFile, workerRunning, root, envPath, secretsDir, deploymentIdentity, requiredSecrets, hostTar, sha256 } from './deploy-common.mjs';
+import { databaseIdentity, compose, composeToFile, workerRunning, root, envPath, secretsDir, deploymentIdentity, requiredSecrets, hostTar, sha256 } from './deploy-common.mjs';
 
 const args = process.argv.slice(2);
 const flags = args.filter(arg => arg.startsWith('--'));
@@ -20,6 +20,7 @@ mkdirSync(destination, { recursive: false, mode: 0o700 });
 const stopped = [];
 let createdArchive = false;
 try {
+  const database = databaseIdentity();
   const identity = deploymentIdentity(envPath, process.env);
   const running = !!compose(['ps', '--status', 'running', '-q', 'app'], { capture: true });
   const worker = workerRunning();
@@ -29,9 +30,9 @@ try {
     compose(['--profile', 'worker', 'stop', '--timeout', '30', service]);
     stopped.push(service);
   }
-  composeToFile(['exec', '-T', 'db', 'pg_dump', '-U', 'vibe', '-d', 'vibe', '--format=custom', '--no-owner', '--no-privileges'], path.join(destination, 'database.dump'));
+  composeToFile(['exec', '-T', 'db', 'pg_dump', '-U', database.user, '-d', database.name, '--format=custom', '--no-owner', '--no-privileges'], path.join(destination, 'database.dump'));
   // Recorded so a restore can refuse a target whose application is older than this schema.
-  const migrations = compose(['exec', '-T', 'db', 'psql', '-U', 'vibe', '-d', 'vibe', '-At', '-c', 'SELECT name FROM schema_migrations ORDER BY name'], { capture: true }).split('\n').filter(Boolean);
+  const migrations = compose(['exec', '-T', 'db', 'psql', '-U', database.user, '-d', database.name, '-At', '-c', 'SELECT name FROM schema_migrations ORDER BY name'], { capture: true }).split('\n').filter(Boolean);
   composeToFile(['run', '--rm', '--no-deps', '-T', '--entrypoint', 'tar', 'app', '-C', '/app/data', '--exclude=./pdf-pages', '-czf', '-', '.'], path.join(destination, 'files.tar.gz'));
   writeFileSync(path.join(destination, 'deployment.env'), readFileSync(envPath), { mode: 0o600, flag: 'wx' });
   const files = ['database.dump', 'files.tar.gz', 'deployment.env'];

@@ -96,7 +96,7 @@ export async function bundlePython(input: PythonLock, cache: string) {
   const tool = { name, runtime: 'python', entry, args, inputs, outputs, dependencies };
   files.set('plugin.json', Buffer.from(JSON.stringify({
     $schema: pluginSchema, name, version: root.version,
-    extensions: { 'vibe-execution': { schema_version: 1, network: 'none', tools: [tool] } },
+    extensions: { 'ferae-execution': { schema_version: 1, network: 'none', tools: [tool] } },
   })));
   const { zip, ...facts } = await verifiedArchive(files, 'python', false);
   return { zip, review: {

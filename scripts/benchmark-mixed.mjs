@@ -7,13 +7,28 @@ import { readFile, readdir, readlink, realpath, mkdir, mkdtemp, rm, writeFile } 
 import { resolve, join } from 'node:path';
 import { cpus } from 'node:os';
 import { setTimeout as delay } from 'node:timers/promises';
+import { parseArgs } from 'node:util';
 import pg from 'pg';
+import { requireDisposableDatabase } from '../tests/database/disposable-database.mjs';
+import { benchmarkReference } from './benchmark-reference.mjs';
+
+const { values: options } = parseArgs({ options: {
+  reference: { type: 'string' }, 'server-cpus': { type: 'string' }, matched: { type: 'boolean' },
+  'fixed-arrivals': { type: 'boolean' }, 'unique-queries': { type: 'boolean' },
+  diagnose: { type: 'boolean' }, smoke: { type: 'boolean' },
+} });
+requireDisposableDatabase();
+const database = new URL(process.env.DATABASE_URL);
+if (process.env.FERAE_INTEGRATION_TESTS !== '1' || !/^\/[a-zA-Z0-9_]+_test$/.test(database.pathname) ||
+    database.hash || database.search || !['127.0.0.1', 'localhost', '[::1]'].includes(database.hostname)) {
+  throw new Error('Use a local disposable *_test DATABASE_URL without overrides and FERAE_INTEGRATION_TESTS=1');
+}
 
 if (process.platform !== 'linux') throw new Error('Mixed benchmark resource sampling requires Linux');
 // taskset may narrow a requested mask if some CPUs are unavailable. Check the
 // effective mask independently from the coordinator, which may use a separate CPU.
 const cpuOptions = process.argv.slice(2).filter((arg) => arg === '--server-cpus' || arg.startsWith('--server-cpus='));
-const requested = cpuOptions[0]?.split('=').slice(1).join('=');
+const requested = options['server-cpus'];
 if (cpuOptions.length && (cpuOptions.length !== 1 || !/^(?:0|[1-9]\d*)(?:,(?:0|[1-9]\d*))*$/.test(requested))) {
   throw new Error('Use --server-cpus=0,1 with distinct Linux CPU numbers');
 }
@@ -31,28 +46,25 @@ const matchesMask = mask => !!mask && expandMask(mask).join(',') === affinity;
 if (requested && !matchesMask(allowed(execFileSync('taskset', ['-c', affinity, 'cat', '/proc/self/status'], { encoding: 'utf8' })))) {
   throw new Error('Requested server CPU mask is unavailable');
 }
-const database = new URL(process.env.DATABASE_URL ?? '');
-if (process.env.VIBE_INTEGRATION_TESTS !== '1' || !decodeURIComponent(database.pathname).endsWith('_test')) throw new Error('Use an explicit disposable *_test DATABASE_URL and VIBE_INTEGRATION_TESTS=1');
 const root = resolve('work/benchmarks/mixed');
-await mkdir(root, { recursive: true });
-const scratch = await mkdtemp(join(root, 'run-'));
-const mainCheckout = process.env.VIBE_MIXED_MAIN_CHECKOUT && resolve(process.env.VIBE_MIXED_MAIN_CHECKOUT);
-const matched = process.argv.includes('--matched');
-const fixed = process.argv.includes('--fixed-arrivals');
-const diagnose = process.argv.includes('--diagnose');
-const unique = process.argv.includes('--unique-queries');
+const baseline = await benchmarkReference(options.reference);
+const matched = options.matched ?? false;
+const fixed = options['fixed-arrivals'] ?? false;
+const diagnose = options.diagnose ?? false;
+const unique = options['unique-queries'] ?? false;
 if (unique && (!matched || !fixed)) throw new Error('--unique-queries requires --matched --fixed-arrivals');
 if (fixed && !matched) throw new Error('--fixed-arrivals requires --matched');
 const pairIntervalMs = 250;
-if (matched && !mainCheckout) throw new Error('--matched requires VIBE_MIXED_MAIN_CHECKOUT');
-const baselineSha = mainCheckout ? execFileSync('git', ['-C', mainCheckout, 'rev-parse', 'HEAD'], { encoding: 'utf8' }).trim() : '94661605f048356df7adb9c55a5c00b7e3f92135';
-const readingEndpoints = ['blocks', 'position', mainCheckout ? 'position_save' : 'recent'];
+const comparePositions = matched || Boolean(baseline);
+const readingEndpoints = ['blocks', 'position', comparePositions ? 'position_save' : 'recent'];
 const endpoints = [...readingEndpoints, 'search'];
-const binary = resolve(process.env.VIBE_PROCESSING_WORKER ?? 'target/release/vibe-processing-worker');
-const baseline = join(scratch, 'baseline-text.ts');
-await writeFile(baseline, execFileSync('git', ['show', `${baselineSha}:server/research/text.ts`]));
+const binary = resolve(process.env.FERAE_PROCESSING_WORKER ?? 'target/release/ferae-processing-worker');
+const referenceCookie = baseline
+  ? JSON.parse(await readFile(join(baseline.root, 'docs/openapi.json'), 'utf8')).components.securitySchemes.session.name
+  : null;
+if (baseline && !/^[a-zA-Z_][a-zA-Z0-9_-]*$/.test(referenceCookie ?? '')) throw new Error('Invalid reference session cookie');
 const digest = value => createHash('sha256').update(value).digest('hex');
-const sourceFiles = ['scripts/benchmark-mixed.mjs', 'scripts/benchmark-mixed-worker.ts', 'server/app.ts', 'server/auth.ts', 'server/access.ts',
+const sourceFiles = ['scripts/benchmark-reference.mjs', 'scripts/benchmark-mixed.mjs', 'scripts/benchmark-mixed-worker.ts', 'server/app.ts', 'server/auth.ts', 'server/access.ts',
   'server/research/text.ts', 'server/processing/text.ts', 'server/research/indexer.ts', 'server/research/search.ts', 'server/routes/research.ts', 'server/reading/routes.ts', binary];
 if (diagnose) sourceFiles.push('scripts/benchmark-mixed-diagnostics.mjs');
 const sourceHashes = async () => Object.fromEntries(await Promise.all(sourceFiles.map(async file => [file === binary ? 'processing-worker' : file, digest(await readFile(file))])));
@@ -62,24 +74,30 @@ const schema = 'mixed_' + randomUUID().replaceAll('-', '');
 const workspace = randomUUID(), user = randomUUID(), token = randomBytes(32).toString('base64url');
 const url = new URL(database); url.searchParams.set('options', `-csearch_path=${schema},public`);
 const workerPath = requested ? await realpath(binary) : null;
-const postgresPid = Number(process.env.VIBE_BENCH_POSTGRES_PID);
-if (!Number.isInteger(postgresPid) || postgresPid < 2 || !(await readFile(`/proc/${postgresPid}/comm`, 'utf8')).trim().startsWith('postgres')) throw new Error('Provide the existing disposable PostgreSQL parent PID as VIBE_BENCH_POSTGRES_PID');
+const postgresPid = Number(process.env.FERAE_BENCH_POSTGRES_PID);
+if (!Number.isInteger(postgresPid) || postgresPid < 2 || !(await readFile(`/proc/${postgresPid}/comm`, 'utf8')).trim().startsWith('postgres')) throw new Error('Provide the existing disposable PostgreSQL parent PID as FERAE_BENCH_POSTGRES_PID');
 const tickRate = Number(execFileSync('getconf', ['CLK_TCK'], { encoding: 'utf8' }));
-const modes = ['baseline-ts', 'optimized-ts', 'rust'];
-const smoke = process.argv.includes('--smoke');
-const repeats = smoke ? 1 : 3, coldSamples = smoke ? 1 : fixed ? 20 : 5, perEndpoint = smoke ? 2 : 20;
-const environment = { ...process.env, NODE_ENV: 'test', DATABASE_URL: url.href, DATA_DIR: scratch,
-  MASTER_KEY: randomBytes(32).toString('base64'), PUBLIC_ORIGIN: 'http://127.0.0.1', WEBAUTHN_RP_ID: '127.0.0.1', VIBE_LOCAL_MODE: '0', RUN_WORKER: 'false',
-  VIBE_MIXED_SCHEMA: schema, VIBE_MIXED_WORKSPACE: workspace, VIBE_MIXED_USER: user, VIBE_MIXED_TOKEN: token,
-  VIBE_MIXED_DIAGNOSE: diagnose ? '1' : '0', VIBE_MIXED_MATCHED: matched ? '1' : '0', VIBE_MIXED_BASELINE: baseline, VIBE_PROCESSING_WORKER: binary, VIBE_PROCESSING_ROOT: scratch,
-  VIBE_PROCESSING_SLOTS: '1', DATABASE_POOL_SIZE: '12' };
-// Avoid inherited secret-file overrides silently pointing the benchmark elsewhere.
-for (const key of ['DATABASE_URL_FILE', 'DATA_DIR_FILE', 'MASTER_KEY_FILE', 'PUBLIC_ORIGIN_FILE', 'WEBAUTHN_RP_ID_FILE', 'VIBE_LOCAL_MODE_FILE', 'RUN_WORKER_FILE']) delete environment[key];
+const modes = baseline ? ['baseline-ts', 'optimized-ts', 'rust'] : ['optimized-ts', 'rust'];
+const smoke = options.smoke ?? false;
+const repeats = smoke ? 1 : baseline ? 3 : 4;
+const coldSamples = smoke ? 1 : fixed ? 20 : 6, perEndpoint = smoke ? 2 : 20;
+await mkdir(root, { recursive: true });
+const scratch = await mkdtemp(join(root, 'run-'));
+const environment = {
+  PATH: process.env.PATH, LD_LIBRARY_PATH: process.env.LD_LIBRARY_PATH, LANG: process.env.LANG,
+  NODE_ENV: 'test', DATABASE_URL: url.href, DATA_DIR: scratch, FERAE_INTEGRATION_TESTS: '1',
+  MASTER_KEY: randomBytes(32).toString('base64'), PUBLIC_ORIGIN: 'http://127.0.0.1', WEBAUTHN_RP_ID: '127.0.0.1',
+  FERAE_LOCAL_MODE: '0', RUN_WORKER: 'false', FERAE_MIXED_REFERENCE: baseline?.root,
+  FERAE_MIXED_SCHEMA: schema, FERAE_MIXED_WORKSPACE: workspace, FERAE_MIXED_USER: user, FERAE_MIXED_TOKEN: token,
+  FERAE_MIXED_DIAGNOSE: diagnose ? '1' : '0', FERAE_MIXED_MATCHED: matched ? '1' : '0',
+  FERAE_PROCESSING_WORKER: binary, FERAE_PROCESSING_ROOT: scratch, FERAE_PROCESSING_POLICY: 'configured',
+  FERAE_PROCESSING_SLOTS: '1', FERAE_BATCH_SLOTS: '1', DATABASE_POOL_SIZE: '12',
+};
 let active;
 let activeSampling;
 function child(seed = false, mode = 'optimized-ts') {
   const process = spawn('taskset', ['-c', affinity, globalThis.process.execPath, '--import', 'tsx', 'scripts/benchmark-mixed-worker.ts', ...(seed ? ['--seed'] : [])], {
-    env: { ...environment, VIBE_MIXED_MODE: mode, VIBE_TEXT_PROCESSOR: mode === 'rust' ? 'rust' : 'legacy' }, stdio: ['ignore', 'pipe', 'pipe', 'ipc'],
+    env: { ...environment, FERAE_MIXED_MODE: mode, FERAE_TEXT_PROCESSOR: mode === 'rust' ? 'rust' : 'legacy' }, stdio: ['ignore', 'pipe', 'pipe', 'ipc'],
   });
   let stderr = '';
   process.stdout.on('data', () => {});
@@ -177,11 +195,12 @@ async function run(mode, cache, repeat) {
     throw new Error('Server affinity differs from --server-cpus');
   }
   const base = `http://127.0.0.1:${ready.port}`;
-  const headers = { cookie: `vibe_session=${token}`, origin: 'http://127.0.0.1' };
+  const session = mode === 'baseline-ts' ? referenceCookie : 'ferae_session';
+  const headers = { cookie: `${session}=${token}`, origin: 'http://127.0.0.1' };
   const samples = Object.fromEntries(endpoints.map(kind => [kind, []]));
   // Restore identical position inputs before each arm, outside the timed window.
   const versions = new Map();
-  if (mainCheckout) {
+  if (comparePositions) {
     const rows = await admin.query(`UPDATE ${schema}.reading_positions SET progress=0.5,version=1 WHERE user_id=$1 RETURNING document_id,version`, [user]);
     for (const row of rows.rows) versions.set(row.document_id, row.version);
   }
@@ -268,7 +287,7 @@ async function run(mode, cache, repeat) {
       throw new Error('Server or processor CPU affinity could not be verified');
     }
   }
-  if (finished.processing.output_sha256 !== (referenceOutput ??= finished.processing.output_sha256)) throw new Error('Three processing arms differ in block/token output');
+  if (finished.processing.output_sha256 !== (referenceOutput ??= finished.processing.output_sha256)) throw new Error('Processing arms differ in block/token output');
   if (finished.processing.input_sha256 !== seeded.processing_input_sha256) throw new Error('Processing corpus changed');
   const result = { mode, cache, repeat, ...(diagnose ? {diagnostics: finished.diagnostics} : {}), ...(fixed ? { pair_arrivals_ms: arrivals, max_in_flight: maxActive, timed_requests: timedRequests } : {}), request_window_ms: requestWindow, processing_window_ms: processingWindow, resource_window_ms: resourceWindow, endpoint_samples_ms: samples,
     endpoints: Object.fromEntries(Object.entries(samples).map(([key, values]) => [key, statistics(values)])), failures,
@@ -290,10 +309,10 @@ try {
   console.log('Seeding isolated 1,000-document / 100,000-block corpus');
   const seed = child(true); seeded = await seed.wait('seeded'); const seedExit = await seed.done; active = undefined;
   if (seedExit.code !== 0) throw new Error(seedExit.stderr);
-  for (let repeat = 0; repeat < repeats; repeat++) for (const mode of [...modes.slice(repeat % 3), ...modes.slice(0, repeat % 3)]) {
+  for (let repeat = 0; repeat < repeats; repeat++) for (const mode of [...modes.slice(repeat % modes.length), ...modes.slice(0, repeat % modes.length)]) {
     results.push(await run(mode, 'warm', repeat + 1)); await writeFile(reportPath + '.partial', JSON.stringify(results));
   }
-  for (let repeat = 0; repeat < coldSamples; repeat++) for (const mode of [...modes.slice(repeat % 3), ...modes.slice(0, repeat % 3)]) {
+  for (let repeat = 0; repeat < coldSamples; repeat++) for (const mode of [...modes.slice(repeat % modes.length), ...modes.slice(0, repeat % modes.length)]) {
     results.push(await run(mode, 'process-cold', repeat + 1)); await writeFile(reportPath + '.partial', JSON.stringify(results));
   }
   const summaries = modes.map(mode => ({ mode,
@@ -301,21 +320,23 @@ try {
     process_cold: Object.fromEntries(endpoints.map(kind => [kind, statistics(results.filter(r => r.mode === mode && r.cache === 'process-cold').flatMap(r => r.endpoint_samples_ms[kind]))])),
   }));
   if (JSON.stringify(await sourceHashes()) !== JSON.stringify(measuredFiles)) throw new Error('Measured sources or worker binary changed during benchmark; refusing comparison');
-  const report = { kind: smoke ? 'mixed-http-smoke-not-acceptance' : 'mixed-http-under-saturated-index-preparation', application_sha: applicationSha, baseline_sha: baselineSha, baseline_application: mainCheckout ? 'original-checkout' : 'current-with-baseline-kernel', reading_endpoints: readingEndpoints,
+  baseline?.verify();
+  const report = { kind: smoke ? 'mixed-http-smoke-not-acceptance' : 'mixed-http-under-saturated-index-preparation', application_sha: applicationSha, baseline_sha: baseline?.sha ?? null, baseline_application: baseline ? 'reference-checkout' : null, reading_endpoints: readingEndpoints,
     files: measuredFiles,
-    baseline_text_sha256: digest(await readFile(baseline)), machine: { platform: process.platform, arch: process.arch, node: process.version, cpu: cpus()[0].model,
+    baseline_text_sha256: baseline ? digest(await readFile(baseline.text)) : null, machine: { platform: process.platform, arch: process.arch, node: process.version, cpu: cpus()[0].model,
       application_affinity: affinity, coordinator_affinity: available, postgres_affinity: (await readFile(`/proc/${postgresPid}/status`, 'utf8')).match(/^Cpus_allowed_list:\s*(.*)$/m)?.[1],
       cgroup_cpu_max: (await readFile('/sys/fs/cgroup/cpu.max', 'utf8')).trim(), cgroup_memory_max: (await readFile('/sys/fs/cgroup/memory.max', 'utf8')).trim(), postgres_version: seeded.database_version },
     fixture: { documents: 1000, source_blocks: 100000, long_multilingual_titles: 10, corpus_sha256: seeded.corpus_sha256, processing_input_sha256: seeded.processing_input_sha256, processing_utf16_units: seeded.processing_utf16_units, processing_output_sha256: referenceOutput },
     workload: { matched, ...(unique ? {unique_queries: true} : {}), ...(diagnose ? {diagnostics: 'includes warmup, Node wall times include pool and event loop delays'} : {}), processing_slots: 1, ...(fixed ? { pair_interval_ms: pairIntervalMs } : { http_concurrency: 2 }), optimized_preparation_yield_every_records: 16, optimized_fingerprint_yield_every_records: 16,
       warm_repeats: repeats, warm_samples_per_reading_endpoint_per_repeat: perEndpoint, warm_search_samples_per_repeat: perEndpoint * 3, cold_server_processes_per_arm: coldSamples, pool_size: 12, queries },
-    caveats: [mainCheckout
+    caveats: [baseline
       ? 'The baseline serves the shared endpoints from its original Fastify checkout. All servers use the same upgraded schema and preseeded documents. Position inputs are reset before every arm.'
-      : 'All servers use the current Fastify application. The baseline only pins the historical processing helpers.',
+      : 'Both arms run the current Fastify application and the same 16-record scheduling policy.',
       'The corpus is tokenized during setup before timing begins.',
       'One continuously saturated split/tokenize slot; task count varies with throughput. No durable imports, uploads, PDFs, index publication or models in this load.',
-      matched ? 'Both TypeScript checkouts and the Rust arm share the 16-record scheduling policy and operation IDs.' :
-      'Both optimized arms yield every16records during record preparation and fingerprint construction, matching the current saveBlocks fairness policy. The baseline uses pinned synchronous helpers/whole-array fingerprinting, not the entire historical database publication pipeline.',
+      ...(baseline ? [matched
+        ? 'All arms yield every 16 records and send operation IDs.'
+        : 'Only the reference uses synchronous preparation and whole-array fingerprinting without operation IDs.'] : []),
       'Rust includes an independent worker process with asynchronous Node handoff; TypeScript remains in-process. Results include offloading/scheduling benefits and are not a pure language-only comparison.',
       'HTTP latency includes TCP/auth/SQL/serialization/client parsing and event-loop contention; does not measure browser rendering.',
       'Warm timing excludes three route warmups. Process-cold is a new application/worker, with shared OS/PostgreSQL caches retained; the remaining reading routes follow the first blocks/search pair.',

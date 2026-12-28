@@ -20,6 +20,6 @@ export function projectSession() {
   return connectReading({
     project_id: selectedProject(),
     api: origin + '/api/v1',
-    headers: { cookie: 'vibe_session=' + token, origin: publicOrigin },
+    headers: { cookie: 'ferae_session=' + token, origin: publicOrigin },
   });
 }

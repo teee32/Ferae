@@ -7,7 +7,7 @@ RUN --mount=type=bind,from=node,source=/usr/local/bin/node,target=/tmp/node \
     install -m 0755 /tmp/node /usr/local/bin/node \
     && install -d /opt/backup \
     && install -m 0644 /backup-source/lib.mjs /backup-source/service.mjs /opt/backup/ \
-    && useradd --uid 1000 --user-group --no-create-home --shell /usr/sbin/nologin vibe-backup \
+    && useradd --uid 1000 --user-group --no-create-home --shell /usr/sbin/nologin ferae-backup \
     && install -d -m 700 -o 1000 -g 1000 /backups \
     && rm -f /etc/ssl/private/ssl-cert-snakeoil.key /etc/ssl/certs/ssl-cert-snakeoil.pem \
     && node --version && pg_dump --version && pg_restore --version

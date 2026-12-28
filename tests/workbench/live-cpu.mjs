@@ -7,17 +7,17 @@ import { createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import test from 'node:test';
 import { promisify } from 'node:util';
-import { plannerModel } from '../v2/platform-acceptance-local-runtime.mjs';
+import { plannerModel } from '../agents/platform-acceptance-local-runtime.mjs';
 
 const browser = fileURLToPath(new URL('./browser.ts', import.meta.url));
 const tools = fileURLToPath(new URL('./live-model.ts', import.meta.url));
 const checksum = value => createHash('sha256').update(value).digest('hex');
 
-const runTool = process.env.VIBE_WORKBENCH_LIVE_TOOL === '1';
+const runTool = process.env.FERAE_WORKBENCH_LIVE_TOOL === '1';
 const task = runTool ? 'answers from the latest approved file via read_text' : 'reviews and exports two endings';
 test(`a separate SQLite Workbench ${task} with live CPU inference`, async t => {
   assert.equal(process.env.NODE_ENV, 'test');
-  const writing = !runTool && process.env.VIBE_WORKBENCH_GREEDY !== '1';
+  const writing = !runTool && process.env.FERAE_WORKBENCH_GREEDY !== '1';
   const model = await plannerModel(t, { writing });
   const env = {
     WORKBENCH_MODEL_URL: model.origin + '/v1',
@@ -25,7 +25,7 @@ test(`a separate SQLite Workbench ${task} with live CPU inference`, async t => {
     WORKBENCH_MODEL_KEY: model.token,
     NODE_ENV: 'test',
   };
-  for (const name of ['PATH', 'HOME', 'TMPDIR', 'PLAYWRIGHT_BROWSERS_PATH', 'VIBE_DOMAIN_NGSPICE_ROOT']) {
+  for (const name of ['PATH', 'HOME', 'TMPDIR', 'PLAYWRIGHT_BROWSERS_PATH', 'FERAE_DOMAIN_NGSPICE_ROOT']) {
     if (process.env[name]) env[name] = process.env[name];
   }
   const args = runTool ? [tools] : [browser, '--live'];

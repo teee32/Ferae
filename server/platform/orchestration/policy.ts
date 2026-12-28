@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { HttpError } from '../../errors.js';
+import { memoryRequest } from '../../memory/schema.js';
 import { validTaskJson } from '../../research/task-json.js';
 import { hasLiteralCredential, safeStdioArgument } from '../execution/credentials.js';
 import type { AgentGroupInput, AgentPin, AgentResult, TaskSpec } from './types.js';
@@ -44,6 +45,8 @@ export const specSchema = z.strictObject({
   goal,
   kind: z.enum(['model', 'tool', 'summary', 'plan']),
   provider_id: uuid.optional(),
+  memory: memoryRequest.optional().describe(
+    'Private background for this text model only. Select per node in static graphs. Replies cannot be published or shared downstream.'),
   expected_provider_revision_id: uuid.optional(),
   plan_format: z.enum(['json_schema', 'select_roles']).optional(),
   review_plan: z.boolean().optional(),
@@ -130,6 +133,23 @@ export function requireSummaryInput(task: TaskSpec) {
     invalid('summary_input_required', '汇总需要明确共享的上游结果');
 }
 
+export function requestsMemory(task: TaskSpec) {
+  // An empty options object is equivalent to omission, not consent to
+  // apply a personal default to every member of a team.
+  return task.memory?.mode === 'auto' || task.memory?.mode === 'selected' || !!task.memory?.agent_id;
+}
+
+// Even a summary without a model can publish raw upstream text. Only an
+// ordinary, private model reply may contain user or agent memory.
+export function privateTextModel(task: TaskSpec) {
+  return task.kind === 'model' && !!task.provider_id && !task.model_tools && !task.skill &&
+    !task.edit_version_id && !task.output_kind && !task.tool && !task.installation_id && !task.mcp;
+}
+
+export function rejectMemoryTransfer(): never {
+  invalid('context_forbidden', '个人记忆仅限静态图中不向下游共享结果的私有纯文本模型节点');
+}
+
 // Keep identifiable secrets out of goals and drafts, even when a planner
 // supplied them after the initial group was checked. Never echo the value.
 function checkInstruction(text: string | undefined) {
@@ -144,6 +164,7 @@ export function checkSkillInput(skill: z.infer<typeof skillRequest>) {
 
 export function parseSpec(input: unknown): TaskSpec {
   const task = parse(specSchema, input);
+  if (requestsMemory(task) && !privateTextModel(task)) rejectMemoryTransfer();
   checkInstruction(task.goal);
   checkInstruction(task.context);
   if (task.approval_id && (task.kind !== 'tool' || !task.input_version_ids?.length || task.mcp ||
@@ -192,6 +213,8 @@ export function parseSpec(input: unknown): TaskSpec {
 }
 
 export function checkGraph(tasks: TaskSpec[]) {
+  const shared = new Set(tasks.flatMap(task => task.share_from ?? []));
+  if (tasks.some(task => requestsMemory(task) && shared.has(task.key))) rejectMemoryTransfer();
   return validateGraph(tasks, invalid);
 }
 
@@ -201,6 +224,7 @@ export function parseGroup(input: unknown): AgentGroupInput {
   if (Buffer.byteLength(JSON.stringify(group)) > 512 * 1024) invalid('group_too_large', '任务组内容过大');
   for (const task of [...group.tasks, ...group.agents ?? []]) parseSpec(task);
   if (group.mode === 'dynamic') {
+    if (group.agents?.some(requestsMemory)) rejectMemoryTransfer();
     if (group.tasks.length !== 1 || group.tasks[0].kind !== 'plan' || !group.agents?.length
       || group.agents.some(agent => agent.kind === 'plan'))
       invalid('invalid_planner', '动态任务需要一位协调者和至少一位独立执行者');

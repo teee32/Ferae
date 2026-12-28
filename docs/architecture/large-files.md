@@ -44,7 +44,7 @@ Rust 树 RSS 在这里约为 Node 原配置的 28%。Node 原配置的总时长�
 - 三轮随机样本对照的两种镜像均使用 Poppler 22.12.0。同一对照组的首末页文字和 JPEG 摘要一致。Node 父进程高水位依次为 117,432、117,416、123,000 KiB，Rust 为 9,312、9,068、8,864 KiB。这里只看容器 PID 1，未计其子进程。宿主 Poppler 和字体版本有别，不要求两个环境间 JPEG 逐字节一致。
 - 在固定样本复验前，修复了 Debian 依赖枚举中把 `ldd` 标题当成路径，以及管道掩盖早期错误的问题。现在将 ELF 解释器纳入清单，检查包归属、源码版本及下载摘要。构建时缺少依赖会失败，Rust 镜像在容器内还要以运行用户复核清单。
 
-- 以 `188a3495006ec57463bf29f330a9cbbe9fb3bf6a` 的修正清单重建 Rust 服务，用同一批 Node 和 Rust 镜像对照 16 MiB 与 2 GiB 固定样本。两组均通过正常停止、重启、强制终止后恢复、隔离和字节核对。固定 2 GiB 一轮，Node 29,778 ms、PID 1 高水位 119,752 KiB，Rust 20,384 ms、8,980 KiB。Rust 服务用户在只读文件系统内复核了 21 个 Debian 源码包对应的 69 个文件，摘要相符。
+- 修正清单后重建 Rust 服务，用同一批 Node 和 Rust 镜像对照 16 MiB 与 2 GiB 固定样本。两组均通过正常停止、重启、强制终止后恢复、隔离和字节核对。固定 2 GiB 一轮，Node 29,778 ms、PID 1 高水位 119,752 KiB，Rust 20,384 ms、8,980 KiB。Rust 服务用户在只读文件系统内复核了 21 个 Debian 源码包对应的 69 个文件，摘要相符。
 - 后续把 Node 构建的 Debian 软件源、Poppler 和字体固定到与 Rust 相同的快照，沿用上面的 Rust 镜像，重新跑完 16 MiB 与 2 GiB 两组。首末页文字和图片与另一种实现逐字节相同，2 GiB 还与上一轮的摘要相同。隔离与恢复断言全部通过。2 GiB 一轮的耗时及 PID 1 高水位分别为 Node 18,949 ms、115,584 KiB 和 Rust 17,770 ms、9,040 KiB。记录见[样本中的 `docker_snapshot_check`](large-file-samples.json)，不将单次差异解释为快照带来的加速。
 - 两边 Docker HostConfig 都记录 2 核、2 GiB 和 64 个进程。无特权 Docker 内 `cpu.max` 为 `400000 100000`，`memory.max` 为 `17179869184`，`pids.max` 为 `max`。实际可见的是共享额度，无法证明该容器的三项硬限制已生效。报告分别记录 `requested_limits`、`observed_limits`、`kernel_limits` 和 `limits_visible`。生产部署先检查 cgroup 委派和实际读数，另做资源耗尽验证。
 
@@ -60,14 +60,14 @@ out=$(mktemp -d)
 file="$out/large.pdf"
 node scripts/test-large-pdf.mjs --output "$file" --bytes 2147483648 --seed 20261228
 taskset -c 0,1 node scripts/benchmark-pdf-service.mjs --file "$file" \
-  --binary work/rust/linux-x64/vibe-pdf-service --repeats 6 --report "$out/service.json"
+  --binary work/rust/linux-x64/ferae-pdf-service --repeats 6 --report "$out/service.json"
 
 export FERAE_TEST_STATE_DIR="$out/db"
-export COMPOSE_PROJECT_NAME="ferae-large-$$"
-node scripts/test-v2-db.mjs
-trap 'node scripts/test-v2-db.mjs --down' EXIT
-export VIBE_INTEGRATION_TESTS=1
-export FERAE_PROCESSING_WORKER="$PWD/work/rust/linux-x64/vibe-processing-worker"
+export FERAE_TEST_PROJECT="ferae-test-large-$$"
+node scripts/test-database.mjs
+trap 'node scripts/test-database.mjs --down' EXIT
+export FERAE_INTEGRATION_TESTS=1
+export FERAE_PROCESSING_WORKER="$PWD/work/rust/linux-x64/ferae-processing-worker"
 export FERAE_PROCESSING_POLICY=auto
 test -x "$FERAE_PROCESSING_WORKER"
 for arm in legacy1 rust1 rust2 legacy2 legacy3 rust3

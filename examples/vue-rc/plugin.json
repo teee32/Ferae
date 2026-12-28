@@ -1,10 +1,10 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "vue-rc-filter",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "在 Vue 工作台计算无负载一阶 RC 低通滤波器的理想频响，保存参数、导出 CSV 并按需制图。",
   "extensions": {
-    "vibe-domain": {
+    "ferae-domain": {
       "schema_version": 1,
       "api_versions": [1],
       "inputs": ["application/json", "text/csv", "image/svg+xml"],

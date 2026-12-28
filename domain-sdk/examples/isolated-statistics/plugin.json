@@ -1,10 +1,10 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "isolated-statistics",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "从选定的 CSV 版本离线计算描述性统计，生成可在写作工作台继续编辑的 Markdown 报告。",
   "extensions": {
-    "vibe-domain": {
+    "ferae-domain": {
       "schema_version": 1,
       "api_versions": [1],
       "inputs": ["text/csv", "text/markdown"],
@@ -13,7 +13,7 @@
       "capabilities": [],
       "frontend": "ui/main.js"
     },
-    "vibe-execution": {
+    "ferae-execution": {
       "schema_version": 1,
       "network": "none",
       "tools": [

@@ -4,7 +4,7 @@
 
 ## 准备一次性测试库
 
-在干净的 Linux 检出目录下用普通用户执行。需要 Node 24、[固定的 Rust 工具链](../rust-toolchain.toml)、git、Bash、taskset、可读的本机进程统计、PostgreSQL 服务端和命令行工具，以及已安装的 pgvector 和 pg_trgm。驱动和 PostgreSQL 须在同一个 PID 命名空间。观察器须能读取自有进程的 `/proc/<pid>/io`。原始结果建议保存在仓库外的私有目录。所有测试应串行运行。以下命令使用 Bash，前后共用 `out` 变量。示例中的 `VIBE_BENCH_OBSERVER_CPU` 和 `VIBE_PROCESSING_WORKER` 由[测试驱动](../scripts/verify-local-load.sh)显式读取。
+在干净的 Linux 检出目录下用普通用户执行。需要 Node 24、[固定的 Rust 工具链](../rust-toolchain.toml)、git、Bash、taskset、可读的本机进程统计、PostgreSQL 服务端和命令行工具，以及已安装的 pgvector 和 pg_trgm。驱动和 PostgreSQL 须在同一个 PID 命名空间。观察器须能读取自有进程的 `/proc/<pid>/io`。原始结果建议保存在仓库外的私有目录。所有测试应串行运行。以下命令使用 Bash，前后共用 `out` 变量。示例中的 `FERAE_BENCH_OBSERVER_CPU` 和 `FERAE_PROCESSING_WORKER` 由[测试驱动](../scripts/verify-local-load.sh)显式读取。
 
 ```bash
 npm ci
@@ -16,7 +16,7 @@ grep Cpus_allowed_list /proc/self/status
 bash scripts/verify-local-load.sh mixed --cpus 0,1 --slots 1 --smoke --output "$out/check.json"
 ```
 
-按实际允许的核心编号调整示例。在有额外空闲核心时可以设置 `export VIBE_BENCH_OBSERVER_CPU=4`，把客户端和观察器放在该核。应用使用 `--cpus` 指定的核心。数据库继承启动脚本时的掩码。三个进程组仍受宿主的总配额限制。不要用物理核心数推算容器可用算力。
+按实际允许的核心编号调整示例。在有额外空闲核心时可以设置 `export FERAE_BENCH_OBSERVER_CPU=4`，把客户端和观察器放在该核。应用使用 `--cpus` 指定的核心。数据库继承启动脚本时的掩码。三个进程组仍受宿主的总配额限制。不要用物理核心数推算容器可用算力。
 
 脚本为每次执行新建只监听回环地址的 SCRAM 测试实例、随机端口和独立目录，结束时停库并清理。不会使用现有数据库地址、应用密钥或模型配置。持久化要求 `fsync`、`synchronous_commit`、`full_page_writes` 均开启。每次用不同的输出名，磁盘留出原件、PG 数据与 WAL 空间。驱动也可从另一个可信的干净检出目录按绝对路径调用，目标始终为当前目录的代码。混合负载检查发行身份，禁止用 `--source` 或 `--smoke` 的结果作为正式数据。单次功能检查不宜外推为性能结论。
 
@@ -32,7 +32,7 @@ node scripts/summarize-local-load.mjs --output "$out/two-summary.json" "$out"/tw
 
 分别用单核 `--cpus 0 --heap 192 --pool 4` 和四核 `--cpus 0,1,2,3 --heap 192 --pool 4` 重复同样五种配置，输出文件另取前缀。`--heap` 是 Node 老生代上限，进程 RSS、Rust 和数据库内存须另计。池可取 2、4、12。记录请求槽位、实际预算、领取峰值和控制器变化。不能把申请 8 槽写成稳定运行 8 个任务。
 
-默认有两名上传者、两个阅读会话、72 份大小不同的 Markdown、216 个持久作业。另有用于阅读的已完成资料和明确选择的不可变 CSV 交接版本。每 250 毫秒发起一轮，共 32 轮，检查同词检索、换词检索、正文、定位、读取和写入进度、笔记及交接恢复。只串行化有因果依赖的进度写入。前四轮按计划时刻和实际发起时刻分别统计，避免排队掩盖首秒等待。首次同词查询每个进程只有一个样本，另做多轮冷启动。浏览器刷新、后退和同笔记高亮属于[独立客户端验收](architecture/client-handoff.md#历史页面测试逐项交接)，本项只计服务请求。
+默认有两名上传者、两个阅读会话、72 份大小不同的 Markdown、216 个持久作业。另有用于阅读的已完成资料和明确选择的不可变 CSV 交接版本。每 250 毫秒发起一轮，共 32 轮，检查同词检索、换词检索、正文、定位、读取和写入进度、笔记及交接恢复。只串行化有因果依赖的进度写入。前四轮按计划时刻和实际发起时刻分别统计，避免排队掩盖首秒等待。首次同词查询每个进程只有一个样本，另做多轮冷启动。浏览器刷新、后退和同笔记高亮属于[独立客户端验收](architecture/client-handoff.md#现行验收顺序)，本项只计服务请求。
 
 ### 定位首秒等待
 
@@ -75,7 +75,7 @@ node scripts/summarize-local-load.mjs --output "$out/checks.json" \
 
 - `--tools` 使用真实本机 Python 3 工作区和 Unix 套接字。检查数值结果、取消、撤权、服务重启与历史结果。采样须捕获实际子进程、导入和阅读重叠。在四核预算下还须观察到同时运行的程序。硬件不足时明确记录不可验证的条件。
 - `--chart 0` 与 `--chart 8` 分别关闭与启用 8 MiB 内存复用。每轮有 24 个同版本重复请求，一次冷调用，一次输入版本变更和一次变更后重复。每个请求检查独立运行、新版本、来源、摘要及相同幂等键的重试。`tool_calls` 可以证明跳过了渲染。总耗时还包含提交、SSE、下载及验证前的传输，须并列报告执行和发布耗时。图表为独立场景。
-- CSV 使用发行版 Rust 工作者。自定义构建目录可将 `VIBE_PROCESSING_WORKER` 指向已审核的绝对路径。`--size` 的 0 至 4 分别对应 8 MiB 少一字节、8 MiB、8 MiB 多一字节、16 MiB、32 MiB。`--tail` 保留原来的 32 轮，再以 1 Hz 增加 24 轮。若没有实际覆盖 CSV 解析和词法作业，测试失败。没有覆盖的报告不能用于判断索引增强期间的阅读性能。
+- CSV 使用发行版 Rust 工作者。自定义构建目录可将 `FERAE_PROCESSING_WORKER` 指向已审核的绝对路径。`--size` 的 0 至 4 分别对应 8 MiB 少一字节、8 MiB、8 MiB 多一字节、16 MiB、32 MiB。`--tail` 保留原来的 32 轮，再以 1 Hz 增加 24 轮。若没有实际覆盖 CSV 解析和词法作业，测试失败。没有覆盖的报告不能用于判断索引增强期间的阅读性能。
 - 离线汇总校验重复报告、请求时刻表、输入和输出身份、任务与交互重叠。保留失败记录，不能只看成功报告的分位数。P99 只在至少 100 个样本时提供。峰值 RSS 的进程求和包含共享页，短命子进程可能落在采样间隔内。WAL 是实例级指标。
 
 ## 看懂离线汇总

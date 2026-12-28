@@ -99,6 +99,53 @@ test('resuming after a failed block queries server state and skips confirmed blo
   } finally { store.clear(); }
 });
 
+test('reload after a lost final chunk receipt rechecks the file and completes without resending', async () => {
+  const stop = new AbortController();
+  let current = session({ received_chunks: [0, 1], received_bytes: 8 });
+  const writes: number[] = [];
+  let completions = 0;
+  const transport = request(async (path, options) => {
+    if (path.endsWith('/capabilities')) return capabilities;
+    if (path === '/uploads') return { items: [structuredClone(current)] };
+    if (options.method === 'PUT') {
+      writes.push(Number(path.split('/').at(-1)));
+      current = session({ received_chunks: [0, 1, 2], received_bytes: fixture.size });
+      // The service committed the block, but the page was stopped before the response arrived.
+      stop.abort();
+    }
+    if (path.endsWith('/complete')) { completions++; current = completed(current); }
+    return structuredClone(current);
+  });
+  const first = new UploadStore(transport, hash, fastWait);
+  const restored = new UploadStore(transport, hash, fastWait);
+  try {
+    await first.initialize();
+    await first.resume('session', fixture);
+    await assert.rejects(first.waitForResult('session', stop.signal), { name: 'AbortError' });
+    const paused = first.snapshot().entries[0]!;
+    assert.equal(paused.stage, 'paused');
+    assert.equal(paused.checkedBytes, fixture.size);
+    assert.equal(paused.receivedBytes, 8);
+    assert.equal(completions, 0);
+    first.clear();
+
+    await restored.initialize();
+    const pending = restored.snapshot().entries[0]!;
+    assert.equal(pending.stage, 'needs_file');
+    assert.equal(pending.checkedBytes, 0);
+    assert.equal(pending.receivedBytes, fixture.size);
+    await restored.resume('session', fixture);
+    const saved = await restored.waitForResult('session');
+    assert.equal(saved.revision_id, 'revision');
+    const finished = restored.snapshot().entries[0]!;
+    assert.equal(finished.stage, 'completed');
+    assert.equal(finished.checkedBytes, fixture.size);
+    assert.equal(finished.receivedBytes, fixture.size);
+    assert.deepEqual(writes, [2]);
+    assert.equal(completions, 1);
+  } finally { first.clear(); restored.clear(); }
+});
+
 test('a restored upload requires matching contents before any missing block is sent', async () => {
   let writes = 0; const current = session({ received_chunks: [0], received_bytes: 4 });
   const store = new UploadStore(request(async (path, options) => {

@@ -1,8 +1,10 @@
 # 用 TypeScript 接入 Ferae
 
-需要一个可访问的 Ferae 服务、已允许的前端 origin、正常账号或一次性注册凭据，以及 `ferae-client-1.0.0.tgz`。SDK 适用于现代浏览器，支持无框架应用。发行物与独立构建步骤见 [SDK 说明](../sdk/README.md)，HTTP 字段与所有操作见 [OpenAPI](../openapi.json)。
+[可选的个人记忆模块](memory.md)使用 `client.memory`，已有的项目工作流记忆继续通过 `client.project(id).memory` 管理。
 
-在自己的应用安装 `npm install ./ferae-client-1.0.0.tgz`。首次接入可先阅读[浏览器认证和会话](authentication.md)与[保险箱和模型授权](vault-and-credentials.md)。如需托管插件界面，另见[可选插件前端宿主](extension-host.md)。下列 TypeScript 片段可顺序放在同一 ES 模块中。按钮、表单和工程状态由应用提供，示例将写操作封装为函数，供用户主动触发。
+需要一个可访问的 Ferae 服务、已允许的前端 origin、正常账号或一次性注册凭据，以及 `ferae-client-1.0.1.tgz`。SDK 适用于现代浏览器，支持无框架应用。发行物与独立构建步骤见 [SDK 说明](../sdk/README.md)，HTTP 字段与所有操作见 [OpenAPI](../openapi.json)。
+
+在自己的应用安装 `npm install ./ferae-client-1.0.1.tgz`。首次接入可先阅读[浏览器认证和会话](authentication.md)与[保险箱和模型授权](vault-and-credentials.md)。如需托管插件界面，另见[可选插件前端宿主](extension-host.md)。下列 TypeScript 片段可顺序放在同一 ES 模块中。按钮、表单和工程状态由应用提供，示例将写操作封装为函数，供用户主动触发。
 
 ## 页面和 Worker 的 CSP
 

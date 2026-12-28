@@ -2,30 +2,30 @@
 
 Fastify 只访问私有 Unix socket。执行服务使用 Python 3.11+ 标准库、OpenSSH 客户端，按所选运行方式使用 Docker 或 QEMU。业务应用不挂载 Docker socket，不接收私钥。默认未启用。
 
-[实测结果与已执行的 Notebook](ACCEPTANCE.md) · [部署、运行方式、HTTP 请求与响应](OPERATIONS.md) · [可移植模板](examples/fem.json) · [本机普通账号示例](examples/local.json)
+[容器资源检查](OPERATIONS.md#核对容器限额和线程设置) · [部署、运行方式、HTTP 请求与响应](OPERATIONS.md) · [可移植模板](examples/fem.json) · [本机普通账号示例](examples/local.json)
 
 ## 快速验证
 
-从仓库根目录执行。使用独立的测试账号和干净的终端环境，不加载部署配置、真实数据库地址、主密钥或执行服务套接字。第一条命令只需要 Linux、Python、venv 和 ssh-keygen。测试专用的 `VIBE_TEST_*` 保留原名。运行测试前用 `unset FERAE_EXECUTION_SOCKET VIBE_EXECUTION_SOCKET` 移除部署套接字设置，下面的容器和工作区测试自行创建专用套接字。
+从仓库根目录执行。使用独立的测试账号和干净的终端环境，不加载部署配置、真实数据库地址、主密钥或执行服务套接字。第一条命令只需要 Linux、Python、venv 和 ssh-keygen。后续命令还需 Node、npm 与 Docker Compose。请使用一次性测试库，并确认没有继承[旧配置](../docs/migration/branding.md)。容器测试自行创建专用套接字。
 
 ```sh
 python3 -B -m unittest discover -s execution -v
 npm ci
-docker build -t vibe-linux:1 execution
-node scripts/test-v2-db.mjs
-VIBE_TEST_EXECUTION_IMAGE=vibe-linux:1 VIBE_INTEGRATION_TESTS=1 node --env-file=work/v2-tests/.env --import tsx --test --test-concurrency=1 tests/v2/execution-upgrade.test.mjs tests/v2/execution.test.ts
+docker build -t ferae-linux:1 execution
+node scripts/test-database.mjs
+FERAE_TEST_EXECUTION_IMAGE=ferae-linux:1 FERAE_INTEGRATION_TESTS=1 node --env-file=work/database-tests/.env --import tsx --test --test-concurrency=1 tests/database/execution-upgrade.test.mjs tests/execution/execution.test.ts
 ```
 
-加 VIBE_TEST_LINUX_FEM=1 会在临时数据库里启动真实 HTTP 服务和空容器，运行拉杆 Notebook，核对发布及环境删除后的读取。需要访问 PyPI 和 Debian 下载源，或配置本地包缓存。只使用专用的测试镜像与临时项目。
+加 `FERAE_TEST_LINUX_FEM=1` 会在临时数据库里启动真实 HTTP 服务和空容器，运行拉杆 Notebook，核对发布及环境删除后的读取。需要访问 PyPI 和 Debian 下载源，或配置本地包缓存。只使用专用的测试镜像与临时项目。
 
 ```sh
-VIBE_TEST_LINUX_FEM=1 VIBE_TEST_EXECUTION_IMAGE=vibe-linux:1 VIBE_INTEGRATION_TESTS=1 \
-  node --env-file=work/v2-tests/.env --import tsx --test tests/v2/execution.test.ts
+FERAE_TEST_LINUX_FEM=1 FERAE_TEST_EXECUTION_IMAGE=ferae-linux:1 FERAE_INTEGRATION_TESTS=1 \
+  node --env-file=work/database-tests/.env --import tsx --test tests/execution/execution.test.ts
 ```
 
-如果不再运行其他数据库用例，用 `node scripts/test-v2-db.mjs --down` 关闭并清理上述临时数据库。
+如果不再运行其他数据库用例，用 `node scripts/test-database.mjs --down` 关闭并清理上述临时数据库。
 
-在执行服务一侧也可独立验收。每次指定全新的输出目录。不传 --id 就会创建新环境。用户提供和管理主机，脚本不会申请云资源。需要重新连接时传 --id 环境 UUID 及可选的 --config 原配置任务 UUID。脚本不会删除远端项目数据。
+在执行服务一侧也可独立验收。用测试服务的套接字设置 `SOCKET`，用绑定文件的路径设置 `BINDINGS`，用测试用户 UUID 设置 `OWNER`。下例的 `desktop` 和 `personal` 必须已向该用户授权。每次指定全新的输出目录。不传 --id 就会创建新环境。用户提供和管理主机，脚本不会申请云资源。需要重新连接时传 --id 环境 UUID 及可选的 --config 原配置任务 UUID。脚本不会删除远端项目数据。
 
 ```sh
 python3 execution/accept.py "$SOCKET" "$OWNER" desktop container work/docker --release
@@ -54,10 +54,12 @@ work/verify-client/bin/python execution/reopen.py "$SOCKET" "$OWNER" personal wo
 复制 [bindings.json](examples/bindings.json) 到执行服务独占的目录。将 `owner` 换成实际的 Ferae 用户 UUID。删除不用的目标和模式。hosts 是连接表，targets 将个人主机引用绑定到允许的运行方式。SSH 主机也可直接是现有虚拟机。凭据表只在执行服务上，键是凭据引用，值为只读密钥文件的位置。可以用 systemd LoadCredential 挂载 0400 文件。knownHosts 文件只放一条由管理员带外核实的 OpenSSH 记录，非标准端口用 [host]:port。用 ssh-keygen -lf 文件确认 SHA256 指纹。禁止接受未知主机。密钥需要能在 BatchMode 下使用。
 
 ```sh
-python3 execution/service.py /etc/vibe-execution/bindings.json /run/vibe-execution/service.sock
-# 仅在业务服务中设置
-export FERAE_EXECUTION_SOCKET=/run/vibe-execution/service.sock
+python3 -B execution/service.py /etc/ferae-execution/bindings.json /run/ferae-execution/service.sock
+# 在另一个终端中设置，供同机的业务服务和 Worker 使用
+export FERAE_EXECUTION_SOCKET=/run/ferae-execution/service.sock
 ```
+
+以上路径适用于按[新装示例](OPERATIONS.md#ssh-部署示例)准备了运行目录和凭据的主机。使用 systemd 管理时由单元启动进程，无需再手动运行。已有主机保留原服务账号、凭据和实际目录。Compose 部署需分别核对宿主目录和容器内套接字。
 
 套接字由执行服务创建。父目录应只允许执行服务写入，业务应用通过专用组获得 socket 读写权。不要直接暴露到网络。所有可写入者均被信任为业务服务。给不同信任主体使用不同账号和独立主机。普通工作区与用户在该账号运行的任意命令权限相同。需要强隔离时部署专属虚拟机并要求 requireMode 为 vm。容器用户应为非 root，镜像需要 Python 3、venv、可写 /project 和持续运行的入口。QEMU 的磁盘、系统、SSH 用户和网络由部署者提供，参考 [qemu.json](examples/qemu.json)。
 
@@ -99,9 +101,9 @@ python3 execution/manifest.py --base original.json --suggest '再加 pandas 和�
 
 ```sh
 npm ci --prefix server/workbench
-FERAE_EXECUTION_SOCKET=/run/vibe-execution/service.sock node --import tsx execution/check-workbench.mjs "$TEST_OWNER_UUID" "$TEST_TARGET" workspace
+FERAE_EXECUTION_SOCKET="${TEST_EXECUTION_SOCKET:?请指定测试服务的套接字}" node --import tsx execution/check-workbench.mjs "$TEST_OWNER_UUID" "$TEST_TARGET" workspace
 # 这条另用支持有限元模板的测试容器
-VIBE_TEST_LINUX_FEM=1 FERAE_EXECUTION_SOCKET=/run/vibe-execution/service.sock \
+FERAE_TEST_LINUX_FEM=1 FERAE_EXECUTION_SOCKET="${TEST_EXECUTION_SOCKET:?请指定测试服务的套接字}" \
   node --import tsx execution/check-plan.mjs "$TEST_OWNER_UUID" "$CONTAINER_TARGET" container
 ```
 
@@ -111,25 +113,30 @@ VIBE_TEST_LINUX_FEM=1 FERAE_EXECUTION_SOCKET=/run/vibe-execution/service.sock \
 
 ```sh
 export RUN_WORKER=true
-export FERAE_EXECUTION_SOCKET=/run/vibe-execution/service.sock
+export FERAE_EXECUTION_SOCKET=/run/ferae-execution/service.sock
 export FERAE_EXECUTION_TOOLS_FILE=/etc/ferae/tools.json
 npm start
 ```
 
 服务启动时载入该 JSON 数组。未设置文件时只保留内置工具。同一用户、项目下的 `tool`、`version` 和 `environment` 组合必须唯一。适配器在注册时复制并固定环境 UUID、运行方式、程序、参数、输入文件名、输入类型、输出文件名和输出类型。这些字段共同决定服务端配置摘要。修改其中任一项时注册新版本，避免在途运行被重定向到其他程序或主机。停用时将 `enabled` 改成 false 并重启，保留原注册项以便处理取消和在途运行。启停开关不改变配置摘要。自定义宿主也可通过 `createApp({ executors: [linuxExecutor(definition)] })` 注入相同的绑定，见 [runs.ts](../server/execution/runs.ts)。不要从上传包、客户端或模型载入执行命令。
 
-前端使用当前会话查询 `GET /api/v1/run-tools?project_id=UUID`，只看到此账号和项目已绑定的公开三元组。示例用固定 Python 程序统计 UTF-8 CSV 的数据行数，首行为列名。在[客户端 SDK](../docs/frontend/sdk.md)中用 `const sdk = client.project(project_id)` 取得项目接口。保存一份 `kind: 'csv'` 的版本后，把版本 ID 传给工具。
+前端使用当前会话查询 `GET /api/v1/run-tools?project_id=UUID`，只看到此账号和项目已绑定的公开三元组。示例用固定 Python 程序统计 UTF-8 CSV 的数据行数，首行为列名。在[客户端 SDK](../docs/frontend/sdk.md)中用 `const sdk = client.project(project_id)` 取得项目接口。将 `kind: 'csv'` 的版本对象保存在 `csv` 变量中，把版本 ID 传给工具。下例适用于已获准执行的项目。遇到 `approval_required` 时按[项目审批流程](../docs/project-constraints.md)办理。订阅结束时若任务仍未终结，先按原运行 ID 查状态，不重复提交。
 
 ```js
 const tool = (await sdk.catalog()).items.find(t =>
   t.tool === 'csv_rows' && t.version === '1' && t.environment === 'personal')
 if (!tool) throw new Error('请检查账号、项目和个人环境授权')
-const run = await sdk.run(tool, { kind: 'json', input_version_ids: [csv.id] })
-for await (const event of sdk.subscribe(run.id)) {
-  if (event.status === 'succeeded') {
-    console.log(new TextDecoder().decode(await sdk.download(event.result.version_id)))
+let run = await sdk.run(tool, { kind: 'json', input_version_ids: [csv.id] })
+const done = () => ['succeeded', 'failed', 'cancelled'].includes(run.status)
+if (!done()) {
+  for await (const event of sdk.subscribe(run.id)) {
+    run = event
+    if (done()) break
   }
 }
+if (!done()) run = await sdk.task(run.id)
+if (run.status !== 'succeeded' || !run.result) throw new Error(run.error_code ?? run.status)
+console.log(new TextDecoder().decode(await sdk.download(run.result.version_id)))
 ```
 
 提交和封存均在项目写权限检查后锁定当前用户、项目与环境的绑定。环境删除后，目录隐藏相应工具，新请求返回 409，迟到结果不能推进版本头。已成功发布的版本仍按当前项目权限读取。
@@ -143,14 +150,14 @@ for await (const event of sdk.subscribe(run.id)) {
 - 公共 /runs 路径与独立 /execution 路径用途不同。跨领域调用走前者，引用 result.artifact_id 和 result.version_id。停用后提交返回 409 tool_unavailable，版本冲突为 409 version_conflict，撤权后旧下载返回 404。个人环境未授权会在派发时阻止执行。
 - LinuxTool 可指定 requireMode。例如仅限独立虚拟机的工具将其设为 vm。绑定的环境不符合要求时运行失败，执行端不会收到任务。不会降级到普通工作区。
 
-组合测试通过临时 schema、真实 HTTP 会话和无特权 Linux 工作区完成两版 CSV → SVG，核对公共产物、父版本与运行 ID、重复提交、丢失回执后的恢复、取消、撤权和清除工作区后读取。另一个私有项目验证输入准备后撤回批准或停用工具会阻止进程启动，已启动的任务在成员被移除后仍会收到取消指令。最后一次制图在接收完整输出后删除环境，验证迟到结果无法发布。测试图表程序是固定的服务端 Python 工具，未模拟执行服务。加 `VIBE_TEST_HANDOFF=1`，可进一步连接真实 Markdown 工具、空白新会话和交接记录。该脚本不测试浏览器页面或领域包上传。
+组合测试通过临时 schema、真实 HTTP 会话和无特权 Linux 工作区完成两版 CSV → SVG，核对公共产物、父版本与运行 ID、重复提交、丢失回执后的恢复、取消、撤权和清除工作区后读取。另一个私有项目验证输入准备后撤回批准或停用工具会阻止进程启动，已启动的任务在成员被移除后仍会收到取消指令。最后一次制图在接收完整输出后删除环境，验证迟到结果无法发布。测试图表程序是固定的服务端 Python 工具，未模拟执行服务。加 `FERAE_TEST_HANDOFF=1`，可进一步连接真实 Markdown 工具、空白新会话和交接记录。该脚本不测试浏览器页面或领域包上传。
 
 ```sh
-node scripts/test-v2-db.mjs
-node --env-file=work/v2-tests/.env --import tsx --test execution/check-runs.mjs
+node scripts/test-database.mjs
+node --env-file=work/database-tests/.env --import tsx --test execution/check-runs.mjs
 # 同时检查项目交接
-VIBE_TEST_HANDOFF=1 node --env-file=work/v2-tests/.env --import tsx --test execution/check-runs.mjs
-node scripts/test-v2-db.mjs --down
+FERAE_TEST_HANDOFF=1 node --env-file=work/database-tests/.env --import tsx --test execution/check-runs.mjs
+node scripts/test-database.mjs --down
 ```
 
 本机普通账号可使用独立单用户进程，在唯一 local 目标的 modes 下配置 `"workspace":{"account":"self","base":"~/research"}`，不需要 sudo。self 禁止 root、SSH 主机和凭据表。该账号应专供执行服务使用。多用户部署用单独的低权限账号，例如 `"workspace":{"account":"scientist","home":"/home/scientist","base":"~/research"}`，服务需要有权 runuser。SSH 普通账号直接以登录用户执行，完全不调用 runuser。

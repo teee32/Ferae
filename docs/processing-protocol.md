@@ -4,9 +4,9 @@ The API owns authorization, persistent queues, lease fencing, database credentia
 
 ## Engines and durable plans
 
-The server reads [processor settings](../server/processing/config.ts) through the [environment adapter](../server/environment.ts). Each `FERAE_*` choice below accepts the corresponding `VIBE_*` name when the new name is absent. Binary names and the `vibe-processing-1` engine identifier remain stable for existing plans. The tests below use their original `VIBE_*` switches.
+The server reads [processor settings](../server/processing/config.ts) through the [environment adapter](../server/environment.ts). Use the canonical `FERAE_*` settings for deployments and tests. Existing plans pin their protocol and algorithm IDs independently of the executable name. See the [migration guide](migration/branding.md) for configuration aliases.
 
-`vibe-processing-worker --root DIRECTORY` announces protocol `1`, engine `vibe-processing-1` and operations in a `ready` line. A version mismatch fails the request; there is no implicit parser fallback. `FERAE_PROCESSING_WORKER` names the installed binary. `FERAE_PROCESSING_ROOT` defaults to `DATA_DIR` (or `./data`).
+`ferae-processing-worker --root DIRECTORY` announces protocol `1`, engine `vibe-processing-1` and operations in a `ready` line. A version mismatch fails the request; there is no implicit parser fallback. `FERAE_PROCESSING_WORKER` names the installed binary. `FERAE_PROCESSING_ROOT` defaults to `DATA_DIR` (or `./data`).
 
 `FERAE_TEXT_PROCESSOR`, `FERAE_EPUB_PROCESSOR`, `FERAE_STRUCTURE_PROCESSOR`, `FERAE_FILE_PROCESSOR` and `FERAE_PDF_TEXT_PROCESSOR` independently select `legacy` or `rust`; all default to `legacy` until compatibility and measured performance gates pass. PDF has its separate internal HTTP service; `pdf_text` selects only the per-page Poppler bbox XML/text/source-block converter. PDF.js is unchanged. Migration 017 adds a durable `processing_plan` to research jobs and upload sessions; enqueue stores protocol, Rust engine, legacy algorithm version and all module selections before a job waits in the queue. Upload creation pins its assembly plan. Migration 018 fills existing NULL plans and database defaults with explicit legacy choices, without changing timestamps, enqueuing work or processing data. Legacy NULL rows encountered during a claim also use legacy, never the current environment. Retried/interrupted work retains the plan. New jobs adopt new configuration. Existing protocol-1 plans without `pdf_text` retain `legacy`, even if the environment now selects Rust. An unavailable stored version fails explicitly. Existing jobs are not reprocessed by migration.
 
@@ -69,17 +69,17 @@ Node validates output field types, span bounds, source identities, ordering, exa
 
 ## Validation
 
-Use a clean shell with Node 24, the [pinned Rust toolchain](../rust-toolchain.toml) and no inherited processor settings. The test harness reads `VIBE_PROCESSING_WORKER`. Run these commands at the repository root.
+Use a clean shell with Node 24, the [pinned Rust toolchain](../rust-toolchain.toml) and no inherited processor settings. The test harness reads `FERAE_PROCESSING_WORKER`. Run these commands at the repository root.
 
 ```sh
 npm ci
 npm run check:rust
 npm run test:rust
 cargo build --release --locked --workspace
-VIBE_RUST_TESTS=1 VIBE_PROCESSING_WORKER="$PWD/target/release/vibe-processing-worker" \
-  node --import ./scripts/env-test.mjs --import tsx --test tests/v2/processing-worker.test.ts
+FERAE_RUST_TESTS=1 FERAE_PROCESSING_WORKER="$PWD/target/release/ferae-processing-worker" \
+  node --import ./scripts/env-test.mjs --import tsx --test tests/processing/processing-worker.test.ts
 ```
 
-Native tests cover exact legacy fingerprints, Chinese, emoji, lone-surrogate boundaries, CRLF, entities, large fragmented ranges, source mismatch, chunk corruption, path containment, retained destination files, durable engine plans, cancellation, crash and restart. See the [Ferae performance record](architecture/performance.md) for paired tests and the [historical ledger](rust-processing-delivery.md) for prior distribution checks.
+Native tests cover exact legacy fingerprints, Chinese, emoji, lone-surrogate boundaries, CRLF, entities, large fragmented ranges, source mismatch, chunk corruption, path containment, retained destination files, durable engine plans, cancellation, crash and restart. See the [Ferae performance record](architecture/performance.md) for paired tests and the [native build guide](rust-processing-delivery.md) for packaging and startup checks.
 
 The original `epub`, `bind_structure` and `split_utf16` operations remain available for protocol compatibility and controlled differential tests. Production adapters select the capability-versioned artifact operations; no pre-existing limit is silently applied to their expanded wire representation.

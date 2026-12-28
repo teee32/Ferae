@@ -3,8 +3,8 @@
 使用一次性 PostgreSQL 测试库，数据库名以 `_test` 结尾，安装项目要求的 pgvector 和 pg_trgm。按[开发指南](backend-developer-guide.md)准备环境，在不继承生产数据库、凭据或文件覆盖的测试终端执行，以下命令读取集成测试配置并串行运行两份测试。
 
 ```sh
-VIBE_INTEGRATION_TESTS=1 node --env-file=work/v2-tests/.env --import tsx --test --test-concurrency=1 \
-  tests/v2/plot-concurrent-publication.test.mjs tests/v2/plot-reuse.test.mjs
+FERAE_INTEGRATION_TESTS=1 node --env-file=work/database-tests/.env --import tsx --test --test-concurrency=1 \
+  tests/research/plot-concurrent-publication.test.mjs tests/research/plot-reuse.test.mjs
 ```
 
 ## 范围与判据

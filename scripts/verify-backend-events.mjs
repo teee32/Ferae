@@ -13,12 +13,12 @@ import { createServer } from 'node:net';
 import { setTimeout as delay } from 'node:timers/promises';
 import { chromium } from '@playwright/test';
 import ts from 'typescript';
-import { requireDisposableDatabase } from '../tests/v2/disposable-database.mjs';
+import { requireDisposableDatabase } from '../tests/database/disposable-database.mjs';
 import { client, sha } from '../scripts/work-client.mjs';
 
 requireDisposableDatabase();
 assert.equal(process.env.NODE_ENV, 'test');
-assert.equal(process.env.VIBE_INTEGRATION_TESTS, '1');
+assert.equal(process.env.FERAE_INTEGRATION_TESTS, '1');
 assert.equal(new URL(process.env.DATABASE_URL).hostname, '127.0.0.1');
 for (const key of ['DATABASE_URL_FILE', 'DATA_DIR_FILE', 'UPLOAD_MAX_ACTIVE_PER_USER_FILE'])
   assert.ok(!process.env[key], 'A file override is incompatible with this disposable test');
@@ -45,7 +45,7 @@ Object.assign(process.env, {
 let db, browser, app;
 async function frontend(token) {
   const context = await browser.newContext();
-  await context.addCookies([{ url: origin, name: 'vibe_session', value: token, httpOnly: true }]);
+  await context.addCookies([{ url: origin, name: 'ferae_session', value: token, httpOnly: true }]);
   const page = await context.newPage();
   const response = await page.goto(origin + '/api/v1/auth/me');
   assert.ok(response.ok());
@@ -173,14 +173,14 @@ try {
     first_reservations: recovered.submit_reservations, second_reservations: now.submit_reservations,
   }));
 
-  if (process.env.VIBE_TEST_HANDOFF_CLI === '1') {
+  if (process.env.FERAE_TEST_HANDOFF_CLI === '1') {
     const { id } = await resumed.post('/projects', { title: 'CLI', visibility: 'private' });
     await resumed.post('/projects/' + id + '/members', { user_id: peer, role: 'editor' });
     const runDemo = async (token, action) => {
       // No earlier data directory, cookies, thread ID or chat history are passed.
       const tmp = await mkdtemp(resolve(dir, 'demo-'));
       const { stdout } = await promisify(execFile)('bash', ['scripts/chart-demo.sh', action], {
-        env: { PATH: process.env.PATH, TMPDIR: tmp, VIBE_ORIGIN: origin, PROJECT: id, VIBE_SESSION: token },
+        env: { PATH: process.env.PATH, TMPDIR: tmp, FERAE_ORIGIN: origin, PROJECT: id, FERAE_SESSION: token },
         timeout: 90000,
       });
       return JSON.parse(stdout.trim().split('\n').at(-2));
@@ -195,7 +195,7 @@ try {
     await db.query("INSERT INTO sessions(id,user_id,token_hash,expires_at) VALUES($1,$2,$3,now()+interval '1 hour')",
       [randomUUID(), peer, hashToken(fresh)]);
     const successor = client(origin, fresh);
-    process.env.VIBE_DISABLED_DOMAIN_PACKAGES = 'csv-charts';
+    process.env.FERAE_DISABLED_DOMAIN_PACKAGES = 'csv-charts';
     try {
       const next = await runDemo(fresh, '--resume');
       assert.equal(next.chart_version, stored.selected_chart);
@@ -221,7 +221,7 @@ try {
         verified_after_disable: 5, retry: 'tool_unavailable', revoked_links: 6,
       }));
     } finally {
-      delete process.env.VIBE_DISABLED_DOMAIN_PACKAGES;
+      delete process.env.FERAE_DISABLED_DOMAIN_PACKAGES;
     }
   }
 } finally {

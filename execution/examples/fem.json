@@ -11,7 +11,7 @@
     {
       "name": "gmsh",
       "version": "4.13.1",
-      "install": "python -m pip install --no-compile gmsh==$VERSION numpy==2.2.6; if ! python -c \"import gmsh\" 2>/dev/null; then mkdir -p \"$TOOLS/gl/partial\"; cd \"$TOOLS/gl\"; if test -d \"$HOME/.cache/vibe-gl\"; then cp \"$HOME\"/.cache/vibe-gl/*.deb .; else apt-get -o Debug::NoLocking=true -o Dir::Cache::archives=\"$PWD\" --no-install-recommends -y --download-only install libgl1 libglu1-mesa libxcursor1 libxft2 libxinerama1 libgomp1; fi; for f in *.deb; do dpkg-deb -x \"$f\" \"$TOOLS\"; done; fi",
+      "install": "python -m pip install --no-compile gmsh==$VERSION numpy==2.2.6; if ! python -c \"import gmsh\" 2>/dev/null; then mkdir -p \"$TOOLS/gl/partial\"; cd \"$TOOLS/gl\"; if test -d \"$HOME/.cache/ferae-gl\"; then cp \"$HOME\"/.cache/ferae-gl/*.deb .; elif test -d \"$HOME/.cache/vibe-gl\"; then cp \"$HOME\"/.cache/vibe-gl/*.deb .; else apt-get -o Debug::NoLocking=true -o Dir::Cache::archives=\"$PWD\" --no-install-recommends -y --download-only install libgl1 libglu1-mesa libxcursor1 libxft2 libxinerama1 libgomp1; fi; for f in *.deb; do dpkg-deb -x \"$f\" \"$TOOLS\"; done; fi",
       "verify": "python -c 'import gmsh; print(gmsh.__version__)' | grep -Fx $VERSION"
     },
     {

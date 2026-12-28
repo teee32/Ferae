@@ -7,7 +7,7 @@ import { once } from 'node:events';
 import { readFile } from 'node:fs/promises';
 import { setTimeout as delay } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
-import { requireDisposableDatabase } from '../tests/v2/disposable-database.mjs';
+import { requireDisposableDatabase } from '../tests/database/disposable-database.mjs';
 
 const hash = value => createHash('sha256').update(value).digest('hex');
 const affinity = async () => (await readFile('/proc/self/status', 'utf8')).match(/^Cpus_allowed_list:\s*(.*)$/mu)?.[1];
@@ -178,7 +178,7 @@ async function readBack({ api, origin, headers, document, revision, pages, block
 
 export async function verifyIndex({ db, api, origin, headers, sidecar, result, size, digest, pages, plan, hashFile }) {
   requireDisposableDatabase();
-  assert.equal(process.env.VIBE_INTEGRATION_TESTS, '1');
+  assert.equal(process.env.FERAE_INTEGRATION_TESTS, '1');
   assert.match((await db.query('SELECT current_schema() AS name')).rows[0].name, /^large_upload_[0-9a-f]{32}$/u);
   const { id: document, revision_id: revision, job_id: first } = result;
   const { startResearchWorker } = await import('../server/research/worker.js');

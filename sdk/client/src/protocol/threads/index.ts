@@ -264,12 +264,12 @@ export class ThreadStore {
     return this.#start('message', input);
   }
 
-  compact(): Promise<boolean> {
-    return this.#start('compaction');
+  compact({memory}:Pick<MessageInput,'memory'> = {}): Promise<boolean> {
+    return this.#start('compaction',undefined,undefined,memory);
   }
 
   /** A new paid operation on the last failed turn using the current thread scope. */
-  retry(messageId: string): Promise<boolean> {
+  retry(messageId: string, {memory}:Pick<MessageInput,'memory'> = {}): Promise<boolean> {
     const detail = this.#state.detail;
     const last = detail?.messages.at(-1);
     const user = detail?.messages.at(-2);
@@ -278,10 +278,10 @@ export class ThreadStore {
         user.role !== 'user' || user.sequence !== last.sequence - 1 || user.stale || user.unavailable || !user.content.trim())
       return Promise.resolve(false);
     const { document_ids, retrieval_mode } = detail.thread;
-    return this.#start('message', { question: user.content.trim(), document_ids, retrieval_mode }, messageId);
+    return this.#start('message', { question: user.content.trim(), document_ids, retrieval_mode, memory }, messageId);
   }
 
-  #start(kind: PendingTurn['kind'], input?: MessageInput, retryOf?: string) {
+  #start(kind: PendingTurn['kind'], input?: MessageInput, retryOf?: string, compactMemory?: MessageInput['memory']) {
     return this.#exclusive(async () => {
       const { detail, draft } = this.#state;
       if (!detail || this.#attempt || detail.messages.some(m => m.status === 'running')) return false;
@@ -296,7 +296,8 @@ export class ThreadStore {
         body: JSON.stringify(input ? {
           question: input.question, query_mode: input.query_mode, document_ids: input.document_ids,
           provider_id: input.provider_id, embedding_provider_id: input.embedding_provider_id, retrieval_mode: input.retrieval_mode,
-        } : {}),
+          memory: input.memory,
+        } : { memory: compactMemory }),
         clearAt: input && !retryOf && input.question.trim() === draft.trim() ? this.#edit : undefined,
       };
       if (input && !retryOf && !(await this.saveDraft())) return false;

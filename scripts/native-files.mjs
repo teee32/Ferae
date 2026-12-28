@@ -1,7 +1,7 @@
-// Linux / Node only. These checks protect the user's working copy; the
+// Local Node client. These checks protect the user's working copy; the
 // service independently validates content, access, versions and publication.
 import { constants } from 'node:fs';
-import { open } from 'node:fs/promises';
+import { lstat, open } from 'node:fs/promises';
 import { join } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { z } from 'zod';
@@ -61,12 +61,23 @@ export async function downloadSource(response) {
 // every read so that atomic-renaming editors are supported. Reject links,
 // nonregular files, changing bytes and oversized receipts without following.
 async function readLocal(directory, name, limit) {
-  const dir = await open(directory, constants.O_DIRECTORY | constants.O_NOFOLLOW);
+  const darwin = process.platform === 'darwin';
+  // O_NOFOLLOW_ANY in Darwin sys/fcntl.h also checks intermediate components.
+  const noLinks = darwin ? 0x20000000 : constants.O_NOFOLLOW;
+  const dir = await open(directory, constants.O_DIRECTORY | noLinks);
   try {
-    const file = await open(join('/proc/self/fd', String(dir.fd), name), constants.O_NOFOLLOW | constants.O_NONBLOCK);
+    const location = join(darwin ? directory : join('/proc/self/fd', String(dir.fd)), name);
+    const file = await open(location, noLinks | constants.O_NONBLOCK);
     try {
       const stat = await file.stat({ bigint: true });
       if (!stat.isFile() || stat.nlink !== 1n || stat.size <= 0n || stat.size > limit) throw Error();
+      if (darwin) {
+        const pinned = await dir.stat({ bigint: true });
+        const parent = await lstat(directory, { bigint: true });
+        const entry = await lstat(location, { bigint: true });
+        if (pinned.dev !== parent.dev || pinned.ino !== parent.ino ||
+          stat.dev !== entry.dev || stat.ino !== entry.ino) throw Error();
+      }
       const data = Buffer.alloc(Number(stat.size));
       let offset = 0;
       while (offset < data.length) {

@@ -1,167 +1,17 @@
 [
   {
-    "branch": "feat/agent-capabilities-v2",
-    "commit": "39d1c0478cd164578dd2791bb186ba55ded8218f",
+    "name": "client-1.0.0",
+    "commit": "f0fba71de6788144678da3d2c0760ebd61ec6a0d",
+    "previousClient": true,
     "api": {
-      "sha256": "2732dad6576e8b6b51651204ab4d8f5491a70897d8cbf079513c174ac8d2c15f",
-      "paths": 216,
-      "operations": 275
+      "sha256": "0eb9f8865520b5825c3ca8181c9f9183aeba4867db972db338200cd990a3a9a6",
+      "paths": 238,
+      "operations": 301
     },
     "workbench": {
-      "sha256": "7a1e7997f350ae13877b617b69f6f4354f19ddaa7caae3491d3f2ad75a1e11b7",
-      "paths": 22,
-      "operations": 23
-    }
-  },
-  {
-    "branch": "feat/agent-edit-boundaries",
-    "commit": "bbf8d36af2f6d067b9b29248d921533270982a35",
-    "api": {
-      "sha256": "f233458e1a48e72e1662c1146bc4c1ddc4b8499241cb7393d4ac4759fa1f8aac",
-      "paths": 141,
-      "operations": 187
-    }
-  },
-  {
-    "branch": "feat/agent-framework",
-    "commit": "bbffc53fd17d35ba3ab8808e8fc2f30602b0bda8",
-    "api": {
-      "sha256": "58d1ca287ff1b7d765a730eeab8b95116a15af98992b8049539132957bfd0679",
-      "paths": 135,
-      "operations": 179
-    },
-    "workbench": {
-      "sha256": "5523792685c964efb3e22948bb158420675dfbe50c7b722cfbb1ff5b09cb8637",
-      "paths": 18,
-      "operations": 19
-    }
-  },
-  {
-    "branch": "feat/agent-platform-v2",
-    "commit": "079661574794a3fff9b2910374d75deadf1de40f",
-    "api": {
-      "sha256": "91460028ad232a5a24b271392a5d9d42e1fdd071fe73ebcf600f973359010046",
-      "paths": 180,
-      "operations": 230
-    },
-    "workbench": {
-      "sha256": "8eb92ee14d4d4e5fe65c63c110adbad16f33f3a4cd75509558678a7b96ff661b",
-      "paths": 19,
-      "operations": 20
-    }
-  },
-  {
-    "branch": "feat/backend-performance-foundation",
-    "commit": "408a5f5103b77d07ec03244b0632b891d75af01a",
-    "api": {
-      "sha256": "77313aa06a64d8a3f559780ed458648b71f892ff8b24481987e8dee6445e0981",
-      "paths": 149,
-      "operations": 194
-    }
-  },
-  {
-    "branch": "feat/domain-extension-sdk",
-    "commit": "2498e2f4a22a0940137b8263bb1cee45ba47352c",
-    "api": {
-      "sha256": "d1aeaa78f3956f2cd38b94ae6a594788a405b9b556e7b094d98dc32088bfb94c",
-      "paths": 135,
-      "operations": 179
-    }
-  },
-  {
-    "branch": "feat/linux-research-execution",
-    "commit": "dc147135257018ba78ef713eb2e1606c988df25c",
-    "api": {
-      "sha256": "9d9ba9c4c0988766bca19964f7246916b4014f801664c8a33158afd1de239604",
-      "paths": 147,
-      "operations": 192
-    }
-  },
-  {
-    "branch": "feat/native-editor-roundtrip",
-    "commit": "4e0e1181bd1ebdb487d8dee63641f0779223510f",
-    "api": {
-      "sha256": "02fadbb6de44b67a7a8dac7e09aaa2fb67ddf84b4dc4c0e9876574bb7e895485",
-      "paths": 142,
-      "operations": 187
-    }
-  },
-  {
-    "branch": "feat/workflow-templates",
-    "commit": "091ce7d0ff13297b1c3b884acc013c671bd0de50",
-    "api": {
-      "sha256": "bb906eb627d98fd3e893e7d02820c371228173ae0d7f08c0ac208c770434412d",
-      "paths": 142,
-      "operations": 188
-    }
-  },
-  {
-    "branch": "handoff/agent-workbench-c-44accfb",
-    "commit": "44accfbba9da39f3acb9be649d7ea1449cc50132",
-    "api": {
-      "sha256": "e8138c94f986c3c89e88f1fc04c5f900d2de38235b1b4251585fadeaf9e7fb2e",
-      "paths": 189,
-      "operations": 241
-    },
-    "workbench": {
-      "sha256": "614419e45dba5e5f6e7f785ad305081598e428fdeb25a3f0e0416cb818f0fd3f",
-      "paths": 22,
-      "operations": 23
-    }
-  },
-  {
-    "branch": "integration/agent-workbench-v1",
-    "commit": "31833182a68e2ae5123aac5ef394507264eea9f7",
-    "api": {
-      "sha256": "2309fa46433819633b79828abc04a322896c5de96810a6ca411f8f58ba7f5374",
-      "paths": 189,
-      "operations": 241
-    },
-    "workbench": {
-      "sha256": "614419e45dba5e5f6e7f785ad305081598e428fdeb25a3f0e0416cb818f0fd3f",
-      "paths": 22,
-      "operations": 23
-    }
-  },
-  {
-    "branch": "main",
-    "commit": "c1a9360752fca8a096d10a9dcf28b7240635b0e2",
-    "api": {
-      "sha256": "58d1ca287ff1b7d765a730eeab8b95116a15af98992b8049539132957bfd0679",
-      "paths": 135,
-      "operations": 179
-    }
-  },
-  {
-    "branch": "split/backend-api",
-    "commit": "3821362f7fea38ab05162e01d4478753781f3cce",
-    "api": {
-      "sha256": "0f430448f3cd65a909ef1c422c57c1e8a0319964a00ed1c9b6ea162158706286",
-      "paths": 114,
-      "operations": 150
-    }
-  },
-  {
-    "branch": "work",
-    "commit": "2168afb4abc0afb00fa6ace798a8ddfe1c0ba902",
-    "api": {
-      "sha256": "58d1ca287ff1b7d765a730eeab8b95116a15af98992b8049539132957bfd0679",
-      "paths": 135,
-      "operations": 179
-    }
-  },
-  {
-    "branch": "v1-release",
-    "commit": "f2b715de54ef38e04163fe37f5ead8b7c1896f77",
-    "api": {
-      "sha256": "65153093c409ebe75d010622b6c63c375e366d9ac3100f20279c323dd9540356",
-      "paths": 158,
-      "operations": 206
-    },
-    "workbench": {
-      "sha256": "5523792685c964efb3e22948bb158420675dfbe50c7b722cfbb1ff5b09cb8637",
-      "paths": 18,
-      "operations": 19
+      "sha256": "b39098b3e48fcabc092fb4c2d67cce1670441a0db2f9abdbe531118636398879",
+      "paths": 24,
+      "operations": 25
     }
   }
 ]

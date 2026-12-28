@@ -1,9 +1,10 @@
 import { checkRunExpiry } from '../../constraints/approvals.js';
 import { transaction, type PoolClient } from '../../db.js';
 import { HttpError } from '../../errors.js';
+import { saveMemoryUse } from '../../memory/bridge.js';
 import { validateTarget } from '../../runs/versions.js';
 import { intentMeter, reportUsage, settleUsage, sum, zero } from './budget.js';
-import { parseResult, planTasks } from './policy.js';
+import { parseResult, planTasks, rejectMemoryTransfer } from './policy.js';
 import { missingModelReceipt } from './reconciliation.js';
 import { authorize, checkLeaseDeadline, closeAttempt, fence, maxUnknownChecks, type Claim } from './scheduler.js';
 import { addTask, emit, reconcile } from './store.js';
@@ -58,11 +59,13 @@ async function settleTask(
   const meter = intentMeter(task.spec, bill);
   const pending = state === 'failed' && (code === 'authorization_required' || code === 'access_changed')
     ? await pendingModelMeter(client, claim, usage) : undefined;
+  // A private reply may echo its background. Keep only one revocable copy
+  // in the job result. The step retains its receipt and measured usage.
   await client.query(`UPDATE task_steps SET status=$2,reason_code=$3,
     usage=CASE WHEN seq=1 THEN $4::jsonb WHEN attempt=$6 AND seq=$7 THEN $8::jsonb ELSE reserved END,
     output=CASE WHEN seq=1 THEN $5::jsonb END,
     finished_at=clock_timestamp() WHERE job_id=$1 AND status='started'`,
-  [task.job_id, state, code, meter, result, claim.attempt, pending?.seq, pending?.meter]);
+  [task.job_id, state, code, meter, claim.memory ? null : result, claim.attempt, pending?.seq, pending?.meter]);
   // Use this attempt's counts only. An earlier, definitively refused turn
   // may already have spent a conservative reservation without any metering.
   const unconfirmedModel = state === 'failed' && task.spec.provider_id && !task.pin.idempotent
@@ -95,6 +98,8 @@ export async function succeed(
   const receipt = report.selected_roles && roleReceipt(claim, planned, report.selected_roles);
   if ((report.output || report.outputs) && !host.publish)
     throw new HttpError(409, 'publisher_required', '宿主不支持发布产物');
+  if (claim.memory && (report.output || report.outputs || report.execution ||
+      Object.keys(report.result).some(key => key !== 'text'))) rejectMemoryTransfer();
   parseResult(report.result);
   await transaction(async client => {
     const { group, deadline } = await fence(client, claim);
@@ -110,7 +115,8 @@ export async function succeed(
       if (task.spec.review_plan) group.status = 'paused';
       await client.query('UPDATE agent_groups SET revision=revision+1,status=$2 WHERE id=$1', [group.id, group.status]);
     }
-    const result = parseResult(host.publish ? await host.publish(client, request, report) : report.result, receipt);
+    const result = parseResult(host.publish && !claim.memory
+      ? await host.publish(client, request, report) : report.result, receipt);
     await verifyResult(client, claim, result);
     if (report.execution) await host.record?.(client, request, report);
     const { bill, usage } = settleUsage(claim.reservation, report.usage,
@@ -120,6 +126,10 @@ export async function succeed(
     await emit(client, group, 'succeeded', task.spec.key);
     await reconcile(client, group, true);
     if (planned.length && task.spec.review_plan) await emit(client, group, 'plan_review', task.spec.key, 'paused');
+    if (claim.memory) {
+      await saveMemoryUse(client, actor, claim.memory, [{ kind: 'agent_job', id: task.job_id }]);
+      await authorize(client, host, claim);
+    }
     await checkRunExpiry(client, task.spec);
     await checkLeaseDeadline(client, deadline);
     request.signal.throwIfAborted();

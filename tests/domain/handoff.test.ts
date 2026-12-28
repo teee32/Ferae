@@ -7,13 +7,13 @@ import { fixture } from './database.js';
 import { editWithVi } from './native.js';
 
 test('two SDK clients preserve pins through correction, a fresh login and package removal', {
-  skip: process.env.VIBE_INTEGRATION_TESTS !== '1',
+  skip: process.env.FERAE_INTEGRATION_TESTS !== '1',
 }, async t => {
   const { owner, member, app, db, workspace, login } = await fixture(t, async () => {
     const { projectExecutors } = await import('../../server/handoff/domains.js');
     return { executors: projectExecutors() };
   });
-  const native = process.env.VIBE_DOMAIN_EDITOR_TESTS === '1';
+  const native = process.env.FERAE_DOMAIN_EDITOR_TESTS === '1';
   const origin = new URL(owner.origin);
   // native-project sends its own origin header, so listen on the disposable test origin.
   if (native) assert.ok(origin.protocol === 'http:' && ['localhost', '127.0.0.1'].includes(origin.hostname) && origin.port);
@@ -134,12 +134,12 @@ test('two SDK clients preserve pins through correction, a fresh login and packag
   assert.match(await read(fresh, chosen.input_version_ids[0]), /B,35/);
   assert.match(await read(fresh, chosen.id), /B · 35/);
 
-  const previous = process.env.VIBE_DISABLED_DOMAIN_PACKAGES;
+  const previous = process.env.FERAE_DISABLED_DOMAIN_PACKAGES;
   t.after(() => {
-    if (previous === undefined) delete process.env.VIBE_DISABLED_DOMAIN_PACKAGES;
-    else process.env.VIBE_DISABLED_DOMAIN_PACKAGES = previous;
+    if (previous === undefined) delete process.env.FERAE_DISABLED_DOMAIN_PACKAGES;
+    else process.env.FERAE_DISABLED_DOMAIN_PACKAGES = previous;
   });
-  process.env.VIBE_DISABLED_DOMAIN_PACKAGES = 'csv-charts';
+  process.env.FERAE_DISABLED_DOMAIN_PACKAGES = 'csv-charts';
   assert.deepEqual((await fresh.catalog()).items.map(t => t.tool), ['markdown_note']);
   await assert.rejects(run(fresh, 'plot_csv', 'svg', [csv]), { code: 'tool_unavailable' });
   assert.match(await read(fresh, csv.id), /B,25/);

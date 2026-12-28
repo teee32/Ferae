@@ -1,12 +1,31 @@
-# Processing performance: exploratory results
+# Processing measurements
 
-These are historical measurements for the specific worker and PDF engine builds listed below. Use the [Ferae comparison](architecture/performance.md) and [paired matrix](processing-matrix.md) for current processor choices. For the Linux service images and their validation commands see [isolated PDF deployment](../deploy/pdf/README.md).
+Keep the five processor settings at their TypeScript defaults until the workload under consideration passes compatibility, latency and resource checks. See the [module comparison](processing-matrix.md) and [service measurements](architecture/performance.md) for broader workloads.
 
-The measurements do **not** justify changing the default processors. Rust did not beat equivalent optimized TypeScript elapsed time in the text, index-preparation or EPUB runs. The isolated PDF service used substantially less sampled memory, but its elapsed-time difference was small and variable. The subsequent [mixed-load experiment](processing-mixed-performance.md) also did not establish the required stable reading/search P95 guardrail. All processor defaults remain `legacy`.
+## Measure the current checkout
 
-The [recorded samples and summaries](processing-performance-results.json) retain the measured timings, CPU/I/O counters, binary/input fingerprints and source-report checksums. These are the completed runs with functioning process-tree RSS collection; earlier preliminary reports are excluded. Output compatibility is documented separately in the [fixed corpus report](processing-corpus.md).
+From the root with Node 24 and the [pinned toolchain](../rust-toolchain.toml), run both processors against identical UTF-16 text and a generated EPUB. The corpus step is offline once dependencies are installed.
 
-## Environment and measurement
+```sh
+npm ci
+cargo build --release --locked -p ferae-processing-worker
+node scripts/processing-corpus.mjs --local
+FERAE_BENCH_EPUB=work/processing-corpus/turbine.epub node scripts/benchmark-processing.mjs
+```
+
+The driver uses one processing slot, one untimed warm-up, 20 timed operations and five new processes per group. It rejects differences in input and output digests across processors or cache conditions. The JSON report in `work/benchmarks/processing/report.json` includes samples, checkout state, source hashes and the actual worker hash. Copy the report before a new run. Process-tree CPU, RSS and physical I/O are Linux-only and appear as null elsewhere.
+
+Omit `FERAE_BENCH_EPUB` to run only text operations. To include a complete book, prepare the [public corpus](processing-corpus.md) and select `work/processing-corpus/alice-11.epub`. An optional `--reference DIRECTORY` runs a third TypeScript arm using the text helpers and EPUB parser from a trusted, clean Git checkout with its own dependencies. The reference must expose the same parser API. The driver checks the reference before and after the run.
+
+A local development run on macOS arm64, Apple M3 Max, 64 GiB, Node 24.24.0 produced the following timings. The working tree had edits. This small, single-host observation checks the harness and carries no release performance guarantee. The Rust adapter and TypeScript path produced identical output hashes in all three groups.
+
+| Operation | TS warm P50 / P95 ms | Rust warm P50 / P95 ms | TS fresh process P50 ms | Rust fresh process P50 ms |
+| --- | ---: | ---: | ---: | ---: |
+| Split 947,712 UTF-16 units | 0.88 / 0.94 | 7.88 / 8.47 | 99.16 | 113.85 |
+| Prepare index records | 28.67 / 32.40 | 34.05 / 37.13 | 127.84 | 141.78 |
+| Extract 1,969-byte EPUB | 0.23 / 0.38 | 10.21 / 11.72 | 90.02 | 104.76 |
+
+## Earlier Linux experiments
 
 Both experiments ran on Linux x64 with Node `v24.22.1`, Intel Xeon Platinum 8573C and Rust release binaries. The host reported five visible logical processors and 18,882,662,400 bytes of memory; the container limits were **four CPU-equivalents** (`cpu.max = 400000 100000`) and **16 GiB** (`memory.max = 17179869184`). This was a shared host, not an exclusive benchmark machine. The PDF comparison additionally used CPU affinity `0-1` and a 1.5 GiB native-tool address-space limit. Results from the two experiments therefore should not be compared as equivalent machine allocations.
 
@@ -14,11 +33,7 @@ Resource collection reconstructs descendants through Linux `PPid` and samples th
 
 For ordinary processing, each arm has one untimed warm-up, **20 warm operation samples** and **five fresh-process samples**. Warm operation time excludes startup and output-fingerprint checking; the fresh-process elapsed measurement includes startup and teardown. OS page caches were not dropped. Warm RSS/CPU/I/O cover the entire child lifetime, including the warm-up and all 20 operations, rather than one invocation. Nearest-rank P95 is used; with five fresh-process samples, P95 is simply the largest observation.
 
-The processing baseline is `94661605f048356df7adb9c55a5c00b7e3f92135`; worker SHA-256 is `535b32affb4a7497413581bd3926db90446a17f0eeef0c011476d96a330a7ebe`. The three arms are pinned TypeScript helpers, equivalent optimized TypeScript helpers, and Rust through the actual TypeScript adapter/stdio protocol. `Intl.Segmenter` and normalization remain TypeScript in all index-preparation arms. This workload prepares in-memory records; it does not measure PostgreSQL publication or search.
-
-That measured worker was built with `cargo build --release --locked -p vibe-processing-worker` alone. Building the worker and PDF service together unifies Axum's `serde_json/raw_value` dependency feature; with unchanged Rust sources and Cargo lockfile, the earlier tested/package-selected candidate has SHA-256 `99d9136822bc28b1944285167b0c892f31ebd48b551befececcc90a96a2efdee`. The earlier fixed-corpus comparison, mixed-load experiment and service import scale use that candidate. The unloaded timings here retain the actual `535b32…` input identity; they were not relabeled as measurements of the different binary.
-
-The final compact-transport runtime `5149d132e130004c81747ff0e5299f76ffa10d85` uses worker `2f781044…` and has a new exact-output corpus result and comprehensive functional tests. It has **not repeated this performance matrix**. The earlier measurements below do not establish its performance; see the [delivery ledger](rust-processing-delivery.md) for the final binary and acceptance status.
+These earlier runs compared reference TypeScript, optimized TypeScript and the Rust adapter with file-backed transport. All index-preparation arms used TypeScript normalization and `Intl.Segmenter`. These figures exclude PostgreSQL publication and search. Building the worker alone or together with the PDF service can change its digest through Cargo feature unification. Retain the exact build command and binary digest for each new comparison.
 
 | Input | Size / coverage | SHA-256 |
 |---|---|---|
@@ -74,32 +89,16 @@ Each repetition additionally collects 20 warmed metadata requests and five cold 
 | TS, 256 KiB | 3.98 / 24.87 | 56.12 / 213.98 |
 | Rust, 256 KiB | 0.92 / 7.68 | 31.01 / 42.69 |
 
-The native engine measured here was host Poppler **25.03.0**. The deployment image locks Poppler **22.12.0**. These measurements do not establish performance of that deployed image or its fonts, nor Windows/macOS behavior. Native sandbox and installation acceptance remain separate from this shared-host experiment.
+The native engine measured here was host Poppler **25.03.0**. The deployment image at the time used Poppler **22.12.0**. These measurements do not establish performance of that deployed image or its fonts, nor Windows/macOS behavior. Native sandbox and installation acceptance remain separate from this shared-host experiment.
 
-## Acceptance status and reproduction
+## Recheck PDF service boundaries
 
-| Required gate | Status |
-|---|---|
-| Matching output identities and locators | Passed for the separately recorded fixed corpus and functional integration cases |
-| At least 20% runtime or total-memory improvement beyond variation | PDF sampled memory improvement observed; processing/EPUB results remain exploratory; no default accepted |
-| Reading and search P95 regression no greater than 10% under mixed load | **Measured, not accepted** for the candidate: [24-run comparison](processing-mixed-performance.md) includes cold/repeat-level regressions above 10%, despite favorable pooled warm results. |
-| 1,000-document / 100,000-block service import batch, at least three repetitions | **Passed three repetitions** at `50cf4254` / worker `99d913…`; [scale report](processing-import-scale.md). Actual durable uploads/parse/publication/enrichment, one Rust configuration; not a language speedup comparison. |
-| Batch failure/restart and disk-pressure measurements | Checksum rejection/retransmission, cancelled-upload retry and interrupted-worker recovery passed at scale. Physical disk exhaustion and complete browser/socket/rate-limit scale remain **not run**. |
-| Ordinary processing measurements using the jointly built worker binary | Worker `99d913…` was measured in mixed load and service import scale. The original three-arm unloaded microbenchmarks above still use worker-only `535b32…`; they were not relabeled. |
-| Final compact-transport worker `2f781044…` performance and full-scale repeat | **Not run**; final functionality/compatibility passed, with all processor defaults still legacy. |
-| Target-platform installer and distribution performance | **Not run** |
-
-All modules therefore retain the legacy default. A numerical memory improvement in an isolated service does not waive compatibility, interactive-latency or deployment validation. No resource limit was raised to obtain these results.
-
-To run this workload again, use a quiet Linux host with the pinned corpus, recorded engine versions and a checkout containing PR #5. Use Node 24 and a clean shell without processor overrides. Preserve any previous report before reusing its path.
+Follow the [PDF service requirements](../deploy/pdf/README.md) on Linux with enough disk for the 2 GiB fixture and service output. Select CPUs available to your process. Preserve a separate report and engine identity for each run. The test exercises three service variants with shared native dependencies.
 
 ```sh
-npm ci
-node scripts/processing-corpus.mjs --fetch
-cargo build --release --locked -p vibe-processing-worker
-VIBE_BENCH_EPUB=work/processing-corpus/alice-11.epub node scripts/benchmark-processing.mjs
-cargo build --release --locked -p vibe-processing-worker -p vibe-pdf-service
+cargo build --release --locked --workspace
+mkdir -p work/pdf-verification
 taskset -c 0-1 node scripts/benchmark-pdf-service.mjs --repeats 3 --report work/pdf-verification/comparison-three-arm.json
 ```
 
-Keep the resulting raw reports and their fingerprints. Re-run interactive P95 and full-scale batches before proposing any default switch. Do not interpret process-cold or application-cold labels as an OS-cache-cold experiment.
+Compare the [large-file measurements](architecture/large-files.md) and [mixed reading and search results](processing-mixed-performance.md) before drawing conclusions about end-to-end resource use or reader latency. Cold-process runs retain operating-system caches.

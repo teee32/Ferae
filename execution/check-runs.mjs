@@ -8,7 +8,7 @@ import { resolve } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import test from 'node:test';
 import pg from 'pg';
-import { requireDisposableDatabase } from '../tests/v2/disposable-database.mjs';
+import { requireDisposableDatabase } from '../tests/database/disposable-database.mjs';
 import { client } from '../scripts/work-client.mjs';
 
 test('public versions → Linux CSV chart → versioned download, replay and revocation', { timeout: 120000 }, async t => {
@@ -46,7 +46,7 @@ test('public versions → Linux CSV chart → versioned download, replay and rev
   const url = new URL(process.env.DATABASE_URL);
   url.searchParams.set('options', '-csearch_path=' + schema + ',public');
   process.env.DATABASE_URL = url.href;
-  process.env.VIBE_EXECUTION_SOCKET = socket;
+  process.env.FERAE_EXECUTION_SOCKET = socket;
   process.env.DATA_DIR = dir;
   const { db, migrate, closeDb } = await import('../server/db.ts');
   const { createApp } = await import('../server/app.ts');
@@ -86,7 +86,7 @@ with open("chart.svg","w") as output:
   const staged = linuxExecutor({ ...definition, tool: 'staged', environmentId: otherEnvironment,
     binding: { user_id: user, project_id: otherProject }, enabled: () => stagedEnabled,
     args: ['-c', 'import time; time.sleep(30)'] });
-  const handoff = process.env.VIBE_TEST_HANDOFF === '1';
+  const handoff = process.env.FERAE_TEST_HANDOFF === '1';
   // Lose one receipt *after* the real workspace accepted it. Later, hold
   // verified bytes in flight while the owner deletes the environment.
   let loseReceipt = true, holdOutput = false;
@@ -170,7 +170,7 @@ with open("chart.svg","w") as output:
     try {
       for (let n = 0; n < 100 && !existsSync(revokedSocket); n++) await delay(50);
       assert.ok(existsSync(revokedSocket));
-      process.env.VIBE_EXECUTION_SOCKET = revokedSocket;
+      process.env.FERAE_EXECUTION_SOCKET = revokedSocket;
       const request = await api.submit({ ...tool, project_id: project, input_version_ids: [csv.id] });
       const result = (await Array.fromAsync(api.watch(request.id, '', AbortSignal.timeout(35000)))).at(-1);
       assert.equal(result.status, 'failed');
@@ -209,7 +209,7 @@ with open("chart.svg","w") as output:
       await assert.rejects(adapter.cancel(pending), { code: 'EXECUTION_REJECTED' });
       assert.equal((await db.query('SELECT cancel_sent_at FROM executor_runs WHERE job_id=$1', [request.id])).rows[0].cancel_sent_at, null);
     } finally {
-      process.env.VIBE_EXECUTION_SOCKET = socket;
+      process.env.FERAE_EXECUTION_SOCKET = socket;
       revoked.kill();
     }
     const path = '/projects/' + project + '/handoff';

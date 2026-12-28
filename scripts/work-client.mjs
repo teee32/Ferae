@@ -44,7 +44,7 @@ export function client(origin, token, publicOrigin = origin) {
   clientOrigin(origin);
   if (typeof token !== 'string' || !/^[A-Za-z0-9_-]+$/.test(token))
     throw Error('Set FERAE_SESSION_FILE or FERAE_SESSION (formerly VIBE_SESSION)');
-  const headers = { cookie: 'vibe_session=' + token, origin: clientOrigin(publicOrigin) };
+  const headers = { cookie: 'ferae_session=' + token, origin: clientOrigin(publicOrigin) };
   async function request(path, { method = 'GET', data, key, raw, extra, signal } = {}) {
     const response = await fetch(origin + '/api/v1' + path, {
       method,
@@ -117,7 +117,7 @@ export function client(origin, token, publicOrigin = origin) {
   const version = (id) => get('/artifact-versions/' + id);
   async function download(id, path) {
     const row = await version(id);
-    const scratch = await mkdtemp(join(dirname(path), '.vibe-download-'));
+    const scratch = await mkdtemp(join(dirname(path), '.ferae-download-'));
     const file = join(scratch, 'data');
     try {
       const hash = createHash('sha256');

@@ -1,5 +1,6 @@
 // Run from a clean Ferae checkout with its locked dependencies.
 // node --import tsx scripts/platform-ui-kit/build.mjs work/ui-kit-release
+import { existsSync } from 'node:fs';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -40,7 +41,7 @@ async function build() {
   const root = join(realpathSync(out), kit);
   mkdirSync(root, { mode: 0o700 });
   const catalog = { schema_version: 1, sources: [] };
-  const provenance = { product: 'Ferae', repository: 'https://github.com/1GggG1/Ferae', commit, packages: [] };
+  const provenance = { product: 'Ferae', ...(existsSync('LICENSE') ? { repository: 'https://github.com/1GggG1/Ferae' } : {}), commit, packages: [] };
 
   for (const [name, title, tools] of entries) {
     step = name + ' 公开文件与 Git 版本';

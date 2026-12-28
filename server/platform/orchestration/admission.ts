@@ -7,7 +7,7 @@ import { lockWriter } from '../../runs/versions.js';
 import type { User } from '../../types.js';
 import { readableSources } from './access.js';
 import { groupDefaults, sum } from './budget.js';
-import { parseGroup, type Prepared } from './policy.js';
+import { parseGroup, privateTextModel, requestsMemory, type Prepared } from './policy.js';
 import {
   addTask, canAdmit, checkInputs, emit, groupColumns, lockGroup, pinInputs, prepare, readGroup, reconcile,
   taskRows, type GroupRow, type TaskRow,
@@ -106,6 +106,11 @@ export async function createGroup(host: AgentHost, user: User, project: string, 
   const tasks: Prepared[] = [], agents: Prepared[] = [];
   for (const spec of body.tasks) tasks.push(await prepare(host, user, project, spec));
   for (const spec of body.agents ?? []) agents.push(await prepare(host, user, project, spec));
+  // Pre-upgrade jobs, dynamic roles, siblings and later additions never
+  // implicitly gain access to private background.
+  if (tasks.length === 1 && body.mode !== 'dynamic' && privateTextModel(tasks[0].spec)
+      && tasks[0].spec.memory?.mode !== 'off' && !requestsMemory(tasks[0].spec))
+    tasks[0].pin.auto_memory = true;
   const groupId = await transaction(async client => {
     const actor = await lockWriter(client, user.id, project);
     await lockAdmission(client, user.id);

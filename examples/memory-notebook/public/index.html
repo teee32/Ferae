@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>札记 · Ferae 个人记忆</title>
+<link rel="stylesheet" href="/theme.css">
+<script type="module" src="/notebook.js"></script>
+<header>
+  <div class="wrap bar"><div class="mark" aria-hidden="true">札</div>
+    <strong>札记</strong><span id="version"></span>
+    <div class="grow"></div><strong id="who"></strong>
+    <button id="refresh">刷新</button><button id="exit" hidden>退出</button>
+  </div>
+</header>
+<main class="wrap">
+  <div class="bar title"><h1>个人记忆</h1><span id="flag" hidden></span><div class="grow"></div>
+    <span id="notice" role="status" aria-live="polite">正在检查服务…</span>
+  </div>
+  <section id="entry" hidden>
+    <h2>使用通行密钥</h2>
+    <p id="joinInfo"></p>
+    <form autocomplete="off" id="registration">
+      <label>显示名<input id="name" required maxlength="80"></label>
+      <label id="tokenLabel">注册凭据<input id="token" type="password" required autocomplete="off"></label>
+      <button class="primary">注册</button>
+      <button id="login" type="button">已有通行密钥，登录</button>
+    </form>
+  </section>
+  <div id="book" hidden>
+    <div class="layout">
+      <aside>
+        <section>
+          <h2>查看范围</h2>
+          <label>项目<select id="project"></select></label>
+          <label>身份<select id="agent"></select></label>
+          <label><input type="checkbox" id="shared"> 只看他人共享</label>
+          <details><summary>新建身份或项目</summary>
+            <form id="newAgent"><input id="agentName" placeholder="新身份名称" aria-label="新身份名称" required maxlength="80">
+              <button>添加研究助手</button></form>
+            <form id="newProject"><input id="projectName" placeholder="私有项目名称" aria-label="私有项目名称" required maxlength="160">
+              <button>新建私有项目</button></form>
+          </details>
+        </section>
+        <section>
+          <h2>使用许可</h2>
+          <form id="prefs">
+            <label><input type="checkbox" id="enabled"> 启用记忆</label>
+            <label><input type="checkbox" id="across_projects"> 允许跨项目</label>
+            <label><input type="checkbox" id="include_shared"> 召回他人共享</label>
+            <label><input type="checkbox" id="auto_capture"> 从新问答提议记忆</label>
+            <details><summary>预算、整理和模型</summary>
+              <label>预算（token）<input type="number" id="token_budget" min="64" max="2048" required></label>
+              <label><input type="checkbox" id="background"> 允许后台整理</label>
+              <label><input type="checkbox" id="learn_from_tasks"> 从新任务学习</label>
+              <p>勾选后允许将适用内容发送到对应修订。模型执行权须另行授予。</p>
+              <div id="destinations"></div>
+            </details>
+            <button id="save" class="primary">保存许可</button>
+          </form>
+          <small id="settingVersion"></small>
+        </section>
+        <section>
+          <h2>整理任务</h2>
+          <div class="bar"><button id="organize">本地整理一批</button><button id="jobs">查看进度</button></div>
+          <p id="job" aria-live="polite">暂无任务</p>
+          <button id="cancelJob" hidden>请求取消</button>
+        </section>
+      </aside>
+      <div class="center">
+        <section>
+          <div class="bar"><h2 id="listTitle">我的条目</h2><span id="summary"></span></div>
+          <form id="filter" class="bar">
+            <input id="q" type="search" class="grow" placeholder="搜索本范围" aria-label="搜索本范围">
+            <select id="status" aria-label="按状态筛选"><option value="">全部状态</option><option value="pending">待确认</option><option value="confirmed">已确认</option><option value="superseded">已取代</option></select>
+            <button>查找</button>
+          </form>
+          <div id="list"></div>
+          <div class="bar" id="pages" hidden><button id="prev">上一页</button><button id="next">下一页</button></div>
+        </section>
+        <section id="editor">
+          <h2>新建候选</h2>
+          <form id="add" autocomplete="off">
+            <textarea id="content" placeholder="记录可随时更正的偏好或目标" aria-label="候选内容" rows="3" maxlength="2000" required></textarea>
+            <div class="bar">
+              <select id="category" aria-label="类别"><option value="preference">偏好</option><option value="goal">目标</option><option value="method">方法</option><option value="decision">决策</option><option value="observation">观察</option></select>
+              <select id="policy" aria-label="策略"><option value="auto">自动召回</option><option value="selected">仅选中时</option><option value="local">仅管理</option></select>
+              <input id="slot" placeholder="互斥槽位（可选）" aria-label="互斥槽位" pattern="[a-z][a-z0-9_.\-]{0,47}" maxlength="48">
+              <button class="primary">提交候选</button>
+            </div>
+          </form>
+        </section>
+        <section>
+          <h2>召回与问答</h2>
+          <textarea rows="2" id="question" placeholder="输入问题，先预览哪些记忆可能相关" aria-label="输入问题" maxlength="1000"></textarea>
+          <div class="bar"><button id="recall">预览召回</button>
+            <select id="mode" aria-label="本次问答模式"><option value="auto">自动</option><option value="selected">仅本页勾选的版本（最多 8 条）</option><option value="off">临时，不用记忆</option></select>
+          </div>
+          <div id="askArea">
+            <label>已解析资料<select id="doc"></select></label>
+            <label>聊天模型<select id="model"></select></label>
+            <small>资料片段和问题将发送给选定的模型。临时提问仍保存问答历史。</small>
+            <button id="ask" class="primary">发送问题</button>
+          </div>
+          <div id="answer" aria-live="polite"></div>
+        </section>
+      </div>
+      <section class="detail">
+        <h2>来源与修订</h2>
+        <p id="emptyDetail">选择一条记忆，核对它的来源和历史。</p>
+        <div id="detail" hidden>
+          <div id="facts"></div>
+          <p id="text"></p>
+          <div id="compare" hidden></div>
+          <div class="bar" id="actions">
+            <button class="primary" id="confirm">确认</button><button id="reject">拒绝</button>
+            <button id="share">共享给项目</button><button id="withdraw">撤回共享</button>
+          </div>
+          <details><summary>检查来源</summary><pre id="source"></pre></details>
+          <details id="history"><summary>历史版本</summary><div id="versions"></div></details>
+          <form id="edit" autocomplete="off"><label>更正正文<textarea id="correction" rows="4" maxlength="2000" required></textarea></label>
+            <div class="bar"><button id="saveEdit">保存更正</button><button type="button" id="forget" class="danger">遗忘</button></div>
+          </form>
+        </div>
+      </section>
+    </div>
+  </div>
+</main>
+<footer class="wrap">个人记忆用于提供背景。请单独核对研究引用和原文。 <a href="/sdk/THIRD_PARTY_NOTICES.txt">依赖许可</a></footer>
+</html>

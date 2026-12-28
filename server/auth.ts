@@ -15,10 +15,31 @@ import { object, oneOf, text, uuid } from './validation.js';
 import { issueRecovery } from './recovery.js';
 import { revokePluginGrants } from './plugins/secret-grants.js';
 
-const SESSION_COOKIE = 'vibe_session';
-const CHALLENGE_COOKIE = 'vibe_challenge';
+export const SESSION_COOKIE = 'ferae_session';
+const CHALLENGE_COOKIE = 'ferae_challenge';
+const previousCookies = { [SESSION_COOKIE]: 'vibe_session', [CHALLENGE_COOKIE]: 'vibe_challenge' };
+type AuthCookie = keyof typeof previousCookies;
 const cookieOptions = { path: '/', httpOnly: true, sameSite: 'strict' as const, secure: config.secureCookies };
+
+function readCookie(request: FastifyRequest, name: AuthCookie) {
+  // Even an empty, expired or revoked current cookie wins. Never try a
+  // different account or challenge after checking the selected token.
+  return request.cookies[name] ?? request.cookies[previousCookies[name]];
+}
+
+function updateCookie(reply: FastifyReply, name: AuthCookie, token?: string) {
+  // Replace cookies only at an explicit authentication boundary. A delayed
+  // background read must not restore a logged-out session or extend its TTL.
+  if (token === undefined) reply.clearCookie(name, cookieOptions);
+  else reply.setCookie(name, token, {
+    ...cookieOptions, maxAge: name === SESSION_COOKIE ? config.sessionDays * 86400 : 300,
+  });
+  const previous = previousCookies[name];
+  if (reply.request.cookies[previous] !== undefined) reply.clearCookie(previous, cookieOptions);
+}
+
 export function hashToken(token: string): string { return createHash('sha256').update(token).digest('hex'); }
+// Existing clients bind in-flight requests to this session-specific context.
 export function csrfForToken(token: string): string { return createHmac('sha256', Buffer.from(config.masterKey, 'base64')).update(`vibe-csrf:${token}`).digest('base64url'); }
 function equal(left: string, right: string): boolean { return timingSafeEqual(Buffer.from(hashToken(left), 'hex'), Buffer.from(hashToken(right), 'hex')); }
 function publicUser(row: Record<string, unknown>): User { return { id: String(row.id), workspace_id: String(row.workspace_id), name: String(row.name), role: row.role as User['role'] }; }
@@ -38,13 +59,14 @@ interface Challenge { challenge: string; purpose: string; user_id: string | null
 async function challenge(reply: FastifyReply, purpose: string, expected: string, payload: Record<string, unknown>, request?: FastifyRequest): Promise<string> {
   const token = randomBytes(32).toString('base64url');
   await db.query(`INSERT INTO auth_challenges(token_hash,challenge,purpose,payload,user_id,session_id,expires_at) VALUES($1,$2,$3,$4,$5,$6,now()+interval '5 minutes')`, [hashToken(token), expected, purpose, JSON.stringify({ ...payload, client_origin: reply.request.headers.origin ?? config.publicOrigin }), request?.user?.id ?? null, request?.session?.id ?? null]);
-  reply.setCookie(CHALLENGE_COOKIE, token, { ...cookieOptions, maxAge: 300 });
+  updateCookie(reply, CHALLENGE_COOKIE, token);
   return token;
 }
 async function takeChallenge(request: FastifyRequest, reply: FastifyReply, purpose: string, input: unknown): Promise<Challenge> {
   const token = text(input, 'challenge_id', 100);
-  if (!request.cookies[CHALLENGE_COOKIE] || !equal(token, request.cookies[CHALLENGE_COOKIE]!)) throw new HttpError(400, 'CHALLENGE_INVALID', 'Challenge is not valid for this browser');
-  reply.clearCookie(CHALLENGE_COOKIE, cookieOptions);
+  const browserToken = readCookie(request, CHALLENGE_COOKIE);
+  if (!browserToken || !equal(token, browserToken)) throw new HttpError(400, 'CHALLENGE_INVALID', 'Challenge is not valid for this browser');
+  updateCookie(reply, CHALLENGE_COOKIE);
   const { rows } = await db.query(`UPDATE auth_challenges SET used_at=now() WHERE token_hash=$1 AND purpose=$2 AND used_at IS NULL AND expires_at>now() AND (session_id IS NULL OR session_id=$3) RETURNING *`, [hashToken(token), purpose, request.session?.id ?? null]);
   if (!rows[0]) throw new HttpError(400, 'CHALLENGE_EXPIRED', 'Challenge expired or was already used. Please try again');
   const saved = rows[0] as Challenge;
@@ -105,7 +127,7 @@ export async function registerAuth(app: FastifyInstance): Promise<void> {
         throw new HttpError(403, 'ORIGIN_REJECTED', 'Use a separate client without session cookies');
       return;
     }
-    const token = request.cookies[SESSION_COOKIE];
+    const token = readCookie(request, SESSION_COOKIE);
     if (token && token.length <= 100) {
       // Authenticate every request. Use the database clock for the five-minute
       // activity window so a busy session does not issue an empty UPDATE per hit.
@@ -187,7 +209,7 @@ export async function registerAuth(app: FastifyInstance): Promise<void> {
       await savePasskey(client, user.id, verified, 'First passkey');
       return { user, session: await newSession(client,user,request) };
     });
-    reply.setCookie(SESSION_COOKIE, result.session.token, { ...cookieOptions, maxAge: config.sessionDays * 86400 });
+    updateCookie(reply, SESSION_COOKIE, result.session.token);
     return { user: result.user, csrf_token: result.session.csrf_token };
   });
 
@@ -221,7 +243,7 @@ export async function registerAuth(app: FastifyInstance): Promise<void> {
       await client.query('INSERT INTO auth_events(id,user_id,action) VALUES($1,$2,$3)',[randomUUID(),user.id,'account_recovered']);
       return {user,session:await newSession(client,user,request)};
     });
-    reply.setCookie(SESSION_COOKIE,result.session.token,{...cookieOptions,maxAge:config.sessionDays*86400});
+    updateCookie(reply, SESSION_COOKIE, result.session.token);
     return {user:result.user,csrf_token:result.session.csrf_token};
   });
   app.post('/api/v1/auth/login/verify', { schema: authSchema('Verify passkey login') }, async (request, reply) => {
@@ -229,18 +251,18 @@ export async function registerAuth(app: FastifyInstance): Promise<void> {
     const saved = await takeChallenge(request, reply, 'login', body.challenge_id);
     const { user } = await authenticate(body.response, saved);
     const session = await transaction((client) => newSession(client,user,request));
-    reply.setCookie(SESSION_COOKIE, session.token, { ...cookieOptions, maxAge: config.sessionDays * 86400 });
+    updateCookie(reply, SESSION_COOKIE, session.token);
     return { user, csrf_token: session.csrf_token };
   });
   app.post('/api/v1/auth/logout', async (request, reply) => {
     if (request.session) await db.query('UPDATE sessions SET revoked_at=now() WHERE id=$1', [request.session.id]);
-    reply.clearCookie(SESSION_COOKIE, cookieOptions);
+    updateCookie(reply, SESSION_COOKIE);
     return { logged_out: true };
   });
   app.post('/api/v1/auth/logout-all', async (request, reply) => {
     const user = requireUser(request);
     await db.query('UPDATE sessions SET revoked_at=now() WHERE user_id=$1 AND revoked_at IS NULL', [user.id]);
-    reply.clearCookie(SESSION_COOKIE, cookieOptions);
+    updateCookie(reply, SESSION_COOKIE);
     return { logged_out: true };
   });
   app.get('/api/v1/auth/sessions', async (request) => {
@@ -251,7 +273,7 @@ export async function registerAuth(app: FastifyInstance): Promise<void> {
   app.delete<{ Params: { id: string } }>('/api/v1/auth/sessions/:id', async (request, reply) => {
     const user = requireUser(request);
     await db.query('UPDATE sessions SET revoked_at=now() WHERE id=$1 AND user_id=$2', [uuid(request.params.id),user.id]);
-    if (request.params.id === request.session?.id) reply.clearCookie(SESSION_COOKIE,cookieOptions);
+    if (request.params.id === request.session?.id) updateCookie(reply, SESSION_COOKIE);
     return { revoked: true };
   });
 

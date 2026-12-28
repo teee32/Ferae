@@ -93,6 +93,10 @@ const fields = [
   '', '所有行都受对应操作的权限限制。客户端在读到 401、403、404 或主体变化时重新检查权限并移除失效的本地副本。参阅 [核心对象](../frontend/concepts.md)、[资料定位](../frontend/reading.md) 和 [授权](../frontend/vault-and-credentials.md)。', '',
 ];
 const models = { ...api.components.schemas, ...extraModels(api) };
+fields.push('## 个人记忆', '',
+  '按[接入指南](../frontend/memory.md)开启、预览与管理个人记忆。表名只用于查阅，线上字段以操作对应的 Schema 为准。', '',
+  ...Object.entries(models).filter(([name]) => name.startsWith('Memory'))
+    .map(([name, schema]) => '- [' + name + '](#' + name.toLowerCase() + ') ' + schema.description), '');
 let fieldCount = 0;
 for (const [name, schema] of Object.entries(models)) {
   fields.push('## ' + name, '', schema.description, '', '| 字段 | 类型 | 必填 | 可空 | 枚举、边界或默认值 | 含义 |',

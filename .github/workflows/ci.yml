@@ -52,13 +52,14 @@ jobs:
           $bin | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
       - name: Native worker compatibility, cancellation and crash recovery
         env:
-          VIBE_RUST_TESTS: '1'
-        run: node --input-type=module -e "import {spawnSync} from 'node:child_process';import {resolve} from 'node:path';const binary=resolve('work/rust/'+process.platform+'-'+process.arch+'/vibe-processing-worker'+(process.platform==='win32'?'.exe':''));const r=spawnSync(process.execPath,['--import','./scripts/env-test.mjs','--import','tsx','--test','--test-concurrency=1','tests/v2/processing-worker.test.ts','tests/v2/processing-protocol.test.ts','tests/v2/processing-pdf.test.ts','tests/v2/processing-source.test.ts','tests/v2/processing-artifacts.test.ts','tests/v2/processing-structure.test.ts'],{stdio:'inherit',env:{...process.env,VIBE_PROCESSING_WORKER:binary}});process.exit(r.status??1)"
+          FERAE_RUST_TESTS: '1'
+        run: node --input-type=module -e "import {spawnSync} from 'node:child_process';import {resolve} from 'node:path';const binary=resolve('work/rust/'+process.platform+'-'+process.arch+'/ferae-processing-worker'+(process.platform==='win32'?'.exe':''));const r=spawnSync(process.execPath,['--import','./scripts/env-test.mjs','--import','tsx','--test','--test-concurrency=1','tests/processing/processing-worker.test.ts','tests/processing/processing-protocol.test.ts','tests/processing/processing-pdf.test.ts','tests/processing/processing-source.test.ts','tests/processing/processing-artifacts.test.ts','tests/processing/processing-structure.test.ts'],{stdio:'inherit',env:{...process.env,FERAE_PROCESSING_WORKER:binary}});process.exit(r.status??1)"
 
       - name: Real Linux PDF protocol and process recovery
         if: runner.os == 'Linux'
         run: |
-          VIBE_RUST_PDF_TESTS=1 VIBE_RUST_PDF_BINARY=target/release/vibe-pdf-service node --test tests/v2/rust-pdf-service.test.mjs
+          node --import ./scripts/env-test.mjs --import tsx scripts/check-processing-corpus.ts --local
+          FERAE_RUST_PDF_TESTS=1 FERAE_RUST_PDF_BINARY=target/release/ferae-pdf-service node --test tests/processing/rust-pdf-service.test.mjs
       - uses: actions/upload-artifact@v4
         with:
           name: Rust-${{ runner.os }}-${{ runner.arch }}
@@ -84,13 +85,17 @@ jobs:
           sudo apt-get install -y --no-install-recommends poppler-utils util-linux bubblewrap ngspice jq vim-nox python3-venv
       - name: Check document and plugin isolation
         run: bash .github/ci/check-bubblewrap.sh "${{ runner.environment }}"
-      - run: npm run check:boundaries
+      - run: npm run check:boundaries && npm run versions:check && npm run release:check
       - run: npm run typecheck && npm run typecheck:domain && npm run lint
       - run: npm run api:verify
-      - name: Check the first public release and the change base
+      - name: Protect published contracts and migration bytes
         env:
+          FERAE_MIGRATION_BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
           FERAE_API_BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
-        run: npm run api:check:history
+        run: |
+          npm run api:check:history
+          npm run migrations:check
+          if [ -f archive/integration/verify-history.sh ]; then bash archive/integration/verify-history.sh; fi
       - run: npm test
       - run: python3 -B -m unittest discover -s execution -v
       - run: npm run test:sdk
@@ -159,18 +164,20 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends poppler-utils util-linux bubblewrap ngspice jq python3-venv vim-nox openssh-server postgresql-common libreoffice-writer tesseract-ocr tesseract-ocr-eng fonts-dejavu-core
-          if ! apt-cache show postgresql-client-17 >/dev/null 2>&1; then
+          if ! apt-cache show postgresql-17-pgvector >/dev/null 2>&1; then
             sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
           fi
-          sudo apt-get install -y --no-install-recommends postgresql-client-17
+          sudo apt-get install -y --no-install-recommends postgresql-client-17 postgresql-17 postgresql-17-pgvector
           echo "/usr/lib/postgresql/17/bin" >> "$GITHUB_PATH"
       - name: Check document and plugin isolation
         run: bash .github/ci/check-bubblewrap.sh "${{ runner.environment }}"
       - run: npm run build && npm run release:verify && npm run client:build
-      - name: Test resumable runs, migrations, restore, SSH and delegated execution
+      - name: Verify passkey upgrades, private memory and recovery after a stopped process
+        run: npm run test:memory -- --release
+      - name: Test original worker, resumable runs, upgrades, restore, SSH and delegated execution
         run: |
           docker build -t ferae-linux:local execution
-          npm run test:integration -- --full --document-tools
+          bash scripts/test-release-upgrade.sh
       - run: npm run test:sandbox -- --release
 
   consumer:
@@ -181,6 +188,7 @@ jobs:
     steps:
       - uses: actions/checkout@v5
         with:
+          fetch-depth: 0
           persist-credentials: false
       - uses: ./.github/actions/prepare
         with:
@@ -193,6 +201,10 @@ jobs:
       - run: npm run test:browser --prefix sdk/client && npm run build --prefix sdk/extension-host
       - run: npm run test:browser-examples -- --release
       - run: npm run test:consumer -- --release
+      - name: Check two WebAuthn identities and memory workflows in the independent notebook
+        run: npm run test:consumer:memory -- --release
+      - name: Replay the previous public SDK and unchanged acceptance app against this server
+        run: npm run test:consumer:previous -- --release
       - name: Native document handoff, platform extensions and reconnection
         run: |
           python3 -m venv "$RUNNER_TEMP/editors"
@@ -223,14 +235,22 @@ jobs:
           CADDY="$proxy/usr/bin/caddy" node scripts/test-client-proxy.mjs
       - name: Package only the deployable checkout
         run: |
-          git archive HEAD -- .dockerignore Cargo.toml Cargo.lock rust-toolchain.toml crates Dockerfile tsconfig.server.json package.json package-lock.json server scripts docs/openapi.json |
+          notices=()
+          if [ -f LICENSE ]; then notices=(LICENSE NOTICE); fi
+          git archive HEAD -- .dockerignore Cargo.toml Cargo.lock rust-toolchain.toml crates Dockerfile tsconfig.server.json package.json package-lock.json server scripts docs/openapi.json "${notices[@]}" |
             docker build --build-arg FERAE_REVISION="$GITHUB_SHA" -t ferae:local -
           docker run --rm --network none --read-only --cap-drop ALL --security-opt no-new-privileges -e EXPECT="$GITHUB_SHA" --entrypoint node ferae:local \
             -e "const r=require('./dist-server/release.json'); if (r.git_sha !== process.env.EXPECT || r.product !== 'Ferae' || r.processing.binaries.length !== 2) process.exit(1)"
+          if [ -f LICENSE ]; then
+            for file in LICENSE NOTICE; do
+              docker run --rm --network none --read-only --cap-drop ALL --entrypoint cat ferae:local "$file" | cmp - "$file"
+            done
+          fi
           docker build -t ferae-compiler:local deploy/compiler
           docker build -t ferae-backup:local deploy/backup
       - run: node scripts/test-compiler.mjs
       - run: node scripts/test-backup-restore.mjs --worker
+      - run: node scripts/test-backup-restore.mjs --core-only --upgrade
 
   pdf:
     if: github.event_name != 'push' || github.event.deleted != true
@@ -246,7 +266,7 @@ jobs:
           node-version: 24
           cache: npm
       - run: npm ci --ignore-scripts
-      - run: node --test tests/v2/pdf-engine-inventory.test.mjs
+      - run: node --test tests/processing/pdf-engine-inventory.test.mjs
       - name: Build the two PDF services from the same revision
         run: |
           git archive HEAD -- .dockerignore Cargo.toml Cargo.lock rust-toolchain.toml crates scripts/collect-rust-licenses.mjs deploy/pdf |

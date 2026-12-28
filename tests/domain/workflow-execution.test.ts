@@ -8,7 +8,7 @@ import type { Executor } from '../../server/runs/executor.js';
 import { fixture } from './database.js';
 
 test('review a computed version in a later session without repeating a solver or spending two approvals', {
-  skip: process.env.VIBE_INTEGRATION_TESTS !== '1',
+  skip: process.env.FERAE_INTEGRATION_TESTS !== '1',
 }, async t => {
   const executors: Executor[] = [];
   const { db, app, workspace, owner, member, login } = await fixture(t, async () => {

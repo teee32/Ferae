@@ -1,6 +1,6 @@
 {
   "credentials": {
-    "research-key": "/run/credentials/vibe-execution.service/research-key"
+    "research-key": "/run/credentials/ferae-execution.service/research-key"
   },
   "hosts": {
     "local": {"access": "local"},
@@ -10,7 +10,7 @@
       "port": 22,
       "user": "scientist",
       "credential": "research-key",
-      "knownHosts": "/etc/vibe-execution/compute.known_hosts",
+      "knownHosts": "/etc/ferae-execution/compute.known_hosts",
       "fingerprint": "SHA256:REPLACE_WITH_VERIFIED_FINGERPRINT"
     },
     "guest": {
@@ -19,7 +19,7 @@
       "port": 22022,
       "user": "scientist",
       "credential": "research-key",
-      "knownHosts": "/etc/vibe-execution/guest.known_hosts",
+      "knownHosts": "/etc/ferae-execution/guest.known_hosts",
       "fingerprint": "SHA256:REPLACE_WITH_VERIFIED_FINGERPRINT"
     }
   },
@@ -29,9 +29,9 @@
       "host": "local",
       "label": "实验室主机",
       "modes": {
-        "container": {"image": "vibe-linux:1"},
+        "container": {"image": "ferae-linux:1"},
         "vm": {
-          "control": ["python3", "/opt/vibe-execution/qemu.py", "/etc/vibe-execution/qemu.json"],
+          "control": ["python3", "/opt/ferae-execution/qemu.py", "/etc/ferae-execution/qemu.json"],
           "guest": "guest",
           "base": "~/research"
         }
@@ -43,7 +43,7 @@
       "label": "个人 Linux",
       "modes": {
         "workspace": {"base": "~/research"},
-        "container": {"engine": "docker", "image": "vibe-linux:1"}
+        "container": {"engine": "docker", "image": "ferae-linux:1"}
       }
     }
   }

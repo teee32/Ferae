@@ -188,10 +188,13 @@ export async function callModel(provider: ResolvedProvider, options: {
   });
 }
 
-export async function embedTexts(provider: ResolvedProvider, texts: string[], signal?: AbortSignal): Promise<number[][]> {
+export async function embedTexts(provider: ResolvedProvider, texts: string[], signal?: AbortSignal,
+  beforeSend?: () => Promise<void>): Promise<number[][]> {
   await assertProviderAccess(provider);
   if (!texts.length) return [];
   if (provider.protocol === 'anthropic') throw new HttpError(400, 'embedding_unsupported', '该协议不提供向量接口');
+  if (beforeSend) await beforeSend();
+  signal?.throwIfAborted();
   const start = Date.now();
   try {
     const response = await openAIClient(provider).embeddings.create({ model: provider.model, input: texts, encoding_format: 'float' }, { signal });

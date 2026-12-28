@@ -6,7 +6,7 @@ import type { User } from '../../types.js';
 import { cancelTask, checkCapacity, lockAdmission, terminal } from './admission.js';
 import { reconciliation, unresolvedModel } from './reconciliation.js';
 import { sum } from './budget.js';
-import { checkGraph, parseAction } from './policy.js';
+import { checkGraph, parseAction, rejectMemoryTransfer, requestsMemory } from './policy.js';
 import {
   addTask, checkInputs, emit, lockGroup, pinInputs, prepare, readGroup, reconcile, retryBlock, taskRows,
   type TaskRow,
@@ -137,6 +137,9 @@ export async function actOnGroup(
       case 'add': {
         if (!added || tasks.some(t => t.spec.kind === 'plan' && t.phase !== 'succeeded')) throw invalidTransition();
         checkGraph([...tasks.map(t => t.spec), added.spec]);
+        if ((group.mode === 'dynamic' && requestsMemory(added.spec)) ||
+            tasks.some(t => t.progress.private_memory && added.spec.share_from?.includes(t.spec.key)))
+          rejectMemoryTransfer();
         await pinInputs(client, actor, group.project_id, added);
         await addTask(client, group, actor, added, tasks.length, host);
         break;

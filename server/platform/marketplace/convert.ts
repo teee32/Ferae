@@ -2,6 +2,7 @@ import { z } from 'zod';
 import { component, invalid, json, object, string, type Fields, type Files } from '../../plugins/adapter-input.js';
 import { mcpSchema } from '../../plugins/adapter-servers.js';
 import { pluginSchema } from '../../plugins/adapters.js';
+import { supportedExtension } from '../../plugins/extensions.js';
 import { credentialField, hasUrlCredentials } from '../../plugins/credential-fields.js';
 import { digest } from '../../research/text.js';
 import { catalogs, marketDirectory } from './entries.js';
@@ -103,7 +104,7 @@ const server = z.union([transport('streamable-http'), transport('sse'), z.strict
  * Report a bounded list of names, without interpreting or echoing values. */
 export function portableExtensionNote(manifest: Fields) {
   if (!object(manifest.extensions)) return;
-  const ignored = Object.keys(manifest.extensions).filter(key => key !== 'vibe-domain' && key !== 'vibe-execution');
+  const ignored = Object.keys(manifest.extensions).filter(key => !supportedExtension(key));
   if (!ignored.length) return;
   const names = ignored.slice(0, 4).filter(key =>
     key.length <= 96 && /^[\w-]+(?:\.[\w-]+)+$/.test(key) && !credentialField.test(key));
@@ -112,7 +113,7 @@ export function portableExtensionNote(manifest: Fields) {
 }
 
 /** Validate the new fields locally and present just the common subset to
- * Reading's v1 inspector. The stored files retain the exact upstream bytes. */
+ * the Agent Plugins 1.0 inspector. The stored files retain the exact upstream bytes. */
 export function portable(files: Files, manifest: Fields, notes: string[]) {
   const result = new Map(files);
   const name = manifest.name;

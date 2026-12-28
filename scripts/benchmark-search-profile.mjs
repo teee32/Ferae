@@ -6,9 +6,9 @@ import { once } from 'node:events';
 import { mkdtemp, rm, mkdir } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import pg from 'pg';
-import { requireDisposableDatabase } from '../tests/v2/disposable-database.mjs';
+import { requireDisposableDatabase } from '../tests/database/disposable-database.mjs';
 requireDisposableDatabase();
-assert.equal(process.env.VIBE_INTEGRATION_TESTS, '1');
+assert.equal(process.env.FERAE_INTEGRATION_TESTS, '1');
 assert.ok(!process.env.DATABASE_URL_FILE && !process.env.DATA_DIR_FILE);
 const sql = new pg.Client({ connectionString: process.env.DATABASE_URL });
 const schema = 'mixed_' + randomUUID().replaceAll('-', '');
@@ -22,10 +22,10 @@ const dataDir = await mkdtemp(resolve('work', 'search-prof-'));
 Object.assign(process.env, {
   DATABASE_URL: url.href,
   DATA_DIR: dataDir,
-  VIBE_MIXED_SCHEMA: schema,
-  VIBE_MIXED_USER: user,
-  VIBE_MIXED_WORKSPACE: workspace,
-  VIBE_MIXED_TOKEN: randomBytes(32).toString('hex'),
+  FERAE_MIXED_SCHEMA: schema,
+  FERAE_MIXED_USER: user,
+  FERAE_MIXED_WORKSPACE: workspace,
+  FERAE_MIXED_TOKEN: randomBytes(32).toString('hex'),
   MASTER_KEY: randomBytes(32).toString('base64'),
 });
 await sql.connect();

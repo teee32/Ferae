@@ -24,7 +24,7 @@ export function readingCliConnection() {
   activeSession = token;
   return {
     api: endpoint + '/api/v1',
-    headers: { cookie: 'vibe_session=' + token, origin: external ? origin(external) : endpoint },
+    headers: { cookie: 'ferae_session=' + token, origin: external ? origin(external) : endpoint },
   };
 }
 

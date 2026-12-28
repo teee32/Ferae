@@ -1,7 +1,7 @@
 import type { TestContext } from 'node:test';
 import { randomUUID } from 'node:crypto';
 import pg from 'pg';
-import { requireDisposableDatabase } from '../v2/disposable-database.mjs';
+import { requireDisposableDatabase } from '../database/disposable-database.mjs';
 
 export async function fixture(t: TestContext, options: object | (() => Promise<object>) = {}) {
   requireDisposableDatabase();
@@ -25,7 +25,9 @@ export async function fixture(t: TestContext, options: object | (() => Promise<o
   await migrate();
   const { config } = await import('../../server/config.js');
   const { createApp } = await import('../../server/app.js');
-  const { hashToken } = await import('../../server/auth.js');
+  // The benchmark also runs this driver inside the previous service archive,
+  // which predates the exported cookie name. Keep the same user and token.
+  const { hashToken, SESSION_COOKIE = 'vibe_session' } = await import('../../server/auth.js');
   const opts = typeof options === 'function' ? await options() : options;
   const app = await createApp({ ...opts, logger: false });
   cleanup.defer(() => app.close());
@@ -39,7 +41,7 @@ export async function fixture(t: TestContext, options: object | (() => Promise<o
   async function login(id: string) {
     const token = randomUUID();
     await db.query("INSERT INTO sessions(id,user_id,token_hash,expires_at) VALUES($1,$2,$3,now()+interval '1 hour')", [randomUUID(), id, hashToken(token)]);
-    return { origin: config.publicOrigin, cookie: 'vibe_session=' + token };
+    return { origin: config.publicOrigin, cookie: SESSION_COOKIE + '=' + token };
   }
   const owner = await account('owner'), member = await account('member');
   return { db, app, owner, member, workspace, login };

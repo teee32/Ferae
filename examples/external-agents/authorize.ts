@@ -15,7 +15,7 @@ if (process.argv.length !== 2 && (process.argv.length !== 4 || process.argv[2] !
 }
 const api = createClient<paths>({
   baseUrl: origin, redirect: 'error',
-  headers: { cookie: 'vibe_session=' + session, origin: publicOrigin },
+  headers: { cookie: 'ferae_session=' + session, origin: publicOrigin },
 });
 
 if (process.argv[2] === 'revoke') {

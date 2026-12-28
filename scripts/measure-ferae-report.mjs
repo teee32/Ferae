@@ -26,7 +26,7 @@ function table(name, groups) {
 
 function serviceReport({ builds, service }, { versions, rounds, order, title }) {
   for (const version of versions) {
-    assert.match(builds[version].git_sha, /^[0-9a-f]{40}$/);
+    assert.match(builds[version].source_id, /^[0-9a-f]{64}$/);
     assert.match(builds[version].build_id ?? builds[version].compiled_sha256, /^[0-9a-f]{64}$/);
   }
   const groups = Object.fromEntries(versions.map(key => [key, service.runs.filter(run => run.version === key)]));
@@ -107,7 +107,7 @@ pair('数据库 CPU ms', x => x.db_cpu_ms);
 pair('应用树峰值 MiB', x => x.app_peak / 2 ** 20);
 pair('WAL MiB', x => x.wal_bytes / 2 ** 20);
 for (const metric of Object.keys(arms.B[0].modules).sort()) pair(metric + ' ms', x => x.modules[metric]);
-assert.equal(agent.git_sha, builds.ferae.git_sha);
+assert.equal(agent.source_id, builds.ferae.source_id);
 assert.equal(agent.n, 10);
 assert.equal(agent.group_1.length, agent.n);
 assert.equal(agent.group_4.length, agent.n);
@@ -115,7 +115,7 @@ const schedule = table('Agent 调度', { single: agent.group_1, four: agent.grou
 for (const metric of ['submit_ms', 'first_ms', 'last_ms', 'done_ms', 'cpu_ms']) schedule(metric, x => x[metric]);
 console.log('四任务共同运行窗口', agent.group_4.filter(row => row.overlap_ms > 0).length, '/', agent.n);
 const idle = data.idle_diagnostic;
-assert.equal(idle.git_sha, builds.ferae.git_sha);
+assert.equal(idle.source_id, builds.ferae.source_id);
 assert.equal(idle.build_id, builds.ferae.build_id);
 assert.equal(idle.runs.map(r => r.mode).join(' '), 'off research agent executor all all executor agent research off');
 console.log('\n空闲数据库调用\t窗口 ms\t次数\tBEGIN\tCOMMIT');
@@ -135,8 +135,8 @@ for (const version of ['main', 'foundation']) assert.deepEqual(followUp.builds[v
 assert.deepEqual(followUp.service.transfer, service.transfer);
 assert.deepEqual(followUp.service.controls, { ...service.controls, harness_cpus: '0' });
 assert.match(followUp.service.harness_sha256, /^[0-9a-f]{64}$/);
-assert.equal(followUp.builds.before.git_sha, '3988acf8fb5fbc1e8469abea5e8caeab32cbfb9f');
-assert.equal(followUp.builds.after.git_sha, '2925d0cba58de90140c137d592812a2dbec50873');
+assert.equal(followUp.builds.before.source_id, '8a6203097e6dc4cd9ee6cddda691bb637491e28ecce1513ddf934605b5d6b803');
+assert.equal(followUp.builds.after.source_id, '8f9ec42238be3741249a73857df61f80ab2d4dcdc3db617bc5994a26808a9b0d');
 assert.notEqual(followUp.builds.before.build_id, followUp.builds.after.build_id);
 serviceReport(followUp, {
   versions: ['main', 'foundation', 'before', 'after'], rounds: [1, 2, 3, 4], title: '四版交叉复测',

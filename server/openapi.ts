@@ -4,6 +4,7 @@ import { bodyExamples, describeParameters, pathParameter } from './api-descripti
 import { capabilityContracts } from './capabilities.js';
 import { externalContracts } from './external/contracts.js';
 import { provenanceContracts } from './provenance/contracts.js';
+import { memoryContracts } from './memory/contracts.js';
 import { knowledgeContracts } from './knowledge/routes.js';
 import { constraintContracts } from './constraints/routes.js';
 import { marketplaceContracts } from './platform/marketplace/contracts.js';
@@ -50,7 +51,7 @@ function referenceSchemas(value: unknown): unknown {
 // silently replaced by an untyped 200.
 const contracts: ContractMap = {
   ...capabilityContracts, ...coreContracts, ...credentialContracts, ...researchContracts, ...scienceContracts, ...workflowContracts, ...handoffContracts,
-  ...knowledgeContracts, ...constraintContracts, ...externalContracts, ...provenanceContracts,
+  ...memoryContracts, ...knowledgeContracts, ...constraintContracts, ...externalContracts, ...provenanceContracts,
   ...editContracts,
   ...modelOriginContracts, ...threadContracts, ...coverContracts, ...toolContracts, ...pluginContracts,
   ...workContracts, ...uploadContracts, ...pdfContracts, ...readingContracts, ...importContracts, ...nativeContracts,

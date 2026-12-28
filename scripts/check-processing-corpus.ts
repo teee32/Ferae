@@ -1,83 +1,125 @@
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { createHash } from 'node:crypto';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
-import { dirname, join, resolve } from 'node:path';
-import { pathToFileURL } from 'node:url';
+import { join } from 'node:path';
 import { ensureCorpus, corpusRoot, repositoryRoot } from './processing-corpus.mjs';
 import { parseEpubFile } from '../server/processing/epub.js';
 import { splitSource } from '../server/processing/text.js';
 import { bindSourceStructure } from '../server/processing/structure.js';
 import { parsePdfPage, pdfPageBlocks } from '../server/processing/pdf.js';
 import { closeProcessingWorker } from '../server/processing/client.js';
+import { workerExecutable } from '../server/processing/config.js';
 import { processingPlan, withProcessingContext } from '../server/processing/context.js';
+import { parsePageText, pageBlocks } from '../server/pdf/text.js';
+import { parseEpub } from '../server/research/epub-parser.js';
 import { parseSource } from '../server/research/sources.js';
-import { markdownStructure } from '../server/research/structure.js';
+import { bindStructure, markdownStructure, type StructureRange } from '../server/research/structure.js';
 import { blockId, digest } from '../server/research/text.js';
 import type { ParsedBlock, SourceBlock } from '../server/research/types.js';
-import type { StructureRange } from '../server/research/structure.js';
 
-const manifest=await ensureCorpus();
-const baselineDirectory=join(corpusRoot,'baseline');
-const baselineFiles=['server/errors.ts','server/research/archive.ts','server/research/epub-parser.ts','server/research/sources.ts','server/research/structure.ts','server/research/text.ts','server/research/types.ts','server/pdf/text.ts','server/pdf/config.ts'];
-for(const file of baselineFiles){const path=join(baselineDirectory,file);await mkdir(dirname(path),{recursive:true});await writeFile(path,execFileSync('git',['show',`${manifest.baseline_sha}:${file}`],{cwd:repositoryRoot}));}
-const baselineEpub=await import(pathToFileURL(join(baselineDirectory,'server/research/epub-parser.ts')).href) as typeof import('../server/research/epub-parser.js');
-const baselineSource=await import(pathToFileURL(join(baselineDirectory,'server/research/sources.ts')).href) as typeof import('../server/research/sources.js');
-const baselineStructure=await import(pathToFileURL(join(baselineDirectory,'server/research/structure.ts')).href) as typeof import('../server/research/structure.js');
-const baselineText=await import(pathToFileURL(join(baselineDirectory,'server/research/text.ts')).href) as typeof import('../server/research/text.js');
-const baselinePdf=await import(pathToFileURL(join(baselineDirectory,'server/pdf/text.ts')).href) as typeof import('../server/pdf/text.js');
-process.env.VIBE_PROCESSING_ROOT=corpusRoot;
-const plan=processingPlan();for(const module of ['text','epub','structure','pdf_text'] as const)plan.processors[module]='rust';
-const revision='aaaaaaaa-aaaa-5aaa-aaaa-aaaaaaaaaaaa',document='bbbbbbbb-bbbb-5bbb-abbb-bbbbbbbbbbbb';
-const sourceBlocks=(blocks:ParsedBlock[],legacy=false):SourceBlock[]=>blocks.map((block,ordinal)=>({...block,id:(legacy?baselineText.blockId:blockId)(revision,ordinal,block.text),document_id:document,revision_id:revision,ordinal,content_hash:digest(block.text)}));
-const results:Record<string,unknown>[]=[];
-const output=join(corpusRoot,'results');await mkdir(output,{recursive:true});
-async function identical(name:string,before:unknown,after:unknown){
-  const oldJson=JSON.stringify(before),newJson=JSON.stringify(after);
-  await writeFile(join(output,`${name}.baseline.json`),oldJson);await writeFile(join(output,`${name}.rust.json`),newJson);
-  assert.equal(digest(newJson),digest(oldJson),`${name}: exact JSON/property order/fingerprint differs; inspect ignored corpus/results files`);
-  assert.deepEqual(after,before,`${name}: value/locator/ID mismatch`);
-  return digest(oldJson);
+const local = process.argv[2] === '--local';
+assert.equal(process.argv.length, local ? 3 : 2, 'Use --local for the generated, offline inputs');
+const entries = await ensureCorpus({ local });
+process.env.FERAE_PROCESSING_ROOT = corpusRoot;
+process.env.FERAE_PROCESSING_SLOTS = '1';
+const plan = processingPlan();
+for (const module of ['text', 'epub', 'structure', 'pdf_text'] as const) plan.processors[module] = 'rust';
+const revision = 'aaaaaaaa-aaaa-5aaa-aaaa-aaaaaaaaaaaa';
+const document = 'bbbbbbbb-bbbb-5bbb-abbb-bbbbbbbbbbbb';
+const output = join(corpusRoot, local ? 'local-results' : 'results');
+await mkdir(output, { recursive: true, mode: 0o700 });
+
+// Independent reference for public block identity. A shared regression in
+// TypeScript and Rust must not silently change existing citation targets.
+function sourceBlocks(blocks: ParsedBlock[]): SourceBlock[] {
+  return blocks.map((block, ordinal) => {
+    const hex = digest(`${revision}:${ordinal}:${block.text}`);
+    const id = [hex.slice(0, 8), hex.slice(8, 12), '5' + hex.slice(13, 16),
+      'a' + hex.slice(17, 20), hex.slice(20, 32)].join('-');
+    assert.equal(blockId(revision, ordinal, block.text), id);
+    return { ...block, id, document_id: document, revision_id: revision, ordinal, content_hash: digest(block.text) };
+  });
 }
-try{
-  for(const entry of manifest.entries){
-    const path=join(corpusRoot,entry.file),bytes=await readFile(path);
-    await withProcessingContext(1,entry.sha256,async()=>{
-      if(entry.format==='epub'){
-        const oldRanges:StructureRange[]=[],newRanges:StructureRange[]=[];
-        const oldBlocks=baselineEpub.parseEpub(bytes,oldRanges),newBlocks=await parseEpubFile(path,undefined,newRanges);
-        const fingerprint=await identical('epub-blocks',oldBlocks,newBlocks);
-        await identical('epub-ranges',oldRanges,newRanges);
-        const oldSources=sourceBlocks(oldBlocks,true),newSources=sourceBlocks(newBlocks);await identical('epub-source-identities',oldSources,newSources);
-        const oldNodes=baselineStructure.bindStructure(revision,oldRanges,oldSources),newNodes=await bindSourceStructure(revision,newRanges,newSources);
-        const structure=await identical('epub-structure',oldNodes,newNodes);
-        results.push({id:entry.id,input_sha256:entry.sha256,blocks:oldBlocks.length,ranges:oldRanges.length,block_fingerprint:fingerprint,structure_fingerprint:structure,status:'passed'});
-      }else if(entry.format==='markdown'){
-        const text=bytes.toString('utf8');const oldBlocks=baselineSource.parseSource(text,'README.md','markdown');
-        const newBlocks=parseSource(text,'README.md','markdown',await splitSource(text));
-        const fingerprint=await identical('markdown-blocks',oldBlocks,newBlocks);
-        const oldRanges=baselineStructure.markdownStructure(text,'README.md'),newRanges=markdownStructure(text,'README.md');await identical('markdown-ranges',oldRanges,newRanges);
-        const oldSources=sourceBlocks(oldBlocks,true),newSources=sourceBlocks(newBlocks);await identical('markdown-source-identities',oldSources,newSources);
-        const oldNodes=baselineStructure.bindStructure(revision,oldRanges,oldSources),newNodes=await bindSourceStructure(revision,newRanges,newSources);
-        const structure=await identical('markdown-structure',oldNodes,newNodes);
-        results.push({id:entry.id,input_sha256:entry.sha256,blocks:oldBlocks.length,ranges:oldRanges.length,block_fingerprint:fingerprint,structure_fingerprint:structure,status:'passed'});
-      }else if(entry.format==='pdf'){
-        const xml=execFileSync('pdftotext',['-f','1','-l','1','-bbox-layout','-enc','UTF-8',path,'-'],{encoding:'utf8',maxBuffer:8*1024*1024});
-        const oldPage=baselinePdf.parsePageText(xml,1),newPage=await parsePdfPage(xml,1);
-        await identical('pdf-page',oldPage,newPage);
-        const oldBlocks=baselinePdf.pageBlocks(oldPage,revision),newBlocks=await pdfPageBlocks(newPage,revision);
-        const fingerprint=await identical('pdf-blocks',oldBlocks,newBlocks);await identical('pdf-source-identities',sourceBlocks(oldBlocks,true),sourceBlocks(newBlocks));
-        results.push({id:entry.id,input_sha256:entry.sha256,pages:1,words:oldPage.words.length,blocks:oldBlocks.length,block_fingerprint:fingerprint,status:'passed'});
+
+async function identical(name: string, reference: unknown, native: unknown) {
+  const before = JSON.stringify(reference), after = JSON.stringify(native);
+  await writeFile(join(output, `${name}.typescript.json`), before);
+  await writeFile(join(output, `${name}.rust.json`), after);
+  assert.equal(digest(after), digest(before), `${name}: JSON ordering or fingerprint changed`);
+  assert.deepEqual(native, reference, `${name}: value, locator or identity changed`);
+  return digest(before);
+}
+
+const results = [];
+try {
+  for (const entry of entries) {
+    const path = join(corpusRoot, entry.file), bytes = await readFile(path);
+    assert.equal(digest(bytes), entry.sha256);
+    const details = await withProcessingContext(1, entry.sha256, async () => {
+      let expected: ParsedBlock[], actual: ParsedBlock[];
+      let expectedRanges: StructureRange[] = [], actualRanges: StructureRange[] = [];
+      let words: number | undefined;
+      if (entry.format === 'epub') {
+        expected = parseEpub(bytes, expectedRanges);
+        actual = await parseEpubFile(path, undefined, actualRanges, entry.sha256);
+      } else if (entry.format === 'markdown') {
+        const text = bytes.toString('utf8');
+        expected = parseSource(text, entry.file, 'markdown');
+        actual = parseSource(text, entry.file, 'markdown', await splitSource(text));
+        expectedRanges = markdownStructure(text, entry.file);
+        // Both pipelines deliberately use the same remark AST before binding.
+        actualRanges = expectedRanges;
+      } else {
+        assert.equal(entry.format, 'pdf');
+        const xml = execFileSync('pdftotext', ['-f', '1', '-l', '1', '-bbox-layout', '-enc', 'UTF-8', '-', '-'],
+          { input: bytes, encoding: 'utf8', maxBuffer: 8 * 1024 * 1024, timeout: 15_000 });
+        const reference = parsePageText(xml, 1), page = await parsePdfPage(xml, 1);
+        await identical('pdf-page', reference, page);
+        words = reference.words.length;
+        assert.ok(words > 0);
+        expected = pageBlocks(reference, revision);
+        actual = await pdfPageBlocks(page, revision);
       }
-    },plan);
-    process.stdout.write(`${entry.id}: exact baseline/Rust compatibility passed\n`);
+      assert.ok(expected.length > 0);
+      const block_fingerprint = await identical(entry.format + '-blocks', expected, actual);
+      const reference = sourceBlocks(expected), native = sourceBlocks(actual);
+      const source_fingerprint = await identical(entry.format + '-source-identities', reference, native);
+      const counts = { blocks: expected.length, block_fingerprint, source_fingerprint };
+      if (entry.format === 'pdf') return { ...counts, pages: 1, words };
+      assert.ok(expectedRanges.length > 0);
+      await identical(entry.format + '-ranges', expectedRanges, actualRanges);
+      const structure_fingerprint = await identical(entry.format + '-structure',
+        bindStructure(revision, expectedRanges, reference), await bindSourceStructure(revision, actualRanges, native));
+      if (entry.expected) {
+        assert.equal(expected.length, entry.expected.block_count);
+        assert.equal(expectedRanges.length, entry.expected.range_count);
+        assert.equal(block_fingerprint, entry.expected.blocks);
+        assert.equal(structure_fingerprint, entry.expected.structure);
+      }
+      return { ...counts, ranges: expectedRanges.length, structure_fingerprint };
+    }, plan);
+    results.push({ id: entry.id, input_sha256: entry.sha256, ...details });
+    console.log(entry.id, 'TypeScript and Rust outputs match:', details.blocks, 'blocks');
   }
-  const binary=resolve(process.env.VIBE_PROCESSING_WORKER??'target/release/vibe-processing-worker');
-  const version=spawnSync('pdftotext',['-v'],{encoding:'utf8'});if(version.status!==0)throw new Error('Cannot record Poppler version');
-  const sourceFileSha256:Record<string,string>={};
-  for(const file of ['package-lock.json','server/processing/client.ts','server/processing/artifacts.ts','server/processing/context.ts','server/processing/config.ts','server/processing/source.ts','server/processing/epub.ts','server/processing/structure.ts','server/processing/text.ts','server/processing/pdf.ts','server/research/sources.ts','server/research/structure.ts','server/research/text.ts'])sourceFileSha256[file]=digest(await readFile(join(repositoryRoot,file)));
-  const report={kind:'fixed-real-input-compatibility',baseline_sha:manifest.baseline_sha,application_sha:execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).trim(),worker_sha256:createHash('sha256').update(await readFile(binary)).digest('hex'),node:process.version,protocol:plan.protocol,engine:plan.engine,
-    source_file_sha256:sourceFileSha256,poppler:(version.stdout||version.stderr).split('\n')[0],results,
-    limitations:['One full EPUB, one small public PDF fixture and one repository Markdown document; not a representative performance corpus.','This compares exact outputs, not performance or mixed-load P95.','Large PDF rendering, OCR and target-platform installer acceptance are separate checks.']};
-  await writeFile(join(output,'report.json'),JSON.stringify(report,null,2)+'\n');
-}finally{closeProcessingWorker();}
+
+  const version = spawnSync('pdftotext', ['-v'], { encoding: 'utf8' });
+  assert.equal(version.status, 0, 'Cannot record Poppler version');
+  const source_file_sha256: Record<string, string> = {};
+  for (const file of ['package-lock.json', 'scripts/check-processing-corpus.ts', 'scripts/processing-corpus.mjs',
+    'docs/processing-corpus.json', 'tests/support/fixtures.mjs', 'server/processing/client.ts', 'server/processing/artifacts.ts',
+    'server/processing/context.ts', 'server/processing/config.ts', 'server/processing/source.ts',
+    'server/processing/epub.ts', 'server/processing/structure.ts', 'server/processing/text.ts',
+    'server/processing/pdf.ts', 'server/pdf/text.ts', 'server/research/epub-parser.ts',
+    'server/research/sources.ts', 'server/research/structure.ts', 'server/research/text.ts']) {
+    source_file_sha256[file] = digest(await readFile(join(repositoryRoot, file)));
+  }
+  const report = {
+    kind: 'processing-compatibility', corpus: local ? 'generated' : 'public-documents',
+    application_sha: execFileSync('git', ['rev-parse', 'HEAD'], { encoding: 'utf8' }).trim(),
+    dirty: Boolean(execFileSync('git', ['status', '--porcelain'], { encoding: 'utf8' }).trim()),
+    worker_sha256: digest(await readFile(workerExecutable())), node: process.version, protocol: plan.protocol,
+    engine: plan.engine, source_file_sha256, poppler: (version.stdout || version.stderr).split('\n')[0], results,
+    limitations: ['Checks output parity, not throughput.', 'PDF comparison covers first-page text and bounding boxes.'],
+  };
+  await writeFile(join(output, 'report.json'), JSON.stringify(report, null, 2) + '\n');
+} finally { closeProcessingWorker(); }

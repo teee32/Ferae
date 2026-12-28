@@ -10,13 +10,13 @@ import { setTimeout as delay } from 'node:timers/promises';
 import { pathToFileURL } from 'node:url';
 import pg from 'pg';
 import type { LightMyRequestResponse } from 'fastify';
-import { requireDisposableDatabase } from '../tests/v2/disposable-database.mjs';
+import { requireDisposableDatabase } from '../tests/database/disposable-database.mjs';
 
 // This exercises actual durable upload/parse/publication jobs, not direct SQL
 // fixture insertion. Upload transport uses the production store functions;
 // browser/network/rate-limit timing is deliberately not claimed.
 requireDisposableDatabase();
-assert.equal(process.env.VIBE_INTEGRATION_TESTS, '1');
+assert.equal(process.env.FERAE_INTEGRATION_TESTS, '1');
 const argument = (name: string, fallback: string) => process.argv[process.argv.indexOf(name) + 1] && process.argv.includes(name)
   ? process.argv[process.argv.indexOf(name) + 1]! : fallback;
 const count = Number(argument('--files', '1000'));
@@ -48,10 +48,10 @@ export async function runImportTrial(checkBatch: (peak: number, db: pg.Pool) => 
   const schema = `import_scale_${randomUUID().replaceAll('-', '')}`;
   const data = resolve(root, schema);
   process.env.DATA_DIR = data;
-  process.env.VIBE_PROCESSING_ROOT = data;
+  process.env.FERAE_PROCESSING_ROOT = data;
   process.env.RUN_WORKER = 'false';
   process.env.INDEX_ENRICHMENT_ENABLED = 'true';
-  for (const module of ['FILE', 'TEXT', 'STRUCTURE', 'EPUB', 'PDF_TEXT']) process.env[`VIBE_${module}_PROCESSOR`] = processors;
+  for (const module of ['FILE', 'TEXT', 'STRUCTURE', 'EPUB', 'PDF_TEXT']) process.env[`FERAE_${module}_PROCESSOR`] = processors;
   const admin = new pg.Client({ connectionString: originalUrl });
   let connected = false; let schemaCreated = false;
   let closeDatabase: (() => Promise<void>) | undefined;
@@ -88,7 +88,7 @@ export async function runImportTrial(checkBatch: (peak: number, db: pg.Pool) => 
     await db.query("INSERT INTO users(id,workspace_id,name,role) VALUES($1,$2,$3,'owner')", [user.id, workspace, user.name]);
     const token = randomBytes(32).toString('base64url');
     await db.query("INSERT INTO sessions(id,user_id,token_hash,expires_at) VALUES($1,$2,$3,now()+interval '2 hours')", [randomUUID(), user.id, hashToken(token)]);
-    const headers = { cookie: `vibe_session=${token}`, origin: config.publicOrigin };
+    const headers = { cookie: `ferae_session=${token}`, origin: config.publicOrigin };
     app = await createApp({ logger: false });
     await app.ready();
     const fileBytes = fixture(0).length; // Fixed-width ordinal fields keep every fixture the same size.
@@ -386,7 +386,7 @@ async function parentRun() {
     return { kind: 'actual-durable-import-pipeline-scale', full_scale: count === 1000 && repeats >= 3, files: count, blocks_per_file: blocksPerFile, repetitions: repeats,
       processors: { file: mode, text: mode, structure: mode, epub: mode, pdf_text: mode },
       used_modules: ['file', 'text', 'structure'], unused_modules: ['epub', 'pdf_text'],
-      worker_sha256: mode === 'rust' ? hash(await readFile(resolve(process.env.VIBE_PROCESSING_WORKER ?? 'target/release/vibe-processing-worker'))) : null,
+      worker_sha256: mode === 'rust' ? hash(await readFile(resolve(process.env.FERAE_PROCESSING_WORKER ?? 'target/release/ferae-processing-worker'))) : null,
       source_file_sha256: sourceHashes, node: process.version, cpu: cpus()[0]?.model, logical_cpus: cpus().length, visible_memory_bytes: totalmem(),
       cgroup: { cpu_max: (await readFile('/sys/fs/cgroup/cpu.max', 'utf8')).trim(), memory_max: (await readFile('/sys/fs/cgroup/memory.max', 'utf8')).trim() },
       methodology: ['Fresh child process, disposable PostgreSQL schema and managed-data directory per repetition; no direct insertion of books or source blocks',
@@ -413,7 +413,9 @@ async function parentRun() {
   event({ event: 'complete', report: reportPath, summary: reports.length === 1 ? reports[0]!.summary : reports.map(arm => ({ mode: arm.processors.text, ...arm.summary })) });
 }
 if (import.meta.url === pathToFileURL(process.argv[1]!).href) {
-  process.env.VIBE_BATCH_SLOTS = '1';
+  process.env.FERAE_BATCH_SLOTS = '1';
+  process.env.FERAE_PROCESSING_SLOTS = '1';
+  process.env.FERAE_PROCESSING_POLICY = 'configured';
   if (process.argv.includes('--child')) await runImportTrial(runningBatchMax => { assert.ok(runningBatchMax <= 1); });
   else await parentRun();
 }

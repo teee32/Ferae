@@ -1,6 +1,6 @@
 // A directional check of the JSON, multipart, binary and stream contracts used
 // by Ferae. Run separately for each host. Documentation and examples may change.
-import { historicalContract } from './legacy-openapi.mjs';
+import { historicalContract } from './contract-corrections.mjs';
 import { readFile } from 'node:fs/promises';
 import { isDeepStrictEqual } from 'node:util';
 import { pathToFileURL } from 'node:url';

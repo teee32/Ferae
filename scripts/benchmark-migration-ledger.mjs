@@ -6,11 +6,11 @@ import { mkdtemp, readdir, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import pg from 'pg';
-import { requireDisposableDatabase } from '../tests/v2/disposable-database.mjs';
+import { requireDisposableDatabase } from '../tests/database/disposable-database.mjs';
 
 requireDisposableDatabase();
 assert.equal(process.env.NODE_ENV, 'test');
-assert.equal(process.env.FERAE_INTEGRATION_TESTS ?? process.env.VIBE_INTEGRATION_TESTS, '1');
+assert.equal(process.env.FERAE_INTEGRATION_TESTS, '1');
 assert.ok(!process.env.DATABASE_URL_FILE && !process.env.DATA_DIR_FILE);
 const url = new URL(process.env.DATABASE_URL);
 assert.ok(['127.0.0.1', '[::1]', 'localhost'].includes(url.hostname));

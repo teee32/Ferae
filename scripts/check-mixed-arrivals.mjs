@@ -4,7 +4,6 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
-const modes = ['baseline-ts', 'optimized-ts', 'rust'];
 const fields = ['blocks', 'position', 'position_save', 'search'];
 const caches = ['warm', 'process-cold'];
 const rank = (xs, p) => xs.toSorted((a, b) => a - b)[Math.ceil(xs.length * p) - 1];
@@ -77,12 +76,14 @@ function verifyRun(row, interval, perEndpoint, machine, requireProof) {
 
 function review(report) {
   const { machine, workload, results } = report;
+  const paired = report.baseline_sha === null;
+  const modes = paired ? ['optimized-ts', 'rust'] : ['baseline-ts', 'optimized-ts', 'rust'];
   assert.ok(['mixed-http-smoke-not-acceptance', 'mixed-http-under-saturated-index-preparation'].includes(report.kind));
   const smoke = report.kind === 'mixed-http-smoke-not-acceptance';
   assert.equal(report.failures, 0);
   assert.equal(workload.matched, true);
   assert.equal(workload.pair_interval_ms, 250);
-  assert.equal(workload.warm_repeats, smoke ? 1 : 3);
+  assert.equal(workload.warm_repeats, smoke ? 1 : paired ? 4 : 3);
   assert.equal(workload.cold_server_processes_per_arm, smoke ? 1 : 20);
   const perEndpoint = smoke ? 2 : 20;
   assert.equal(workload.warm_samples_per_reading_endpoint_per_repeat, perEndpoint);
@@ -90,10 +91,11 @@ function review(report) {
   assert.equal(results.length, modes.length * (workload.warm_repeats + workload.cold_server_processes_per_arm));
   assert.deepEqual(report.summaries.map(s => s.mode), modes);
   assert.deepEqual(report.reading_endpoints, fields.slice(0, 3));
-  for (const sha of [report.baseline_sha, report.application_sha]) assert.match(sha, /^[0-9a-f]{40}$/);
+  assert.match(report.application_sha, /^[0-9a-f]{40}(?:[0-9a-f]{24})?$/);
+  if (!paired) assert.match(report.baseline_sha, /^[0-9a-f]{40}(?:[0-9a-f]{24})?$/);
   const proof = !!results[0].resources.affinity;
   console.log(smoke ? 'Smoke，仅核对采集' : '固定到达率', workload.unique_queries ? 'distinct' : 'fixed',
-    workload.diagnostics ? 'diagnose' : '', report.baseline_sha, '→', report.application_sha);
+    workload.diagnostics ? 'diagnose' : '', report.baseline_sha ?? '同一检出', '→', report.application_sha);
   console.log('协调进程 / 服务 / PG', machine.coordinator_affinity, machine.application_affinity, machine.postgres_affinity,
     proof ? '逐轮核对已采样进程掩码' : '未提供绑核核验记录');
   console.log('冷热组/端点/处理器\tn\t预定至完成 P50/P95 ms\t派发至完成 P50/P95 ms\t派发偏差 P50/P95 ms\t非负迟滞峰值 ms');
@@ -119,7 +121,7 @@ function review(report) {
           format(Math.max(0, ...offset))].join('\t'));
         return [rank(scheduled, 0.5), rank(scheduled, 0.95), rank(dispatch, 0.95)];
       });
-      for (const [i, label] of ['TS', 'TS→Rust'].entries()) {
+      for (const [i, label] of (paired ? ['TS→Rust'] : ['参考→TS', 'TS→Rust']).entries()) {
         const changes = arms[i].map((v, j) => delta(v, arms[i + 1][j]));
         console.log([cache, field, label].join('/'), '预定至完成 P50 / P95 变化', changes[0], '/', changes[1],
           '原派发 P95 变化', changes[2]);

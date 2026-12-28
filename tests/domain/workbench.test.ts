@@ -18,7 +18,7 @@ test('Workbench persists SDK pins across sessions, extension removal and members
   const dir = await mkdtemp(join(tmpdir(), 'sdk-workbench-'));
   const tokens = { owner: randomUUID(), editor: randomUUID() };
   const env = await localTools();
-  if (process.env.VIBE_NGSPICE_TESTS === '1') {
+  if (process.env.FERAE_NGSPICE_TESTS === '1') {
     assert.ok(env.registry.get('ngspice'), env.reasons.get('ngspice') ?? 'Sandboxed ngspice unavailable');
   }
   const writing = await loadPackage('domain-sdk/examples/writing', env);
@@ -50,7 +50,7 @@ test('Workbench persists SDK pins across sessions, extension removal and members
     await mkdir(path);
     const domain = { schema_version: 1, api_versions: [1], inputs: [media], outputs: [media], tools: [], capabilities: [] };
     await writeFile(join(path, 'plugin.json'), JSON.stringify({
-      $schema: pluginSchema, name, extensions: { 'vibe-domain': domain },
+      $schema: pluginSchema, name, extensions: { 'ferae-domain': domain },
     }));
     return localExtension(await loadPackage(path, env), env.registry);
   }));
@@ -82,7 +82,7 @@ test('Workbench persists SDK pins across sessions, extension removal and members
     assert.deepEqual(Buffer.from(await plotter.download(file)), bytes);
   }
   const info = plugins.find(p => p.id === 'writing')!;
-  assert.equal(info.version, '1.0.0');
+  assert.equal(info.version, '1.0.1');
   assert.equal(info.formats[writing.title], 'text/markdown');
   assert.equal(info.formats['text_stats.output'], 'application/json');
   const csv = await plotter.save({ name: 'table.csv', media: 'text/csv', base: null, content: 'x,y\na,15\nb,21', encoding: 'utf8' });

@@ -11,11 +11,13 @@ import { createServer } from 'node:net';
 import { once } from 'node:events';
 
 const args = process.argv.slice(2);
-assert.ok(args.every(flag => ['--core-only', '--no-compiler', '--worker'].includes(flag)), 'Usage: node scripts/test-backup-restore.mjs [--core-only | --no-compiler] [--worker]');
+assert.ok(args.every(flag => ['--core-only', '--no-compiler', '--worker', '--upgrade'].includes(flag)), 'Usage: node scripts/test-backup-restore.mjs [--core-only | --no-compiler] [--worker] [--upgrade]');
 const split = args.includes('--worker');
+const upgrade = args.includes('--upgrade');
+const dbName = upgrade ? 'vibe' : 'ferae';
 const online = !args.includes('--core-only'), compiler = online && !args.includes('--no-compiler');
 const root = fileURLToPath(new URL('../', import.meta.url));
-const tests = path.join(root, 'work', 'v2-tests');
+const tests = path.join(root, 'work', 'database-tests');
 mkdirSync(tests, { recursive: true, mode: 0o700 });
 const directory = mkdtempSync(path.join(tests, 'ferae-backup-'));
 const project = 'ferae-backup-test-' + randomUUID();
@@ -41,7 +43,7 @@ function run(command, args, input, capture = false) {
 }
 const compose = (args, input, capture) => run('docker', ['compose', '--project-name', project, '--project-directory', root,
   '--env-file', envFile, '-f', composePath, ...args], input, capture);
-const sql = value => compose(['exec', '-T', 'db', 'psql', '-X', '-U', 'vibe', '-d', 'vibe', '-v', 'ON_ERROR_STOP=1', '-At'], value, true);
+const sql = value => compose(['exec', '-T', 'db', 'psql', '-X', '-U', dbName, '-d', dbName, '-v', 'ON_ERROR_STOP=1', '-At'], value, true);
 const server = createServer();
 server.listen(0, '127.0.0.1');
 await once(server, 'listening');
@@ -51,7 +53,11 @@ await once(server, 'close');
 const origin = 'http://localhost:' + port, address = 'http://127.0.0.1:' + port;
 const endpoint = (!environment.DOCKER_CONTEXT && environment.DOCKER_HOST) || run('docker', ['context', 'inspect', '--format', '{{.Endpoints.docker.Host}}'], undefined, true);
 assert.match(endpoint, /^unix:\/\//u, 'The backup exercise requires a local Docker socket');
+// Simulate a deployed configuration without either new identity. Keep the
+// randomized test project fixed even across initialization and recovery.
+if (upgrade) writeFileSync(envFile, `PUBLIC_ORIGIN=${origin}\nWEBAUTHN_RP_ID=localhost\nAPP_PORT=${port}\n`, { mode: 0o600, flag: 'wx' });
 run(process.execPath, ['scripts/init-deploy.mjs', '--origin', origin]);
+assert.equal(readFileSync(envFile, 'utf8').includes('FERAE_POSTGRES_DB=ferae'), !upgrade);
 appendFileSync(envFile, `BACKUP_DIR=${automatic}\nBACKUP_KEEP=1\nBACKUP_MIN_FREE_BYTES=0\n`);
 if (split) appendFileSync(envFile, 'RUN_WORKER=false\n');
 const profiles = [...(split ? ['--profile', 'worker'] : []), ...(compiler ? ['--profile', 'latex'] : []), ...(online ? ['--profile', 'backup'] : [])];
@@ -93,7 +99,7 @@ const fileHash = digest(content);
 const savedSecret = name => digest(readFileSync(path.join(secrets, name)));
 const savedMaster = savedSecret('master_key'), savedPassword = savedSecret('db_password');
 const session = randomBytes(32).toString('base64url');
-const headers = { Origin: origin, Cookie: 'vibe_session=' + session, Connection: 'close' };
+const headers = { Origin: origin, Cookie: (upgrade ? 'vibe_session=' : 'ferae_session=') + session, Connection: 'close' };
 const api = async (route, method = 'GET', body) => {
   const response = await fetch(address + '/api/v1' + route, { method, headers: {
     ...headers, ...(body && !(body instanceof FormData) ? { 'content-type': 'application/json' } : {}),

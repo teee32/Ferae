@@ -67,7 +67,7 @@ export async function bundleStdio(input: StdioLock, cache: string) {
   const tool = { name, entry, runtime: 'node', stdio: true, dependencies };
   files.set('plugin.json', Buffer.from(JSON.stringify({
     $schema: pluginSchema, name, version: root.version,
-    extensions: { 'vibe-execution': { schema_version: 1, tools: [tool] } },
+    extensions: { 'ferae-execution': { schema_version: 1, tools: [tool] } },
   })));
   const { zip, ...facts } = await verifiedArchive(files, 'node', true);
   return { zip, review: {

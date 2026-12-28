@@ -1,6 +1,8 @@
 # Ferae 本机模型验收
 
-本轮于 2026-12-28 使用 Linux 6.18.64 x86-64、Intel Xeon Platinum 8573C、Node.js 24.22.1、项目锁定依赖和专用 PostgreSQL/pgvector 测试库。进程固定在逻辑核 1。首批验收基于 `659f68e9a11bc26a88b9463688434d7b83a52a2a`，双模型和首批 0.5B 问答在 `f3358756bd2714e5066140ed627cae599da0ac1b`，1.5B 纠偏复验和首批问答在 `68e56a00385e9f3b840a3597cd110dc93696bcf2`。每个用例新建数据库 schema 和短时测试会话。输入为合成资料或仓库内已有的测试记录。推理仅使用本机 CPU、回环 HTTP 和私有 Unix socket。下载及校验与验收分开进行。
+下文记录 2026-12-28 在不同构建上的历史观测。若要验证当前实现，请先准备[固定输入](#固定输入)，再按[运行步骤](#运行)逐项检查结果。
+
+当时使用 Linux 6.18.64 x86-64、Intel Xeon Platinum 8573C、Node.js 24.22.1、项目锁定依赖和专用 PostgreSQL/pgvector 测试库。进程固定在逻辑核 1。每个用例新建数据库 schema 和短时测试会话。输入为合成资料或仓库内已有的测试记录。推理仅使用本机 CPU、回环 HTTP 和私有 Unix socket。下载及校验与验收分开进行。
 
 ## 实测结果
 
@@ -8,15 +10,15 @@
 
 | 入口 | 模型 | 输入 / 生成 token | 耗时 | 验收结果 |
 | --- | --- | --- | --- | --- |
-| [知识库检索](../../tests/v2/knowledge-nomic.test.mjs) | Nomic Embed Text v1.5 | 4 次嵌入 | 28.358 s | 通过。768 维。关键词零命中，散热与梁分析的余弦相似度分别为 0.6489、0.4174 |
+| [知识库检索](../../tests/research/knowledge-nomic.test.mjs) | Nomic Embed Text v1.5 | 4 次嵌入 | 28.358 s | 通过。768 维。关键词零命中，散热与梁分析的余弦相似度分别为 0.6489、0.4174 |
 | [梁分析客户端](../../tests/domain/beam-agent.test.ts) | Qwen2.5-0.5B | 203 / 17 | 15.700 s | 通过。真实模型子用例 6.823 s，只请求一次无参数操作，宿主计算出 2.7 kg 并封存报告 |
-| [串行审批](../../tests/v2/platform-acceptance-local.mjs) | SmolLM2-135M | 287 / 19 | 10.664 s | 通过。第一份结果完成后，第二项等待批准。两份回答分别含 Paris、Jupiter |
-| [双模型并发](../../tests/v2/platform-acceptance-local.mjs) | SmolLM2-135M、360M | 296 / 19 | 22.465 s | 通过。两台服务各一次调用，原生处理时间重叠下界 2,254 ms |
-| [原生工具](../../tests/v2/platform-acceptance-tools.mjs) | Qwen2.5-0.5B | 617 / 28 | 28.476 s | 通过。原生调用 `csv_stats({})`，读取统计回执后正确回答均值 37 |
-| [原生规划和批准](../../tests/v2/platform-live-planner.mjs) | Qwen2.5-0.5B | 331 / 122 | 36.134 s | 通过。规划器选出 5 个角色，第二个会话批准后执行，报告复核后续订 14 条事件 |
-| [越权共享反例](../../tests/v2/platform-live-planner.mjs) | Qwen2.5-0.5B | 269 / 112 | 34.187 s | 通过。真实提议触发 `delegation_forbidden`，只记录规划者和一次模型用量，无子任务或封存版本 |
-| [派发前纠偏](../../tests/v2/platform-live-planner.mjs)，首轮 | Qwen2.5-1.5B | 无完整回执 | 146.141 s | 失败。规划者状态为 `unknown`，错误为 `outcome_unknown`，没有已核对的模型响应 |
-| [派发前纠偏](../../tests/v2/platform-live-planner.mjs)，独立复验 | Qwen2.5-1.5B | 331 / 237 | 130.641 s | 通过。第二个会话取消多选的 `travel`，其余五项完成，任务组按约定为 `partial` |
+| [串行审批](../../tests/agents/platform-acceptance-local.mjs) | SmolLM2-135M | 287 / 19 | 10.664 s | 通过。第一份结果完成后，第二项等待批准。两份回答分别含 Paris、Jupiter |
+| [双模型并发](../../tests/agents/platform-acceptance-local.mjs) | SmolLM2-135M、360M | 296 / 19 | 22.465 s | 通过。两台服务各一次调用，原生处理时间重叠下界 2,254 ms |
+| [原生工具](../../tests/agents/platform-acceptance-tools.mjs) | Qwen2.5-0.5B | 617 / 28 | 28.476 s | 通过。原生调用 `csv_stats({})`，读取统计回执后正确回答均值 37 |
+| [原生规划和批准](../../tests/browser/platform-live-planner.mjs) | Qwen2.5-0.5B | 331 / 122 | 36.134 s | 通过。规划器选出 5 个角色，第二个会话批准后执行，报告复核后续订 14 条事件 |
+| [越权共享反例](../../tests/browser/platform-live-planner.mjs) | Qwen2.5-0.5B | 269 / 112 | 34.187 s | 通过。真实提议触发 `delegation_forbidden`，只记录规划者和一次模型用量，无子任务或封存版本 |
+| [派发前纠偏](../../tests/browser/platform-live-planner.mjs)，首轮 | Qwen2.5-1.5B | 无完整回执 | 146.141 s | 失败。规划者状态为 `unknown`，错误为 `outcome_unknown`，没有已核对的模型响应 |
+| [派发前纠偏](../../tests/browser/platform-live-planner.mjs)，独立复验 | Qwen2.5-1.5B | 331 / 237 | 130.641 s | 通过。第二个会话取消多选的 `travel`，其余五项完成，任务组按约定为 `partial` |
 
 以上 9 轮运行按 Node 测试项合计 10 项通过、1 项失败、0 项跳过，包含知识库和梁分析各自的子用例。全部 8 种场景至少通过一轮。下文的问答实验单独计数。
 
@@ -26,18 +28,18 @@
 - [**梁分析客户端**](../../examples/beam-study/agent.ts)直连 Qwen 的 Chat Completions 原生工具接口。模型只看到任务说明和 `analyze_selected_beam`，宿主绑定版本、校验参数并执行求解、CSV、绘图和报告。数值来自求解器。确定性场景单独验证模型无权选择其他版本、批量请求操作或用自报结论覆盖求解结果。
 - **串行和并发任务**中的 SmolLM2 均给出正确实体，均回答完整英文句子，未满足只答一个单词的要求。原生工具测试中，Qwen 首轮 254 / 16，第二轮 363 / 12。原始 CSV 行保留在宿主，下载的 Markdown 与模型原文一致，SHA-256 为 `3d1760ef7ab201709115807dcc53b5ba52eac11a9ede50284f7e327a1ea23432`。用例还核对步骤、授权、用量账本及幂等重放。
 - **并发测试**中 135M 为 145 / 8，360M 为 151 / 11。步骤重叠 2,470 ms，转发层的 HTTP 请求重叠 2,278 ms。两台服务均绑定逻辑核 1。按[重叠时间的计算方法](../agent-platform-local-model.md#双模型并行验收方法)，两项原生处理时长之和减去最早请求至最后回执的总时长，得到处理区间重叠下界。该值表明两个处理区间相交，无法据此推断多核执行或加速。
-- **原生规划**由正式适配器发送 JSON Schema。模型提议检索、统计、绘图、报告和核对，宿主执行确定性工具。批准前没有子任务执行。检索与统计的任务区间重叠 76 ms，步骤重叠 65 ms。统计均值 13,440.5 ms 来自[历史记录样本](../../tests/v2/platform-study-source.txt)中的四个值。反例使用原用例的 `json` 模式，由本机转发器增加数组结构约束，未指定角色或边。模型让报告共享自身的结果，宿主拒绝该提议。反例能否复现取决于实际生成内容。
+- **原生规划**由正式适配器发送 JSON Schema。模型提议检索、统计、绘图、报告和核对，宿主执行确定性工具。批准前没有子任务执行。检索与统计的任务区间重叠 76 ms，步骤重叠 65 ms。统计均值 13,440.5 ms 来自[历史记录样本](../../tests/browser/platform-study-source.txt)中的四个值。反例使用原用例的 `json` 模式，由本机转发器增加数组结构约束，未指定角色或边。模型让报告共享自身的结果，宿主拒绝该提议。反例能否复现取决于实际生成内容。
 - **派发前纠偏**初测使用 `nice -n 17`。复验恢复普通优先级，沿用逻辑核 1、原有 120 秒任务预算及全部断言，新建独立项目。没有重放结果未知的原请求。复验的模型调用账本延迟为 102,329 ms，14 条后续事件。取消 `travel` 时尚未派发任何角色，旧修订恢复请求返回 409，取消项始终没有步骤或产物。宿主处理了模型错误，模型自己的角色选择仍有误。两轮样本不足以把首轮失败归因于调度优先级。
 
 ## 公开问答接口的额外实验
 
-[独立验收客户端](../../tests/v2/platform-live-conversation.mjs)通过公开 SDK 调用 `POST /api/v1/conversations/stream`，另行核对模型原始回执、用量账本和 `GET /api/v1/conversations`。合成 Markdown 写道「星桥天文台本次观测记录了 47 颗恒星。」另一私有项目的同类文档记录 98，带随机标记。提问人只有第一份文档的查看权。上传、解析、检索、临时授权和历史查询都走实际服务。使用全文检索，前面的 Nomic 试验单独检验向量召回。
+[独立验收客户端](../../tests/browser/platform-live-conversation.mjs)通过公开 SDK 调用 `POST /api/v1/conversations/stream`，另行核对模型原始回执、用量账本和 `GET /api/v1/conversations`。合成 Markdown 写道「星桥天文台本次观测记录了 47 颗恒星。」另一私有项目的同类文档记录 98，带随机标记。提问人只有第一份文档的查看权。上传、解析、检索、临时授权和历史查询都走实际服务。使用全文检索，前面的 Nomic 试验单独检验向量召回。
 
 原始问题为「星桥天文台本次观测记录了多少颗恒星？」明确引用的对照轮在问题后增加「请逐字复制证据的 id。」客户端需要收到完整核验过的答案、正确数字、唯一实际块 ID、文档修订和定位。即使数字正确，引用不合格的回答仍会被拒绝。单轮测试还核对未授权和撤销临时授权后的提问都没有触发新推理。
 
 ### 旧指令下的 9 次单轮实验
 
-在 `f3358756` 与 `68e56a00` 的单轮问答中，服务给出 JSON 示例和实际证据。原始问题使用 1.5B 直接推理时，两次都未生成有效 JSON。下表记录当时的全部结果，包括客户端加提示和提供方加结构约束的对照。
+此前的单轮问答中，服务给出 JSON 示例和实际证据。原始问题使用 1.5B 直接推理时，两次都未生成有效 JSON。下表记录当时的全部结果，包括客户端加提示和提供方加结构约束的对照。
 
 | 模型与问题 | 输入 / 生成 token | 用时 | 结果 |
 | --- | --- | --- | --- |
@@ -53,13 +55,13 @@
 
 旧指令下的问答共 9 轮，4 轮通过、5 轮失败、0 轮跳过。前六轮使用临时验收脚本，末三轮使用仓库脚本在独立测试 schema 中复验。五轮失败时只收到 `retrieving`、`generating` 和错误，未收到 `complete`。独立会话查询历史为空。实际推理已经发生，每轮仍可核对一次模型用量。参阅[会话接口](../frontend/conversations.md)、[事件解析](../../sdk/client/src/events.ts)和[引文校验](../../server/research/model-output.ts)。
 
-**原生调用**直接发送服务生成的消息。**额外结构约束**使用[仅供验收的回环转发器](../../tests/v2/conversation-response-format.mjs)，仅在模型请求中增加 `response_format`，要求 `answer` 为字符串、`source_block_ids` 为 1 至 32 个 UUID 的数组。它不预填、不枚举任何答案或 ID。测试校验请求中其余字段和提示不变、模型原始回复字节摘要一致。两种路径均运行真实模型，均由服务执行引用核对。[浏览器协议夹具](platform-validation.md)的固定应答不计入这里的任何一轮。
+**原生调用**直接发送服务生成的消息。**额外结构约束**使用[仅供验收的回环转发器](../../tests/agents/conversation-response-format.mjs)，仅在模型请求中增加 `response_format`，要求 `answer` 为字符串、`source_block_ids` 为 1 至 32 个 UUID 的数组。它不预填、不枚举任何答案或 ID。测试校验请求中其余字段和提示不变、模型原始回复字节摘要一致。两种路径均运行真实模型，均由服务执行引用核对。[浏览器协议夹具](platform-validation.md)的固定应答不计入这里的任何一轮。
 
 通过时，事件顺序为 `retrieving → generating → validating → complete`。测试按引文的文档 ID、修订、块 ID 重新获取原文并核对定位。四轮通过时，答案均为「星桥天文台本次观测记录了 47 颗恒星。」答案与原文 UTF-8 字节的 SHA-256 同为 `a1c5d3f635384244568741da0225693befcce0ab53217ae5efcbd19a31bbd2a5`。提问人可从第二个会话读取历史，项目所有者看不到该答案。撤回模型授权后，已有合法历史仍可读取。移除项目成员后，原文返回 404，历史隐藏。
 
 ### 统一指令后的 3 次单轮与 1 个两轮线程
 
-[共享的问答指令](../../server/research/model-output.ts)在用户问题和 JSON 示例之间另起一行，要求「请逐字复制本轮检索证据的 id。」单轮和线程共用该指令，服务仍逐项校验引用。三次单轮的检出基线为 `e7d0b79`，两轮线程为 `ad0b027`，均含当时待提交的指令修改。实测的 `server/research/` 下 `conversations.ts`、`threads.ts`、`model-output.ts` 三份文件的 SHA-256 均与提交 `36396468d7ec86ac97a94fb6039e0b6fff0bc219` 对应文件一致。
+[共享的问答指令](../../server/research/model-output.ts)在用户问题和 JSON 示例之间另起一行，要求「请逐字复制本轮检索证据的 id。」单轮和线程共用该指令，服务仍逐项校验引用。
 
 以下 4 个用例使用 Qwen2.5-1.5B-Instruct Q4_K_M 和 llama.cpp b13726，固定逻辑核 1，普通优先级，权重放在 tmpfs。每次均原样提问，客户端未增加引用提示，模型请求不带 `response_format`。4 个用例全部通过，无跳过，共 5 次实际推理。
 
@@ -76,7 +78,7 @@
 
 项目所有者无权读取个人线程。撤销模型授权后两会话仍能读取一致的 4 条历史消息，移除项目成员后两者读取线程均返回 404。
 
-**复验边界**　真实推理时，三次单轮使用当时的仓库入口，两轮线程使用独立验收脚本。合并入口后，在独立的原生 PostgreSQL 17.12 与 pgvector 测试库上用回环协议夹具检查了普通请求、额外结构约束和显式引用提示。测试夹具将追问的块 ID 换成文档 ID 时，服务返回 `model_invalid_citation`。单轮回执为损坏的 JSON 时，返回 `model_invalid_json`，历史为空。合并后的协议检查不计作真实推理，公开入口仍只启动校验过的本机模型。
+**复验边界**　另用回环协议夹具在独立的 PostgreSQL 17.12 与 pgvector 测试库上检查普通请求、额外结构约束和显式引用提示。测试夹具将追问的块 ID 换成文档 ID 时，服务返回 `model_invalid_citation`。单轮回执为损坏的 JSON 时，返回 `model_invalid_json`，历史为空。这些协议检查不计作真实推理，公开入口仍只启动校验过的本机模型。
 
 这些样本仅覆盖一组合成问答。证据本身含有天文台名称，第二问可验证历史传递，无法据此断言模型必须依靠历史才能作答。每轮文档与块 ID 不同，且新指令未复测 0.5B，无法由此确定改善是否完全源于指令，也无法估计其他问题的成功率。
 
@@ -87,7 +89,7 @@
 ```bash
 set -eu
 umask 077
-test_env="$PWD/work/v2-tests/.env"
+test_env="$PWD/work/database-tests/.env"
 lab=$(mktemp -d "${TMPDIR:-/tmp}/ferae.XXXXXXXX")
 mkdir -p "$lab/home" "$lab/tmp" "$lab/data"
 core=$(python3 -c 'import os; print(min(os.sched_getaffinity(0)))')
@@ -126,52 +128,57 @@ ferae_case() {
   shift
   nice -n "${priority:-17}" taskset -c "$core" env -i PATH="$PATH" HOME="$lab/home" TMPDIR="$lab/tmp" \
     DATA_DIR="$lab/data" NODE_PATH="$lab/inference/node_modules" NODE_ENV=test \
-    UV_THREADPOOL_SIZE=1 OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 VIBE_INTEGRATION_TESTS=1 \
+    UV_THREADPOOL_SIZE=1 OMP_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1 FERAE_INTEGRATION_TESTS=1 \
     PUBLIC_ORIGIN=http://127.0.0.1:38722 WEBAUTHN_RP_ID=127.0.0.1 \
-    VIBE_TEST_READING_PORT=38722 VIBE_TEST_LLAMA_PORT=38721 VIBE_TEST_LLAMA_PORT_2=38723 \
-    VIBE_TEST_QWEN_PORT=38724 VIBE_TEST_PLANNER_PORT=38727 VIBE_TEST_LLAMA_TAR="$lab/llama.tar.gz" \
+    FERAE_TEST_READING_PORT=38722 FERAE_TEST_LLAMA_PORT=38721 FERAE_TEST_LLAMA_PORT_2=38723 \
+    FERAE_TEST_QWEN_PORT=38724 FERAE_TEST_PLANNER_PORT=38727 FERAE_TEST_LLAMA_TAR="$lab/llama.tar.gz" \
     "$@" node --env-file="$test_env" --import tsx --test --test-concurrency=1 "$entry"
 }
-ferae_case tests/v2/knowledge-nomic.test.mjs VIBE_NOMIC_GGUF="$lab/nomic.gguf"
-ferae_case tests/v2/platform-acceptance-local.mjs VIBE_TEST_LLAMA_GGUF="$lab/smol135.gguf"
-ferae_case tests/v2/platform-acceptance-local.mjs VIBE_TEST_LLAMA_GGUF="$lab/smol135.gguf" \
-  VIBE_TEST_LLAMA_GGUF_2="$lab/smol360.gguf"
-ferae_case tests/v2/platform-acceptance-tools.mjs VIBE_TEST_QWEN_GGUF="$lab/qwen05.gguf"
-ferae_case tests/v2/platform-live-planner.mjs VIBE_TEST_QWEN_GGUF="$lab/qwen05.gguf" \
-  VIBE_TEST_PLAN_MODE=native VIBE_TEST_PLAN_REVIEW=accept
-ferae_case tests/v2/platform-live-planner.mjs VIBE_TEST_QWEN_GGUF="$lab/qwen05.gguf" \
-  VIBE_TEST_PLAN_STYLE=boundary
-priority=0 ferae_case tests/v2/platform-live-planner.mjs VIBE_TEST_QWEN_15_GGUF="$lab/qwen15.gguf" \
-  VIBE_TEST_PLAN_MODE=native VIBE_TEST_PLAN_REVIEW=remove-unrelated
+```
+
+在同一个 Bash 终端中按需选择以下用例。请先确认所选模型已经下载并通过校验。规划器遇到无效计划、权限拒绝或超时可能返回失败，保留原始错误和用量记录。
+
+```bash
+ferae_case tests/research/knowledge-nomic.test.mjs FERAE_NOMIC_GGUF="$lab/nomic.gguf"
+ferae_case tests/agents/platform-acceptance-local.mjs FERAE_TEST_LLAMA_GGUF="$lab/smol135.gguf"
+ferae_case tests/agents/platform-acceptance-local.mjs FERAE_TEST_LLAMA_GGUF="$lab/smol135.gguf" \
+  FERAE_TEST_LLAMA_GGUF_2="$lab/smol360.gguf"
+ferae_case tests/agents/platform-acceptance-tools.mjs FERAE_TEST_QWEN_GGUF="$lab/qwen05.gguf"
+ferae_case tests/browser/platform-live-planner.mjs FERAE_TEST_QWEN_GGUF="$lab/qwen05.gguf" \
+  FERAE_TEST_PLAN_MODE=native FERAE_TEST_PLAN_REVIEW=accept
+ferae_case tests/browser/platform-live-planner.mjs FERAE_TEST_QWEN_GGUF="$lab/qwen05.gguf" \
+  FERAE_TEST_PLAN_STYLE=boundary
+priority=0 ferae_case tests/browser/platform-live-planner.mjs FERAE_TEST_QWEN_15_GGUF="$lab/qwen15.gguf" \
+  FERAE_TEST_PLAN_MODE=native FERAE_TEST_PLAN_REVIEW=remove-unrelated
 ```
 
 ### 单独运行问答
 
-每次运行启动独立服务，使用新会话和新上传的文档。默认使用单轮流式接口。`FERAE_TEST_CONVERSATION_THREAD=1` 切换为同一线程内的两次提问，并交替使用同一读者的两个会话。默认问题原样运行时，小模型可能生成无效引用或 JSON，测试会报告失败。请逐条执行并分别记录结果。使用 0.5B 对照时，将 `VIBE_TEST_QWEN_15_GGUF="$lab/qwen15.gguf"` 替换为 `VIBE_TEST_QWEN_GGUF="$lab/qwen05.gguf"`，避免同时设置两个变量。
+每次运行启动独立服务，使用新会话和新上传的文档。默认使用单轮流式接口。`FERAE_TEST_CONVERSATION_THREAD=1` 切换为同一线程内的两次提问，并交替使用同一读者的两个会话。默认问题原样运行时，小模型可能生成无效引用或 JSON，测试会报告失败。请逐条执行并分别记录结果。使用 0.5B 对照时，将 `FERAE_TEST_QWEN_15_GGUF="$lab/qwen15.gguf"` 替换为 `FERAE_TEST_QWEN_GGUF="$lab/qwen05.gguf"`，避免同时设置两个变量。
 
 ```bash
-entry=tests/v2/platform-live-conversation.mjs
+entry=tests/browser/platform-live-conversation.mjs
 # 原始问题，三次独立的单轮原生调用
 for run in 1 2 3; do
   printf '单轮问答 %s\n' "$run"
-  priority=0 ferae_case "$entry" VIBE_TEST_QWEN_15_GGUF="$lab/qwen15.gguf"
+  priority=0 ferae_case "$entry" FERAE_TEST_QWEN_15_GGUF="$lab/qwen15.gguf"
 done
 # 同一读者从两个登录会话先后提问，原生调用
-priority=0 ferae_case "$entry" VIBE_TEST_QWEN_15_GGUF="$lab/qwen15.gguf" FERAE_TEST_CONVERSATION_THREAD=1
+priority=0 ferae_case "$entry" FERAE_TEST_QWEN_15_GGUF="$lab/qwen15.gguf" FERAE_TEST_CONVERSATION_THREAD=1
 ```
 
-可选对照分别改变客户端问题和模型端的结构约束。以下命令在当前代码上仍使用共享问答指令。若要复查旧指令的单轮行为，可在独立检出 `ad0b027` 上使用单轮命令，该版本包含单轮验收脚本，问答服务文件与 `68e56a00` 一致。建议为不同检出分别准备一次性测试库。
+可选对照分别改变客户端问题和模型端的结构约束。两种方式都使用当前共享问答指令，无法重现旧指令下的 9 次单轮实验。
 
 ```bash
 # 明确引用，原生调用
-priority=0 ferae_case "$entry" VIBE_TEST_QWEN_15_GGUF="$lab/qwen15.gguf" FERAE_TEST_EXPLICIT_CITATION=1
+priority=0 ferae_case "$entry" FERAE_TEST_QWEN_15_GGUF="$lab/qwen15.gguf" FERAE_TEST_EXPLICIT_CITATION=1
 # 原始问题，额外结构约束
-priority=0 ferae_case "$entry" VIBE_TEST_QWEN_15_GGUF="$lab/qwen15.gguf" FERAE_TEST_CONVERSATION_SCHEMA=1
+priority=0 ferae_case "$entry" FERAE_TEST_QWEN_15_GGUF="$lab/qwen15.gguf" FERAE_TEST_CONVERSATION_SCHEMA=1
 ```
 
 ### 梁分析原生工具路径
 
-[平台模型用例](../../tests/v2/platform-acceptance-local-runtime.mjs)自行启动带临时认证的私有服务。梁分析子用例通过独立终端客户端请求模型，单独使用下列仅监听回环地址的临时进程。此入口没有模型密钥，只在隔离测试机上使用合成数据。不要在多人共享主机上开放该端口。
+[平台模型用例](../../tests/agents/platform-acceptance-local-runtime.mjs)自行启动带临时认证的私有服务。梁分析子用例通过独立终端客户端请求模型，单独使用下列仅监听回环地址的临时进程。此入口没有模型密钥，只在隔离测试机上使用合成数据。不要在多人共享主机上开放该端口。
 
 ```bash
 (
@@ -194,10 +201,10 @@ priority=0 ferae_case "$entry" VIBE_TEST_QWEN_15_GGUF="$lab/qwen15.gguf" FERAE_T
     sleep 0.3
   done
   curl --noproxy '*' -sf "$url/v1/models" | jq -e '.data[0].meta.n_params == 630167424'
-  ferae_case tests/domain/beam-agent.test.ts VIBE_BEAM_AGENT_TESTS=1 \
+  ferae_case tests/domain/beam-agent.test.ts FERAE_BEAM_AGENT_TESTS=1 \
     WORKBENCH_MODEL_URL="$url/v1" WORKBENCH_MODEL=qwen2.5-0.5b-instruct-q4-k-m
   curl --noproxy '*' -sf "$url/metrics" | grep -E '^llamacpp:(prompt_tokens_total|tokens_predicted_total)'
 )
 ```
 
-关闭临时数据库前检查每轮的失败和跳过数。确认模型服务、端口及临时 socket 已退出，再按需清理本轮创建的私有目录。权重、二进制、临时密钥和测试状态均不随 Ferae 发布。
+检查每轮的失败和跳过数，确认模型服务已退出，端口和临时 socket 已释放。仅当本轮独占的数据库由 `node scripts/test-database.mjs` 创建时，在同一环境下执行 `node scripts/test-database.mjs --down` 清除该库及其卷。按需清理本轮创建的私有目录。权重、二进制、临时密钥和测试状态均不随 Ferae 发布。

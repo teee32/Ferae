@@ -1,6 +1,6 @@
 # 保险箱、模型配置和执行授权
 
-先完成[正式登录](authentication.md)，再创建或解锁保险箱。**登录、解密和允许后端调用模型是三次独立决定。** 本文代码使用 `@ferae/client` 1.0.0，路径均相对 `/api/v1`。SDK 安装和发行见[接入说明](../sdk/README.md)。准确请求与响应见 [OpenAPI](../openapi.json)。
+先完成[正式登录](authentication.md)，再创建或解锁保险箱。**登录、解密和允许后端调用模型是三次独立决定。** 本文代码使用 `@ferae/client` 1.0.1，路径均相对 `/api/v1`。SDK 安装和发行见[接入说明](../sdk/README.md)。准确请求与响应见 [OpenAPI](../openapi.json)。
 
 ## 页面要区分的对象
 

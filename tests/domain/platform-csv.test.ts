@@ -7,7 +7,7 @@ import type { Action, Block, Target } from '../../domain-sdk/platform/index.js';
 const source = await readFile('domain-sdk/examples/isolated-csv/ui/main.js', 'utf8');
 const normalized = 'day,count\nA,8\nB,27\n';
 
-// Inspect only the checked-in example's protocol calls. Reading, browser
+// Inspect only the checked-in example's protocol calls. Ferae, browser
 // isolation and the real plot tool are exercised by platform-frontend.e2e.ts.
 async function editor(raw: string) {
   let action!: (event: Action) => Promise<void>;
@@ -16,7 +16,7 @@ async function editor(raw: string) {
   const picks: string[] = [];
   const saves: (Target & { text: string })[] = [];
   const inputs: string[][] = [];
-  const Vibe = {
+  const Ferae = {
     ready: Promise.resolve({ canWrite: true, locale: 'zh-CN', tools: [{ tool: 'plot_csv', version: '1', environment: 'local' }] }),
     render: (view: Block[]) => { blocks = structuredClone(view); },
     onAction: (handler: typeof action) => { action = handler; },
@@ -38,7 +38,7 @@ async function editor(raw: string) {
       throw new Error('user_denied');
     },
   };
-  await runInNewContext(source, { Vibe });
+  await runInNewContext(source, { Ferae });
   function text() {
     for (const block of blocks) if (block.type === 'textarea') return block.value;
     assert.fail('Missing CSV field');

@@ -3,7 +3,7 @@
   "encoding": "utf-8",
   "ferae": {
     "contract": "../openapi.json",
-    "version": "2.1.0",
+    "version": "2.1.1",
     "channels": {
       "GET /api/v1/jobs/{id}/events": {
         "operationId": "get_jobs__id_events",
@@ -73,6 +73,60 @@
         "events": {
           "run": {
             "$ref": "../openapi.json#/paths/~1api~1v1~1runs~1{id}/get/responses/200/content/application~1json/schema"
+          },
+          "complete": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "status": {
+                "type": "string",
+                "enum": [
+                  "succeeded",
+                  "failed",
+                  "cancelled"
+                ]
+              }
+            },
+            "required": [
+              "id",
+              "status"
+            ],
+            "additionalProperties": true
+          },
+          "error": {
+            "type": "object",
+            "properties": {
+              "code": {
+                "type": "string"
+              },
+              "message": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "code",
+              "message"
+            ],
+            "additionalProperties": true
+          }
+        }
+      },
+      "GET /api/v1/memory/jobs/{id}/events": {
+        "operationId": "get_memory_jobs__id_events",
+        "mode": "snapshot",
+        "resume": {
+          "header": "Last-Event-ID",
+          "query": "cursor",
+          "precedence": "header",
+          "type": "decimal_string"
+        },
+        "id_field": "event_cursor",
+        "replay_terminal": true,
+        "events": {
+          "memory_job": {
+            "$ref": "../openapi.json#/paths/~1api~1v1~1memory~1jobs~1{id}/get/responses/200/content/application~1json/schema"
           },
           "complete": {
             "type": "object",

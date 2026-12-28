@@ -1,21 +1,20 @@
 # Durable import pipeline scale verification
 
-The table below records the historical three-run experiment at `50cf425492aa04f323254e9be5562cfd310815a6`. Running the same workload on Ferae produces a new report. For current paired measurements see the [processing matrix](processing-matrix.md) and [performance report](architecture/performance.md).
+For the same-input TypeScript/Rust comparison on a current checkout, start with `--processors compare`. The table below records a separate three-run, Rust-only observation. See also the [processing matrix](processing-matrix.md) and [service measurements](architecture/performance.md).
 
 This experiment exercises real upload assembly, durable research jobs, parsing, atomic source publication, structure and lexical enrichment for a synthetic Markdown library. It does not populate documents or source blocks directly with SQL. It is a functional scale and recovery experiment for one selected processor configuration, not a three-arm language performance comparison.
 
 ## Reproduction and boundaries
 
-Use a dedicated local PostgreSQL test database and the workspace-built release worker. The example follows the [test database setup](backend-developer-guide.md) with Docker Compose. Use Node 24 and the [locked Rust toolchain](../rust-toolchain.toml) in a clean shell. Remove inherited database, credential and processor overrides. The driver uses `VIBE_*` test settings and the server prefers any explicit `FERAE_*` setting. No model credentials are needed.
+Use the [Linux prerequisites](processing-matrix.md) and a clean checkout. Keep more than 3 GiB free for the benchmark and reserve additional space for PostgreSQL. The disposable runner creates its own database and uses no application credentials.
 
 ```sh
 npm ci
-node scripts/test-v2-db.mjs
 cargo build --release --locked --workspace
-VIBE_INTEGRATION_TESTS=1 node --env-file=work/v2-tests/.env \
-  --import ./scripts/env-test.mjs --import tsx scripts/benchmark-import-scale.ts \
-  --processors rust --files 1000 --repeats 3
+bash scripts/verify-local-load.sh scale --processors compare --files 1000 --repeats 3
 ```
+
+The driver alternates arm order, fixes both slot limits at one and verifies equal corpus hashes. Use `--files 10 --repeats 1` for a small check. The default report is `work/benchmarks/import-scale/report.json`. Save each report or choose a separate `--report` path.
 
 Each repetition creates a fresh process, isolated database schema and managed-file directory. The same deterministic input generator creates 1,000 separate Markdown files, each with 100 source blocks. Files include Chinese and emoji; content differs by file and block ordinal. The report retains input checksums, byte counts, application/runtime source identities, worker digest and processor configuration. Schema and managed files are removed after verification, including on a handled failure. Existing library data is never used.
 
@@ -31,7 +30,7 @@ The parent samples the application and its processor descendants through Linux `
 
 ## Results
 
-All **three full-scale Rust repetitions passed** on 2026-11-17 UTC at application commit `50cf425492aa04f323254e9be5562cfd310815a6`. The [recorded results](processing-import-scale-results.json) retain every repetition, resource counter, stage median/P95 and input/source digest. A smaller calibration was run beforehand and is excluded from these three samples.
+All **three full-scale Rust repetitions passed** on 2026-11-17 UTC. An earlier calibration run is excluded.
 
 Each repetition processed **1,000 files / 110,600,000 original bytes / 100,000 source blocks**, completed 1,000 parse plus 2,000 structure/lexical jobs, and verified every original hash, source ID and exact index fingerprint. Each recovered one interrupted active attempt, retried one cancelled upload and rejected/retransmitted one bad chunk. There were no unexpected upload or durable-job failures and no paid jobs. Maximum observed concurrency was two active uploads and one running batch job. Cleanup released all reserved bytes and removed all three isolated schemas and their data directories; no benchmark/worker process remained.
 

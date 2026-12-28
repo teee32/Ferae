@@ -10,7 +10,7 @@ import { parseEpubFile } from '../processing/epub.js';
 import { decodeSource, parseSource, sourceFiles } from './sources.js';
 import type { ParsedBlock, Revision } from './types.js';
 
-export const PARSER_VERSION = 'vibe-native-1';
+export { NATIVE_PARSER as PARSER_VERSION } from '../processing/config.js';
 
 /** Load a revision only within its owning document. */
 export async function getRevision(documentId: string, revisionId?: string): Promise<Revision> {

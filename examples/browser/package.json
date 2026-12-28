@@ -1,11 +1,13 @@
 {
   "name": "@ferae/browser-examples",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "private": true,
+  "license": "Apache-2.0",
+  "repository": { "type": "git", "url": "git+https://github.com/1GggG1/Ferae.git", "directory": "examples/browser" },
   "description": "Standalone Ferae API v1 examples for browsers, fetch and curl",
   "type": "module",
   "engines": { "node": ">=24" },
-  "files": ["public/", "serve.mjs", "probe.mjs", "http.sh"],
+  "files": ["NOTICE", "public/", "serve.mjs", "probe.mjs", "http.sh"],
   "bin": {
     "ferae-examples": "serve.mjs",
     "ferae-probe": "probe.mjs"

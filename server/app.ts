@@ -3,6 +3,7 @@ import { product, contractVersion } from './product.js';
 import { registerClientOrigins } from './client-origins.js';
 import { registerExternal } from './external/routes.js';
 import { registerProvenance } from './provenance/routes.js';
+import { registerMemory } from './memory/routes.js';
 import { registerKnowledge } from './knowledge/routes.js';
 import { registerConstraints } from './constraints/routes.js';
 import { registerPlatform } from './platform/routes.js';
@@ -21,7 +22,7 @@ import { join } from 'node:path';
 import { config } from './config.js';
 import { db } from './db.js';
 import { HttpError } from './errors.js';
-import { registerAuth, requireUser } from './auth.js';
+import { registerAuth, requireUser, SESSION_COOKIE } from './auth.js';
 import { registerLibrary } from './routes/library.js';
 import { registerCredentials } from './credentials/routes.js';
 import { registerWorkflows } from './research/workflows/routes.js';
@@ -99,7 +100,7 @@ export async function createApp(options: { agentWorker?: boolean; executorWorker
       servers: [{ url: config.publicOrigin }],
       components: { schemas: documentedSchemas(schemas), securitySchemes: {
         externalBearer: { type: 'http', scheme: 'bearer', description: 'Scoped delegated client token. Valid only at /api/v1/external/call and /api/v1/external/mcp.' },
-        session: { type: 'apiKey', in: 'cookie', name: 'vibe_session', description: 'HttpOnly, SameSite=Strict. Use credentials: include from a trusted same-site client.' },
+        session: { type: 'apiKey', in: 'cookie', name: SESSION_COOKIE, description: 'HttpOnly, SameSite=Strict. Use credentials: include from a trusted same-site client. Native clients should use a cookie jar, including across upgrades.' },
       } },
       security: [{ session: [] }],
     },
@@ -133,6 +134,7 @@ export async function createApp(options: { agentWorker?: boolean; executorWorker
   await registerHandoff(app);
   await registerProvenance(app);
   await registerKnowledge(app);
+  await registerMemory(app);
   await registerConstraints(app);
   await registerExternal(app,options.executors ?? []);
   registerReviews(app);

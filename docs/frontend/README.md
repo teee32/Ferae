@@ -2,7 +2,7 @@
 
 Ferae 是可自托管的研究、知识与 AI 工作平台。应用通过版本化 API 管理资料、运行任务和核对证据。可以用原生浏览器、任意界面框架或其他语言实现自己的客户端。接入时需要可信的服务地址、公开契约、正常登录方式，以及可选的 SDK。
 
-**[从空环境开始](quick-start.md)**　·　**[交给 AI 编程代理](AI-INTEGRATION.md)**　·　**[查公开 API](../api/README.md)**　·　**[运行独立示例](../../examples/browser/README.md)**
+**[从空环境开始](quick-start.md)**　·　**[从 1.0.0 升级](upgrade-1.0.1.md)**　·　**[交给 AI 编程代理](AI-INTEGRATION.md)**　·　**[查公开 API](../api/README.md)**　·　**[运行独立示例](../../examples/browser/README.md)**
 
 ## 第一轮开发
 
@@ -23,6 +23,7 @@ Ferae 是可自托管的研究、知识与 AI 工作平台。应用通过版本�
 | PDF、EPUB、Markdown、LaTeX、Office、进度、标注、选区、源码编辑 | [阅读器和定位](reading.md) |
 | 全文、语义、混合检索、证据回跳、个人阅读路径 | [检索与引用](search.md) |
 | 选择提供商、提问、流式结果、历史、资料分析 | [问答与分析](conversations.md) |
+| 个人偏好、Agent 身份、临时对话、召回解释、共享和遗忘 | [长期记忆](memory.md)、[已有客户端变化清单](memory-changes.md)、[双用户示例](../../examples/memory-notebook/README.md) |
 | 研究会话、来源核验、图谱、知识条目、项目约束、版本溯源 | [科研工作区](research.md) |
 | 工具、Agent、协作、审批、产物、版本、修改保护 | [Agent 工作台](agents.md) |
 | 流程编辑器、运行、确认、局部重跑、个人方法和模板 | [工作流](workflows.md) |

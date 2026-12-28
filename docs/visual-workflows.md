@@ -22,7 +22,7 @@ Ferae 保存图、执行任务、记录判定结果并验证审批。宿主客�
 
 ## 用 TypeScript 启动同一流程
 
-将以下两个 TypeScript 片段放入独立前端的同一个模块。传入用户选定的 `project` 和本次请求的幂等键。只有用户明确发起新运行时才生成新键。模板可以事先建立。
+将本页 TypeScript 片段放入独立前端的同一个模块。传入用户选定的 `project` 和本次请求的幂等键。只有用户明确发起新运行时才生成新键。模板可以事先建立。
 
 ```ts
 import type { FeraeClient, operations } from '@ferae/client'
@@ -144,19 +144,25 @@ SDK 通过 `workflows.requestExecution(review)` 请求许可。再次读取同�
 
 运行前可输入检索词和可选的知识范围，通过 `project.knowledge.search` 实施关键词、语义或混合检索。后两种需要授权向量模型和对应索引，检索或翻页时会发送检索词。核对正文后由用户选择 1 至 4 条有效记录，不能超过节点设置的上限。若更换范围或改用新版本，先移除原选择。省略 `selection` 时，运行中会动态检索关键词。
 
-将已确认的候选 `chosen` 转成运行绑定。以下示例使用含 `knowledge` 节点 `n2` 的模板。将 `binding` 加入 `project.workflows.start` 的 `bindings`。上方数值示例的 `n2` 用于平方运算，不能直接套用此绑定。
+将已确认的候选 `chosen` 转成运行绑定。以下函数使用含 `knowledge` 节点 `n2` 的模板。将 `bindKnowledge(chosen)` 的结果加入 `project.workflows.start` 的 `bindings`。上方数值示例的 `n2` 用于平方运算，请给知识检索单独建图。
 
 ```ts
-const binding = {
-  node: 'n2', kind: 'knowledge' as const, q: 'CPU overheating prevention', scope: 'design',
-  selection: {
-    method: 'semantic' as const,
-    pins: chosen.map(({ entry_id, version, content_hash }) => ({ entry_id, version, content_hash })),
-  },
+type KnowledgeHit = Awaited<ReturnType<Project['knowledge']['search']>>['items'][number]
+
+export function bindKnowledge(chosen: readonly KnowledgeHit[]): Run['bindings'][number] {
+  if (!chosen.length || chosen.length > 4) throw new Error('请选择 1 至 4 条当前有效的知识')
+  if (new Set(chosen.map(item => item.entry_id)).size !== chosen.length) throw new Error('知识条目重复')
+  return {
+    node: 'n2', kind: 'knowledge', q: 'CPU overheating prevention', scope: 'design',
+    selection: {
+      method: 'semantic',
+      pins: chosen.map(({ entry_id, version, content_hash }) => ({ entry_id, version, content_hash })),
+    },
+  }
 }
 ```
 
-手动选择时，`q` 和 `method` 记录用户的查找方式，不证明检索排名。服务按原顺序核对项目、范围、有效状态、版本和内容摘要，标题与正文合计最多 16 KiB。启动、执行或恢复时不会重发向量查询，也不会改选其他命中项。记录归档、过期、发生冲突、被替代或不再可读时，重新检索并由用户确认。检索词和选定版本都属于这次运行，不进入个人模板或流程经验。见[本地向量模型与工作流实测](../tests/v2/knowledge-nomic.test.mjs)。
+手动选择时，`q` 和 `method` 记录用户的查找方式，不证明检索排名。服务按原顺序核对项目、范围、有效状态、版本和内容摘要，标题与正文合计最多 16 KiB。启动、执行或恢复时不会重发向量查询，也不会改选其他命中项。记录归档、过期、发生冲突、被替代或不再可读时，重新检索并由用户确认。检索词和选定版本都属于这次运行，不进入个人模板或流程经验。见[本地向量模型与工作流实测](../tests/research/knowledge-nomic.test.mjs)。
 
 ### 为单份文献补充项目背景
 
@@ -172,7 +178,7 @@ const binding = {
 
 ## 从终端启动，在浏览器或终端逐次复核
 
-按[独立安装说明](../examples/standalone.md)准备 Node.js 24 环境，在可信终端设置 `FERAE_ORIGIN`、`FERAE_PROJECT` 和 `FERAE_SESSION_FILE`。后者指向权限为 0600、仅包含临时开发会话值的文件。勿把会话、密钥或主机路径写入模板、源码和命令历史。浏览器应用使用 SDK 登录。若本机测试后端的监听地址和公开源不同，另设 `FERAE_PUBLIC_ORIGIN` 为该服务实际配置的公开源。示例兼容 `VIBE_*` 旧名。
+按[独立安装说明](../examples/standalone.md)准备 Node.js 24 环境，在可信终端设置 `FERAE_ORIGIN`、`FERAE_PROJECT` 和 `FERAE_SESSION_FILE`。后者指向权限为 0600、仅包含临时开发会话值的文件。勿把会话、密钥或主机路径写入模板、源码和命令历史。浏览器应用使用 SDK 登录。若本机测试后端的监听地址和公开源不同，另设 `FERAE_PUBLIC_ORIGIN` 为该服务实际配置的公开源。既有环境变量的兼容顺序见[示例配置](../examples/standalone.md)。
 
 ```sh
 node --import tsx examples/visual-workflow/run.ts
@@ -193,7 +199,7 @@ FERAE_WORKFLOW_RUN='<任务 UUID>' node --import tsx examples/visual-workflow/ru
 
 ## 控制、恢复和权限
 
-前端按返回的 `Job.id` 跟踪运行。列表中模板的 `version` 是最新保存版本，`runs[].version` 是那一次实际选择的版本，两者可以不同。排队时的 `result` 是 `null`。未绑定资料或模型的流程也会返回空的文档、修订或模型 ID。重新生成 TypeScript 客户端后，请先检查 `status` 和 `result` 再读取产物。向普通 `POST /jobs` 提交时仍按原格式省略未使用的 ID，有值时传 UUID。
+前端按返回的 `Job.id` 跟踪运行。列表中模板的 `version` 是最新保存版本，`runs[].version` 是那一次实际选择的版本，两者可以不同。排队时的 `result` 是 `null`。未绑定资料或模型的流程也会返回空的文档、修订或模型 ID。用 TypeScript 读取时，先检查 `status` 和 `result` 再读取产物。向普通 `POST /jobs` 提交时仍按原格式省略未使用的 ID，有值时传 UUID。
 
 审批对应本次运行的节点、实际输入、条件分支、所选版本与当时的策略。运行被取消或失败后，重新排队不会沿用停止前的批准。已完成步骤的日志和产物仍会保留。仅出现网络中断时，先打开原运行查看进度。
 
@@ -240,10 +246,12 @@ FERAE_WORKFLOW_RUN='<任务 UUID>' node --import tsx examples/visual-workflow/ru
 
 ## 验证与设计依据
 
-先执行 `npm ci`。在已配置的独立临时数据库中执行定向测试，严禁指向真实数据。若没有测试库，可改用 `npm run test:integration -- --db-port 55463` 运行完整集成套件并自动回收数据库。
+按[贡献指南](../CONTRIBUTING.md)准备依赖后，在仓库根目录运行 `npm run test:integration`。脚本用 Docker 创建并回收一次性 PostgreSQL 实例。无需单独加载数据库配置。
 
-```sh
-VIBE_INTEGRATION_TESTS=1 node --env-file=work/v2-tests/.env --import tsx --test --test-concurrency=1 tests/v2/visual-workflow*.test.mjs tests/v2/workflows.test.ts tests/v2/migration-workflows.test.mjs tests/v2/workflow-review-fences.test.mjs tests/domain/workflow-execution.test.ts
-```
+| 核对内容 | 回归入口 |
+| --- | --- |
+| 线性模板与图模板、升级数据、版本与复制 | [线性流程](../tests/workflow/workflows.test.ts)、[图流程](../tests/workflow/visual-workflow.test.mjs)、[迁移](../tests/database/migration-workflows.test.mjs) |
+| SDK 运行状态、预览和确认交互 | [客户端](../tests/workflow/visual-workflow-sdk.test.mjs)、[复核](../tests/workflow/visual-workflow-review.test.mjs) |
+| 审批时效、子任务和外部执行 | [审批有效性](../tests/workflow/workflow-review-fences.test.mjs)、[研究节点](../tests/workflow/visual-workflow-agent.test.mjs)、[执行器](../tests/domain/workflow-execution.test.ts) |
 
-旧产品使用 [React Flow 11](https://v11.reactflow.dev/)（MIT）实现节点、端口和连线。历史交互可查 `39d1c0478cd164578dd2791bb186ba55ded8218f:src/v2/workflows/visual/Board.tsx`、`39d1c0478cd164578dd2791bb186ba55ded8218f:tests/v2/visual-workflow.e2e.ts` 和 `39d1c0478cd164578dd2791bb186ba55ded8218f:tests/v2/visual-history.e2e.ts`。当前服务不要求前端选择特定渲染库。任务账本和租约由服务维护，协作结果对接[多 Agent 任务组](multi-agent-orchestration.md)的产物版本。
+服务维护任务账本和租约，客户端可自行选择画布、表单和渲染库。协作结果通过[多 Agent 任务组](multi-agent-orchestration.md)的产物版本交接。

@@ -1,6 +1,6 @@
 # Ferae 项目约定
 
-本仓交付可自托管的 Ferae 后端、独立 HTTP 契约、客户端 SDK、示例及部署工具。主要入口为 [README](README.md)、[后端开发指南](docs/backend-developer-guide.md)、[客户端指南](docs/frontend/README.md)和[功能整合清单](docs/main-integration.md)。产品前端、桌面打包、DNS 和公共软件包发布独立于本仓。需要研究旧 UI 时按[交接索引](docs/architecture/client-handoff.md)读取指定提交，当前构建不得依赖历史分支、私有目录或额外前端仓库。
+本仓交付可自托管的 Ferae 后端、独立 HTTP 契约、客户端 SDK、示例及部署工具。主要入口为 [README](README.md)、[后端开发指南](docs/backend-developer-guide.md)、[客户端指南](docs/frontend/README.md)和[功能索引](docs/features.md)。产品前端、桌面打包、DNS 和公共软件包发布独立于本仓。独立应用按[客户端交接说明](docs/architecture/client-handoff.md)接入。构建不得依赖历史分支、私有目录或额外前端仓库。
 
 ## 模块边界
 
@@ -20,12 +20,23 @@
 6. 普通任务、Agent 任务和外部执行有各自的领取、权限和结算流程。固定输入、处理计划、工具、环境与提供商修订。图审核不授予程序执行权。锁等待后按数据库时钟检查租约和授权，撤权或取消时阻止迟到结果。对未知非幂等结果保留回执并禁止盲目重发。停止请求与真正停止分开确认。
 7. 修改处理路径要对相同数据、并发和资源预算下的 TypeScript 与 Rust 实现做正确性及性能对照。已入队作业继续使用原方案。记录环境、样本量、原始结构一致性和决策依据，见[性能说明](docs/architecture/performance.md)。
 
+## 长期维护与个人记忆
+
+- 遵循[架构维护规范](docs/architecture/maintenance.md)与[公共 API 设计规范](docs/api/README.md)。内部实现可以独立升级。优先让旧流程透明受益，新增高级功能采用安全缺省、可选字段、独立操作、能力发现和可选 SDK。维持原 ID、单位、条件写入、认证、错误、分页、幂等性、事件恢复与任务语义。闭合响应对象的扩展要检查旧解码器。
+- 需要破坏兼容时记录收益、用户影响和适配成本，集中安排兼容期或新入口，提供字段映射、示例和回退路径。维护历史契约指纹和代表性旧应用，重要升级重放旧 SDK 与新旧客户端。不得用更新基线消除回归。发行与契约编号按维护者明确的发布决定调整，构建可用提交和摘要区分。
+- `server/memory/` 按活动用户、工作空间、项目、稳定 Agent 身份、来源、版本和目的地逐次核权。个人记忆默认关闭。开启、跨项目、共享、自动提议、后台整理、允许模型接收及执行授权相互独立。禁止历史回填、隐式外发、向子节点传播私有结果、凭推断发布知识或授予工具能力。
+- 遗忘、来源变化和撤权要覆盖历史依赖、向量、摘要、流式响应、Agent 结果和任务提交。记忆只提供低优先级背景，科研引用必须重新核验当前原文。`client.memory` 与 `client.project(id).memory` 的含义不同。修改前阅读[记忆架构](docs/architecture/memory.md)和[客户端影响](docs/frontend/memory-changes.md)。
+
 ## 开发与验证
+
+- [版本与发行](docs/release.md)以根 package.json 为产品版本来源。按需运行 `npm run versions:sync` 并审查生成结果。新增或移除正式文件时先审查 Git 暂存清单，再运行 `npm run release:files`，检查并暂存 `release/files.txt`。发布前运行 `npm run versions:check`、`npm run migrations:check` 和 `npm run release:check`。
+- [测试](tests/)按业务目录组织。`node scripts/test-suite.mjs server --list` 列出自动发现的服务测试。需要单独启动浏览器、外部程序或真实数据库的入口见[贡献指南](CONTRIBUTING.md)。
 
 使用当前 Node.js 24 LTS、npm、锁定的 Rust 1.91.1 工具链。分别在根、`server/workbench`、`sdk/client`、`sdk/extension-host` 执行 `npm ci`，插件示例另有锁文件。只运行基本后端无需安装客户端。
 
 - 类型、边界和单元测试使用 `npm run typecheck`、`npm run typecheck:domain`、`npm run lint`、`npm run check:boundaries`、`npm test`。
-- 主契约或 Workbench 有改动时，执行 `npm run workbench:api` 与 `npm run api:generate`，核对并提交所有相关变更。`npm run api:verify` 与 HEAD 比对，`npm run api:check:history` 使用完整的公开历史和首次公开提交，`npm run docs:check` 检查指南。SDK 包有变化时同步消费锁，见[贡献指南](CONTRIBUTING.md)。
+- 主契约或 Workbench 有改动时，执行 `npm run workbench:api` 与 `npm run api:generate`，核对并提交所有相关变更。`npm run api:verify` 与 HEAD 比对，`npm run api:check:history` 使用完整历史和固定提交，`npm run docs:check` 检查指南。SDK 包有变化时同步消费锁，见[贡献指南](CONTRIBUTING.md)。
 - 发行使用 `npm run build` 和 `npm run release:verify`。`npm run build:server` 仅做 TypeScript 开发构建。Rust 运行 `npm run check:rust`、`npm run test:rust`、`npm run build:rust`。
 - 用 `npm run test:integration` 创建一次性 PostgreSQL/pgvector 实例。按改动补跑完整、浏览器、消费者、插件、编译器和恢复测试。真实外部环境、协议夹具、条件跳过与失败分开记录。禁止把测试、压测或恢复命令指向正式数据。
+- 修改记忆或任务协议时用 `npm run test:memory -- --release` 核对升级、备份、WebAuthn、旧版严格校验和进程重启。公共客户端重要升级另跑 `npm run test:consumer:previous -- --release`、`npm run test:consumer -- --release` 以及 `npm run test:consumer:memory -- --release`。使用完整历史、已构建的主服务及隔离测试库。
 - 先读[部署](docs/deployment.md)与[备份](docs/migration/backup.md)再操作实例。`.env`、数据、临时工作、浏览器状态、凭据与备份不得入库。保护用户未提交的改动，保持发行身份与实际检出一致。

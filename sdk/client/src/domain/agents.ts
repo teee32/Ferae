@@ -22,7 +22,8 @@ interface Transport {
 export function projectAgents({ project_id, uuid, sha, request, get, post, scoped, version, events = legacyEvents(request) }: Transport) {
   const path = '/projects/' + project_id;
   const groupPath = (id: string) => '/agent-groups/' + uuid(id);
-  const show = async (id: string) => scoped(await get<AgentGroup>(groupPath(id)));
+  const show = async (id: string, options?: { includeMemory?: boolean }) =>
+    scoped(await get<AgentGroup>(groupPath(id) + (options?.includeMemory ? '?include_memory=true' : '')));
   async function run(id: string, runId: string) {
     const canonical = uuid(runId);
     const group = await show(id);

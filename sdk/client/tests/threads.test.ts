@@ -445,3 +445,26 @@ test('settings and cancellation require a loaded, bound thread and a known activ
   assert(await store.cancel(active.id));
   assert.equal(store.snapshot().detail?.messages[0]?.status, 'cancelled');
 });
+
+test('pending replays keep the exact memory selection', async t => {
+  const { store, server, posts } = await fixture(t);
+  await store.load();
+  server.handle = call => {
+    if (call.method === 'POST') throw new Error('offline');
+    return undefined;
+  };
+  const pin = { id: randomUUID(), version: 2 };
+  assert.equal(await store.send({question:'Exact selection',memory:{mode:'selected',items:[pin]}}),false);
+  pin.version = 3;
+  assert.equal(await store.retryPending(),false);
+  assert.equal(posts()[0]?.body,posts()[1]?.body);
+  assert.equal(JSON.parse(posts()[1]!.body).memory.items[0].version,2);
+});
+
+test('manual compaction can exclude long-term memory', async t => {
+  const { store, server, posts, accept } = await fixture(t);
+  await store.load();
+  server.handle = call => call.method==='POST' ? accept(call) : undefined;
+  assert.ok(await store.compact({memory:{mode:'off'}}));
+  assert.deepEqual(JSON.parse(posts()[0]!.body),{memory:{mode:'off'}});
+});

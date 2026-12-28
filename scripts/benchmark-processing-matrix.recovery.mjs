@@ -8,14 +8,14 @@ import { test } from 'node:test';
 import { setTimeout as delay } from 'node:timers/promises';
 import { pathToFileURL } from 'node:url';
 import pg from 'pg';
-import { requireDisposableDatabase } from '../tests/v2/disposable-database.mjs';
+import { requireDisposableDatabase } from '../tests/database/disposable-database.mjs';
 
 requireDisposableDatabase();
-assert.equal(process.env.VIBE_INTEGRATION_TESTS, '1');
+assert.equal(process.env.FERAE_INTEGRATION_TESTS, '1');
 assert.ok(!process.env.DATABASE_URL_FILE && !process.env.DATA_DIR_FILE);
 const url = new URL(process.env.DATABASE_URL);
 assert.ok(!url.search && ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname) && url.pathname.endsWith('_test'));
-const load = name => import(pathToFileURL(resolve(process.env.VIBE_MATRIX_CHECKOUT ?? '.', 'server', name + '.ts')).href);
+const load = name => import(pathToFileURL(resolve(process.env.FERAE_MATRIX_CHECKOUT ?? '.', 'server', name + '.ts')).href);
 
 test('Recovery after a concurrent change in the publishing account', { timeout: 60_000 }, async t => {
   const admin = new pg.Client({ connectionString: url.href });
@@ -28,9 +28,9 @@ test('Recovery after a concurrent change in the publishing account', { timeout: 
     created = true;
     await admin.query('CREATE TABLE ' + schema + '.schema_migrations(name text PRIMARY KEY,applied_at timestamptz NOT NULL DEFAULT now())');
     url.searchParams.set('options', '-csearch_path=' + schema + ',public');
-    Object.assign(process.env, { NODE_ENV: 'test', DATABASE_URL: url.href, DATA_DIR: root, VIBE_BATCH_SLOTS: '2',
-      INDEX_ENRICHMENT_ENABLED: 'false', RUN_WORKER: 'false', VIBE_PROCESSING_ROOT: root });
-    for (const key of ['TEXT', 'FILE', 'STRUCTURE', 'EPUB', 'PDF_TEXT']) process.env['VIBE_' + key + '_PROCESSOR'] = 'legacy';
+    Object.assign(process.env, { NODE_ENV: 'test', DATABASE_URL: url.href, DATA_DIR: root, FERAE_BATCH_SLOTS: '2',
+      INDEX_ENRICHMENT_ENABLED: 'false', RUN_WORKER: 'false', FERAE_PROCESSING_ROOT: root });
+    for (const key of ['TEXT', 'FILE', 'STRUCTURE', 'EPUB', 'PDF_TEXT']) process.env['FERAE_' + key + '_PROCESSOR'] = 'legacy';
     const { db, migrate, closeDb } = await load('db');
     close = closeDb;
     await migrate();
@@ -80,9 +80,9 @@ test('Recovery after a concurrent change in the publishing account', { timeout: 
       let current = before, successor;
       if (scenario !== 'no successor') {
         // Pin a distinct plan without invoking an unrelated adapter for CSV.
-        process.env.VIBE_PDF_TEXT_PROCESSOR = 'rust';
+        process.env.FERAE_PDF_TEXT_PROCESSOR = 'rust';
         const fresh = await claim(owner, request);
-        process.env.VIBE_PDF_TEXT_PROCESSOR = 'legacy';
+        process.env.FERAE_PDF_TEXT_PROCESSOR = 'legacy';
         successor = fresh.processing_plan;
         assert.notDeepEqual(successor, old.processing_plan);
         current = await parse(fresh);

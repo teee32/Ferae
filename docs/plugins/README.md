@@ -15,7 +15,7 @@
   "version": "1.0.0",
   "description": "提供制图前的检查清单",
   "extensions": {
-    "vibe-domain": {
+    "ferae-domain": {
       "schema_version": 1,
       "api_versions": [1],
       "inputs": ["text/csv"],
@@ -27,7 +27,7 @@
 }
 ```
 
-`vibe-domain` 是兼容已有包的协议字段。它描述输入、输出和依赖。这里的 `plot_csv` 是可选依赖。只有在当前用户的项目目录里实际发现它时，客户端才显示对应操作。文本技能可以独立使用。
+`ferae-domain` 描述输入、输出和依赖。这里的 `plot_csv` 是可选依赖。只有在当前用户的项目目录里实际发现它时，客户端才显示对应操作。文本技能可以独立使用。
 
 在同目录下创建 `skills/recheck/SKILL.md`，路径和技能名保持一致。用 `disable-model-invocation: true` 限定只能由用户主动选择。
 
@@ -145,7 +145,22 @@ export function disableChecklist(client, active) {
 | --- | --- | --- |
 | 自定义预览、保存和工具按钮 | 领域清单指定 `frontend` 入口。按[隔离宿主](../frontend/extension-host.md)传递受限操作 | 入口字节摘要、必要的工具、项目权限、固定安装和当前授权修订 |
 | 已登记的项目工具 | 使用领域声明指出依赖，在项目目录选择固定版本。程序由服务部署者另行登记 | 输入顺序、输出类型、目标环境、幂等键、审批和取消回执 |
-| 随包程序 | `extensions["vibe-execution"]` 声明程序入口、运行时、输入输出和限额。按[执行环境](../frontend/extensions.md#linux-运行个人实验和固定工具)选择受支持的隔离方式 | 包内文件摘要、可执行内容、依赖、输出文件和工具名称。绝不因导入即执行 |
+| 随包程序 | `extensions["ferae-execution"]` 声明程序入口、运行时、输入输出和限额。按[执行环境](../frontend/extensions.md#linux-运行个人实验和固定工具)选择受支持的隔离方式 | 包内文件摘要、可执行内容、依赖、输出文件和工具名称。绝不因导入即执行 |
 | MCP 工具 | 按[双向 MCP 协议](../frontend/extensions.md#两个方向的-mcp)区分插件端工具与外部访问 Ferae 的客户端 | 目标来源、允许调用的名称、参数、输出、调用限额、所需凭据及重放安全性 |
 
 验证发布前至少覆盖一次正常使用、摘要变化、过期修订、无权限用户、启用冲突、停用后旧入口失效，以及服务没有所需运行时的情况。可识别某种包格式不代表其中任意脚本、安装钩子、外部命令或联网请求都会生效。以当前服务返回的能力、兼容性和已授权目录为准。
+
+## 升级已有插件
+
+Ferae 1.0.1 保留插件协议第 1 版。服务可以直接读取旧包，无需编辑已封存的清单、重打包或重写授权。新插件使用下表的正式名称。
+
+| 接口 | 新包使用 | 旧包兼容 |
+| --- | --- | --- |
+| `plugin.json` 的领域扩展 | `extensions["ferae-domain"]` | `extensions["vibe-domain"]` |
+| `plugin.json` 的执行扩展 | `extensions["ferae-execution"]` | `extensions["vibe-execution"]` |
+| 隔离 Worker 内的宿主对象 | `Ferae` 或 `@ferae/client/platform` 的 `connect()` | `Vibe` 指向同一个冻结对象 |
+| 沙箱内的目录变量 | `FERAE_INPUT_DIR` 和 `FERAE_OUTPUT_DIR` | `VIBE_INPUT_DIR` 和 `VIBE_OUTPUT_DIR` 分别指向同一 `/input` 和 `/output` |
+
+每项清单扩展只能使用一个名称。若同一扩展同时出现新旧字段，即使值相同也会拒绝导入。领域和执行扩展可以分开迁移。旧版宿主只认识旧接口，先更新服务和应用内的扩展宿主，再发布使用新名称的插件。需要兼容旧 Worker 宿主时，通过新版 `connect()` 获取对象。
+
+重新打包时，即使只改了字段名，也要视为新发行物。保留旧包和安装，更新目录版本及 ZIP 摘要，核对包摘要、前端入口、程序和权限后重新授权。回退时重新启用保留的安装，并获取最新授权修订。详见[公开仓库的目录升级与回退](https://github.com/1GggG1/Ferae/blob/main/docs/plugin-marketplace-compatibility.md#从早期示例目录升级)。

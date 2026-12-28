@@ -4,7 +4,7 @@ import { getHeapStatistics } from 'node:v8';
 import type { LocalBudget } from './budget.js';
 
 // Sampled process-level counters only, available to local diagnostics subscribers.
-const admission = channel('vibe.scheduling.admission');
+const admission = channel('ferae.scheduling.admission');
 
 // Only authenticated reading requests reach this hook. Record a timestamp,
 // never paths, content, identity or client-supplied priority.
@@ -12,6 +12,7 @@ const reading = /^\/api\/v1\/(?:search|reading\/recent|projects\/:id\/notes|docu
 // Count actual preparation and page fetches, never the status polling loop.
 const readingPdf = /^\/api\/v1\/documents\/:id\/pdf\/(?:prepare|pages\/:page\/(?:prepare|text|image))$/u;
 let busyUntil = 0;
+export function foregroundBusy() { return performance.now() < busyUntil; }
 export function foregroundActivity(route?: string): void {
   if (route === undefined || reading.test(route) || readingPdf.test(route)) busyUntil = performance.now() + 1250;
 }

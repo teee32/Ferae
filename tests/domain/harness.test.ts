@@ -8,8 +8,8 @@ import { fixture } from './database.js';
 
 // Real Fastify, PostgreSQL, Markdown parsing, gateway, worker and SSE. Only
 // the remote model is a protocol fixture. It can cite only received evidence.
-test('Reading SDK asks, resumes threads and runs a research agent on an explicit old revision', {
-  skip: process.env.VIBE_INTEGRATION_TESTS !== '1',
+test('Ferae SDK asks, resumes threads and runs a research agent on an explicit old revision', {
+  skip: process.env.FERAE_INTEGRATION_TESTS !== '1',
 }, async t => {
   const failures: unknown[] = [];
   let calls = 0;

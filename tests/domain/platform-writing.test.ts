@@ -27,7 +27,7 @@ async function editor(raw: string, tracking = true) {
   const reads: string[] = [];
   const saves: (Target & { text: string })[] = [];
   let head = report;
-  const Vibe = {
+  const Ferae = {
     ready: Promise.resolve({ canWrite: true, locale: 'zh-CN' }),
     render: (blocks: Block[]) => { view = structuredClone(blocks); },
     onAction: (handler: typeof action) => { action = handler; },
@@ -54,7 +54,7 @@ async function editor(raw: string, tracking = true) {
       return head;
     },
   };
-  await runInNewContext(source, { Vibe, TextEncoder });
+  await runInNewContext(source, { Ferae, TextEncoder });
   function body() {
     for (const block of view) if (block.type === 'textarea') return block.value;
     throw new Error('No editor');

@@ -24,10 +24,10 @@ const links = {
   status: '/api/v1/system/status', session: '/api/v1/auth/me', openapi: '/api/v1/openapi.json',
   document_tools: '/api/v1/document-tools', providers: '/api/v1/providers', plugins: '/api/v1/plugin-capabilities',
   agents: '/api/v1/projects/{projectId}/agent-options', environments: '/api/v1/projects/{project}/execution',
-  run_tools: '/api/v1/run-tools',
+  run_tools: '/api/v1/run-tools', memory: '/api/v1/memory/settings',
 };
 const events = { transport: 'sse', resume_header: 'Last-Event-ID', cursor_type: 'decimal_string',
-  resumable: ['jobs','runs','agent_groups'], live: ['conversations'] };
+  resumable: ['jobs','runs','agent_groups','memory_jobs'], live: ['conversations'] };
 const accountSchema = all({
   role: choice('owner','admin','member','viewer'), can_manage_workspace: bool, can_create_project: bool,
   can_upload: bool, can_manage_plugins: bool,
@@ -40,13 +40,18 @@ const accountSchema = all({
   installed_document_tools: array(str),
   services: all({ plugins: bool, linux_configured: bool, pdf_configured: bool, docling_configured: bool, compiler_configured: bool }),
 });
+// Keep the original closed module enum consumable by existing strict SDKs.
+const memory = { available: true, default_enabled: false,
+  scopes: ['user','agent','project','agent_project','shared'], modes: ['off','auto','selected'],
+  tools: ['retain','recall','reflect','forget','update_memory'], export_formats: ['ferae.memory.v1'] };
 const info = {
   product: choice(product), version: str, api_versions: array(choice(...apiVersions)), contract_version: str,
+  memory: all({ available: bool, default_enabled: bool, scopes: array(str), modes: array(str), tools: array(str), export_formats: array(str) }),
   scope: choice('anonymous','account','project'), modules: array(choice(...modules)),
   files: array(all({ extension: str, format: str, mime: str })),
   uploads: uploadContracts['GET /uploads/capabilities']!.response![200]!,
   events: all({ transport: choice('sse'), resume_header: str, cursor_type: str, resumable: array(str), live: array(str) }),
-  links: all(Object.fromEntries(Object.keys(links).map(name => [name, str]))),
+  links: obj(Object.fromEntries(Object.keys(links).map(name => [name, str])), Object.keys(links).filter(name=>name!=='memory')),
 };
 export const capabilityContracts: ContractMap = {
   'GET /system/capabilities': {
@@ -57,7 +62,7 @@ export const capabilityContracts: ContractMap = {
     response: { 200: obj({ ...info, account: accountSchema,
       project: all({ id, can_write: bool, can_manage: bool, status: choice('active','archived'),
         environments: array(all({ id, mode: str })) }),
-    }, Object.keys(info)) },
+    }, Object.keys(info).filter(name=>name!=='memory')) },
   },
 };
 
@@ -89,7 +94,7 @@ export function registerCapabilities(app: FastifyInstance, executors: readonly E
     reply.header('Cache-Control','private, no-store');
     const user = request.query.project_id === undefined ? request.user : requireUser(request);
     const common = { product, version: await appVersion, api_versions: apiVersions, contract_version: contractVersion,
-      modules, files: supportedFiles, uploads: publicUploadLimits(), events, links };
+      modules, memory, files: supportedFiles, uploads: publicUploadLimits(), events, links };
     if (!user) return { ...common, scope: 'anonymous' };
     const project = request.query.project_id === undefined ? null : await getProject(user, uuid(request.query.project_id));
     const writable = user.role !== 'viewer' && (!project || project.can_write);

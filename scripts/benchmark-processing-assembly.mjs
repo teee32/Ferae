@@ -10,7 +10,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import pg from 'pg';
-import { requireDisposableDatabase } from '../tests/v2/disposable-database.mjs';
+import { requireDisposableDatabase } from '../tests/database/disposable-database.mjs';
 import { assemblyCsv, assemblySizes, chunkBytes } from './benchmark-processing-assembly.corpus.mjs';
 import { postmaster, sample } from './benchmark-processing-matrix.resources.mjs';
 
@@ -24,14 +24,14 @@ assert.match(args['app-cpus'], /^\d+(?:,\d+)*$/);
 assert.ok(['BC', 'BCH', 'BH'].includes(args.arms) && ['3', '5'].includes(args.rounds));
 assert.equal(process.platform, 'linux');
 requireDisposableDatabase();
-assert.equal(process.env.VIBE_INTEGRATION_TESTS, '1');
+assert.equal(process.env.FERAE_INTEGRATION_TESTS, '1');
 assert.ok(!process.env.DATABASE_URL_FILE && !process.env.DATA_DIR_FILE);
 const database = new URL(process.env.DATABASE_URL);
 assert.ok(['postgres:', 'postgresql:'].includes(database.protocol) && !database.search &&
   ['localhost', '127.0.0.1', '[::1]'].includes(database.hostname) && /^\/[a-zA-Z0-9_]+_test$/.test(database.pathname));
 const tree = resolve(args.candidate), output = resolve(args.report);
 const driver = dirname(fileURLToPath(import.meta.url));
-const worker = await realpath(args.worker ?? join(tree, 'target/release/vibe-processing-worker'));
+const worker = await realpath(args.worker ?? join(tree, 'target/release/ferae-processing-worker'));
 const arms = [...args.arms], rounds = args.smoke ? 1 : Number(args.rounds);
 const sizes = args.smoke ? [chunkBytes - 1, chunkBytes + 1] : assemblySizes;
 const hash = bytes => createHash('sha256').update(bytes).digest('hex');
@@ -90,13 +90,13 @@ async function trial(item, arm, round) {
     await admin.query('CREATE SCHEMA ' + schema);
     created = true;
     await admin.query('CREATE TABLE ' + schema + '.schema_migrations(name text PRIMARY KEY,applied_at timestamptz NOT NULL DEFAULT now())');
-    const env = { DATABASE_URL: url.href, DATA_DIR: root, NODE_ENV: 'test', VIBE_INTEGRATION_TESTS: '1',
-      VIBE_PROCESSING_ROOT: root, VIBE_PROCESSING_WORKER: worker, VIBE_PROCESSING_SLOTS: '1', VIBE_BATCH_SLOTS: '1',
+    const env = { DATABASE_URL: url.href, DATA_DIR: root, NODE_ENV: 'test', FERAE_INTEGRATION_TESTS: '1',
+      FERAE_PROCESSING_ROOT: root, FERAE_PROCESSING_WORKER: worker, FERAE_PROCESSING_SLOTS: '1', FERAE_BATCH_SLOTS: '1',
       DATABASE_POOL_SIZE: '12', RUN_WORKER: 'false', MASTER_KEY: randomBytes(32).toString('base64') };
     for (const name of ['HOME', 'PATH', 'LD_LIBRARY_PATH', 'TMPDIR', 'LANG', 'LC_ALL']) if (process.env[name]) env[name] = process.env[name];
-    if (arm === 'H') env.VIBE_PROCESSING_POLICY = 'auto';
+    if (arm === 'H') env.FERAE_PROCESSING_POLICY = 'auto';
     else for (const module of ['FILE', 'TEXT', 'EPUB', 'PDF_TEXT', 'STRUCTURE']) {
-      env['VIBE_' + module + '_PROCESSOR'] = module === 'FILE' && arm === 'C' ? 'rust' : 'legacy';
+      env['FERAE_' + module + '_PROCESSOR'] = module === 'FILE' && arm === 'C' ? 'rust' : 'legacy';
     }
     const began = performance.now();
     const child = fork(join(driver, 'benchmark-processing-assembly.worker.mjs'), [], {
@@ -185,7 +185,7 @@ const report = {
     batch_slots: 1, processor_slots: 1, node: process.version, cpu_max: await read('/sys/fs/cgroup/cpu.max'),
     memory_max: await read('/sys/fs/cgroup/memory.max') }, runs: [],
 };
-if (arms.includes('H')) git('grep', '-q', 'VIBE_PROCESSING_POLICY', '--', 'server/processing');
+if (arms.includes('H')) git('grep', '-q', 'PROCESSING_POLICY', '--', 'server/processing');
 await mkdir(dirname(output), { recursive: true });
 await writeFile(output, JSON.stringify(report) + '\n', { flag: 'wx', mode: 0o600 });
 async function save() {

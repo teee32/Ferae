@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
-import { link, mkdir, mkdtemp, rename, rm, symlink, writeFile } from 'node:fs/promises';
+import { link, mkdir, mkdtemp, realpath, rename, rm, symlink, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { test } from 'node:test';
@@ -10,7 +10,7 @@ import { cliSession, cliSetting, sha } from './work-client.mjs';
 import { edit } from './native-vim.mjs';
 
 async function scratch(t) {
-  const dir = await mkdtemp(join(tmpdir(), 'ferae-cli-'));
+  const dir = await mkdtemp(join(await realpath(tmpdir()), 'ferae-cli-'));
   t.after(() => rm(dir, { recursive: true, force: true }));
   return dir;
 }

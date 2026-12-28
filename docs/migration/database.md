@@ -1,6 +1,8 @@
-# Ferae 数据库升级与恢复
+# Ferae 数据库迁移、升级与恢复
 
 适用于 PostgreSQL 17、pgvector 和 pg_trgm。升级会增加持久化对象、约束和触发器。先停写，在隔离副本完整演练，再切换生产。**不要让旧版 HTTP 服务、通用 worker、Agent 调度器和外部执行器与新版并行写入。** 旧版通用取消接口不了解任务组，数据库即使拦截了不完整的事务，旧客户端也可能收到 500。
+
+全新安装时，服务第一次启动会自动建表并登记迁移。维护者新增 SQL 请看[编写迁移](#编写迁移)。已有部署请先确认[备份与恢复](backup.md)范围，再执行以下步骤。
 
 ## 切换步骤
 
@@ -28,20 +30,35 @@ SELECT extname, extversion FROM pg_extension WHERE extname IN ('vector', 'pg_trg
 
 用有权限的测试账号核对原始文件与修订、原文块 ID 和定位、全文检索与引用、阅读位置回退、批注删除标记、笔记版本冲突、历史会话和凭据元数据。再检查历史 Agent 任务和事件、审批上限和已用次数、工作流模板、产物校验和与来源。另一个没有项目权限的管理员仍应无法获取私有文件与个人保险箱。重启后复核同一批样本，不要重新投递缺少回执的非幂等程序。
 
+## 编写迁移
+
+数据库版本以完整文件名为准，独立于产品和 HTTP API 版本。使用 Node.js 24，在仓库根目录运行下列命令。以增加文档偏好为例，把 `document-preferences` 换成本次改动的英文短名。
+
+```sh
+npm run migrations:check
+npm run migrations:new -- document-preferences
+```
+
+[生成工具](../../scripts/migrations.mjs)选择下一个三位序号并独占创建 `server/migrations/NNN-document-preferences.sql`。一次只保留一个待登记文件。用 UTF-8、LF 编写可在同一事务内运行的 SQL。由服务控制事务边界，迁移文件不自行提交或改写账本。评估现有数据、权限、表锁、超时和索引成本。大型回填应使用受控的可恢复作业。不要为了补齐编号添加空迁移。
+
+```sh
+npm run migrations:register
+npm run migrations:check
+node --test scripts/migrations.test.mjs
+npm run test:integration
+```
+
+登记命令仅追加一个新文件的 SHA-256，不能用来重签已登记的修改。登记和检查不连接数据库。集成测试使用 Docker 的隔离数据库，按[独立复验](#独立复验)补充升级和恢复验证。将 SQL、[清单](../../server/migrations/registry.json)和相应回归测试一起提交。多人开发碰到同号时，先合入已发布的文件，再为尚未部署的草稿分配新号。任何已部署的文件都不能改名、删除、重新编号或重写，修复时追加新文件。
+
+本地检查只需要当前源码。CI 另以 `FERAE_MIGRATION_BASE_SHA` 指定推送前或合并目标的完整提交号，核对先前已存在的 SQL，即使同时改写清单也会报错。提交对象必须在本地可用。发布前在干净检出中执行 `npm run build` 和 `npm run release:verify`。发布目录包含相同的 SQL、兼容片段和清单。
+
 ## 兼容规则
 
-[迁移器](../../server/db.ts)在一个事务内持有 `pg_advisory_xact_lock(7631001)`，一次读入账本，按顶层完整文件名字典序执行缺项。账本主键是 `schema_migrations.name`，仅记录完整文件名和 `applied_at`。最大编号、最后一个文件名和总数都不足以判断混合历史。历史 SQL 的字节校验由[固定测试清单](../../tests/v2/migration-history.mjs)完成，不能用它证明现场从未手工改过表。
+[迁移计划](../../server/migration-plan.ts)在事务之前校验清单、文件名顺序、普通文件类型和 SQL 字节。最初的 65 份顶层 SQL 与一个兼容片段有固定的整体摘要。下一份从 077 开始，每个序号只用一次，按顺序追加。文件损坏、漏打包、编号错误或有未登记 SQL 时应恢复正确的发行物。
 
-| 历史来源 | 已核对提交 | 顶层 SQL 数 |
-| --- | --- | ---: |
-| split/backend-api | `3821362f7fea38ab05162e01d4478753781f3cce` | 19 |
-| main | `c1a9360752fca8a096d10a9dcf28b7240635b0e2` | 21 |
-| Backend Performance Foundation | `408a5f5103b77d07ec03244b0632b891d75af01a` | 24 |
-| Agent Workbench V1 | `31833182a68e2ae5123aac5ef394507264eea9f7` | 34 |
-| Agent Capabilities V2 | `39d1c0478cd164578dd2791bb186ba55ded8218f` | 50 |
-| Agent Platform V2 | `079661574794a3fff9b2910374d75deadf1de40f` | 32 |
+[迁移器](../../server/db.ts)在一个事务内持有 `pg_advisory_xact_lock(7631001)`，一次读入账本，按顶层完整文件名字典序执行缺项。账本主键是 `schema_migrations.name`，只记录完整文件名和 `applied_at`。遇到未知账本项，或已登记 077 及其后续迁移但缺少前置项时，服务拒绝继续。先核对连接目标、运行版本与恢复来源，保留原库和账本，不要删行重跑。文件摘要无法证明现场从未手工改表。
 
-已按原始 Git 对象核对 14 条分支的 SQL。Agent Framework、Domain SDK 和 work 沿用 main 的 21 份文件。编辑边界、原生编辑、Linux 执行、工作流分支分别在这 21 份上新增 028、032、034 或 036。交接分支的 34 份文件与 Workbench V1 一致。全部历史共 57 个不同的顶层文件。整合版本新增 069 和 070，共 59 个。相同名称和字节的 `053-conversation-context.sql`、`054-conversation-project-retention.sql` 各执行一次。下表六个文件分别记账，全部保留原始名称与内容。
+早期部署允许部分模块独立安装。安装到 070 时共有 59 个顶层文件，个人记忆再追加 071 至 076。同名同内容的 `053-conversation-context.sql`、`054-conversation-project-retention.sql` 各执行一次。以下六份同号文件分别记账。最大编号、末尾文件名或总数均不足以判断升级状态。
 
 | 前缀 | 先执行 | 后执行 |
 | --- | --- | --- |
@@ -49,10 +66,32 @@ SELECT extname, extversion FROM pg_extension WHERE extname IN ('vector', 'pg_trg
 | 043 | `043-index-publisher.sql` | `043-project-constraints.sql` |
 | 044 | `044-project-knowledge.sql` | `044-run-environment.sql` |
 
-- 旧库若先安装 036 工作流，补装 022 时使用 `compat/022-after-036.sql` 合并任务类型条件。兼容片段没有单独账本行。外部运行仅进入 external 队列。050 新增私有 agent 队列，055 在提交时检查任务组取消与重试的一致性。
+- 旧库若先安装 036 工作流，[兼容处理](../../server/migration-compatibility.ts)只在补装 022 时使用[兼容片段](../../server/migrations/compat/022-after-036.sql)合并任务类型条件。兼容片段没有单独账本行。外部运行仅进入 external 队列。050 新增私有 agent 队列，055 在提交时检查任务组取消与重试的一致性。
 - 044 的 `bound_environment_id` 和 065 的 `environment_id` 保存相同的私有执行环境 UUID。069 只按已有非空快照同步两列。两列非空却互相冲突会触发 `executor_environment_consistent`，本轮迁移全部回滚。应核对原发布记录和归档证据后再处理。不会从别名、载荷或现行配置推算 UUID，也不会授予新权限或填充 `executor_bindings`。
 - 两列为空时，`binding_recorded=true` 的公共运行继续保持公共身份，`false` 表示旧记录缺少快照。补录须由运维明确核准。已记录绑定不可改写。更换已注册的部署或命令应使用新的工具版本。
 - 068 为未确认的外部停止请求保留重试期限。070 补齐已派发、尚未确认停止的失败任务，包括明确请求取消、仍有本地预留的工具停用、带插件调用凭据的插件停用。确认前保留预留和原绑定。普通结果校验失败本身不会触发取消。
+
+## 升级到支持个人记忆的版本
+
+从已装到 070 的实例升级时，沿用原账号、工作空间、项目、资料和提供商。个人记忆对所有人默认关闭。部署前检查 PostgreSQL 17 实例已具备 `vector` 和 `pg_trgm` 扩展。停止旧应用与 Worker，按上面的停写、备份和隔离副本流程升级。原有工作流记忆、线程检查点和私有阅读数据各自保留，迁移不读取旧对话做提取，也不创建模型调用或补发授权。
+
+| 新增 SQL | 内容及升级行为 |
+| --- | --- |
+| [071](../../server/migrations/071-memory.sql) | 可选设置、用户所属的 Agent 身份、分域条目、版本、分享、向量、采用记录与频率。新增索引不要求客户重建已有原文 |
+| [072](../../server/migrations/072-memory-maintenance.sql) | 增量终态回执、任务、来源去重和关联。设置改变和条目换版会撤销受影响的工作 |
+| [073](../../server/migrations/073-memory-sharing.sql) | 分享修订独立于正文修订，防止旧确认覆盖新的撤回 |
+| [074](../../server/migrations/074-memory-retrieval.sql) | 向量行绑定所有者、来源依赖、作用域及有效性，换版时清理投影 |
+| [075](../../server/migrations/075-memory-changes.sql) | 中间快照若有待整理记忆，只迁移仍需处理的版本。后续维护不为推进游标回写正文 |
+| [076](../../server/migrations/076-memory-deferred.sql) | 无法读取的来源可搁置，恢复后手动复查。新编辑与删除按新版本处理 |
+
+验证时比较完整账本及原行的时间，检查 `pg_index.indisvalid`、`indisready`，并在隔离副本执行原账号、来源、撤权、分享、遗忘和受控队列验收。部署不要以固定的索引数量作为升级依据。在有 Git 历史和安装好依赖的非 root Linux 检出里可运行以下测试。将 PostgreSQL 工具目录换为实际路径。脚本仅在临时目录内创建私有 socket 集群，不接收部署连接。
+
+```sh
+export PATH="/usr/lib/postgresql/17/bin:$PATH"
+node scripts/verify-memory-upgrade.mjs
+```
+
+[升级夹具](../../scripts/verify-memory-upgrade.mjs)从固定提交提取旧服务，核对历史 SQL 字节及依赖一致性，构建带数据的旧库。覆盖 49 张已有数据的表、重复升级、迁移后重启、备份恢复和旧版本整库回退。这组样本升级到 076 的历史观测为 65 项账本记录、42 个记忆索引。使用 5,000 个仅存在于可回滚事务内的临时样本复测 GIN 查询计划。协议夹具只允许显式调用，旧库场景有五次对话，用户选择索引后有一次嵌入。另用独立中间快照验证待整理版本的迁移。[恢复前后检查](backup.md)说明操作权限和备份时点的影响。
 
 ## 回退
 
@@ -60,29 +99,33 @@ SELECT extname, extversion FROM pg_extension WHERE extname IN ('vector', 'pg_trg
 
 ## 独立复验
 
-以下命令只用于本机一次性 `*_test` 数据库。使用 Node 24、`npm ci`、Docker 和与 PostgreSQL 17 相容的 `pg_dump`、`pg_restore`。确保终端没有其他数据库、数据目录或密钥配置覆盖测试环境文件。下方常规测试从固定 SQL 文件建立旧库，不依赖 Git 历史。省略 `VIBE_PG_RESTORE_TESTS=1` 将跳过需要客户端工具的恢复检查。
+使用 Node.js 24 和 Docker Compose。先按[贡献指南](../../CONTRIBUTING.md)安装根目录、Workbench、客户端 SDK、扩展宿主及示例依赖，再运行 `npm run test:integration`，该命令为本次运行创建临时 PostgreSQL/pgvector，结束后销毁。常规验证从[固定的 SQL 组合与摘要](../../tests/database/migration-history.mjs)构造历史库，无需额外仓库或旧分支。完整 Linux 测试还会运行 `pg_dump` 和 `pg_restore`，环境要求见[贡献指南](../../CONTRIBUTING.md)。
+
+[升级矩阵](../../tests/database/ferae-upgrade.test.mjs)对照空库并发安装、六份旧账本、多种安装顺序、未知账本拒绝、冲突回滚、重复启动、权限、数据修改和恢复后重开。比较逻辑列、默认值、外键、约束、索引和触发器。不同安装顺序会改变后加列的物理位置，读写 SQL 应列出字段。另有[先装工作流](../../tests/database/migration-workflows.test.mjs)和 Linux 执行器回执检查。
+
+要单独复验恢复及重复启动开销，使用带 PostgreSQL 17 客户端工具的干净终端。确保当前进程没有继承正式部署的数据库连接、数据目录、密钥或 Compose 环境变量。以下命令限定在一次性测试项目中，退出时销毁该项目的容器与卷。不要用于已有部署。
 
 ```bash
-node scripts/test-v2-db.mjs
-export VIBE_INTEGRATION_TESTS=1 VIBE_PG_RESTORE_TESTS=1
-node --env-file=work/v2-tests/.env --import tsx --test --test-concurrency=1 \
-  tests/v2/*migration*.test.* tests/v2/*upgrade*.test.* tests/v2/provenance-platform.test.mjs
-node --env-file=work/v2-tests/.env --import tsx scripts/benchmark-migration-ledger.mjs
+(
+  set -eu
+  FERAE_TEST_STATE_DIR="$(mktemp -d)"
+  FERAE_TEST_PROJECT="ferae-test-ledger-$(node -p 'crypto.randomUUID()')"
+  export FERAE_TEST_STATE_DIR FERAE_TEST_PROJECT
+  printf '临时测试目录 %s\n' "$FERAE_TEST_STATE_DIR"
+  export FERAE_INTEGRATION_TESTS=1 FERAE_PG_RESTORE_TESTS=1
+  trap 'node scripts/test-database.mjs --down' EXIT
+  node scripts/test-database.mjs
+  node --env-file="$FERAE_TEST_STATE_DIR/.env" --import tsx --test --test-concurrency=1 \
+    tests/database/ferae-upgrade.test.mjs tests/database/migration-workflows.test.mjs
+  node --env-file="$FERAE_TEST_STATE_DIR/.env" --import tsx scripts/benchmark-migration-ledger.mjs
+)
 ```
 
-[升级矩阵](../../tests/v2/ferae-upgrade.test.mjs)对照空库并发安装、六份旧账本、跨分支多种顺序、冲突回滚、重复启动、权限、数据修改和恢复后重开。比较逻辑列、默认值、外键、约束、索引和触发器。不同安装顺序会改变后加列的物理位置，读写 SQL 应列出字段。另有独立的 036 先装检查、双向 Platform/Capabilities 带数据升级和 Linux 执行器回执检查。
+临时状态目录内有测试凭据，验证完毕后按本机策略清理该目录。
 
-完整 Git 历史另可复验真实旧主机。准备三个独立、干净、执行过 `npm ci` 和 `npm run build` 的旧检出。下方 `OLD_MAIN`、`OLD_WORKBENCH` 对应表中 main、Workbench，`OLD_V1` 指向 `f2b715de54ef38e04163fe37f5ead8b7c1896f77`。Ferae 也须使用干净且已构建的提交。旧依赖仅用于旧主机。平台发行联调用隔离的回环模型目录和随机测试标记，核对旧版持续授权的解密与撤销、临时授权重启失效，全程不连接模型服务。三版本脚本需要普通 Linux 账号和可创建私有集群的 PostgreSQL 17 工具及扩展，不接受数据库地址。
+### 重复迁移检查的历史观测
 
-```bash
-FERAE_LEGACY_MODULES="$OLD_V1/node_modules" FERAE_UPGRADE_CHECK_MIXED=1 \
-  node --env-file=work/v2-tests/.env --import tsx --test tests/v2/platform-integration-upgrade.mjs
-FERAE_V1_CHECKOUT="$OLD_V1" node --env-file=work/v2-tests/.env --import tsx \
-  --test tests/v2/platform-release-upgrade.mjs
-node scripts/verify-backend-upgrade.mjs "$OLD_MAIN" "$OLD_WORKBENCH" "$PWD"
-```
-
-### 重复迁移检查的实测范围
+以下数据来自引入清单前的测试。当前[对照脚本](../../scripts/benchmark-migration-ledger.mjs)包含新版迁移器的文件校验耗时，结果请按当前环境重新测量。
 
 Linux x64，Node 24.22.1，PostgreSQL 17.12、pgvector 1.0.0，本机回环连接，单连接、59 个已应用文件。同一进程逐轮交换先后顺序，每种路径预热 2 次后各取 40 次，核对前后账本和时间。CPU 时间是 Node 进程 40 次合计，RSS 是每次结束时采样的进程最大值，均不含 PostgreSQL 服务进程。该测量仅覆盖已升级实例重复检查账本，不能推算整机冷启动或首次建库耗时。
 

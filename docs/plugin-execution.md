@@ -1,6 +1,6 @@
 # 在 Ferae 运行插件工具
 
-本页说明第三方程序的离线执行边界。文本技能与 HTTPS MCP 仍走[原有插件服务](plugin-loading.md)。第三方代码只在 Linux 沙箱内运行。安装预览仅解析清单、检查归档和计算摘要。 当前入口见[管理与执行](frontend/extensions.md)。本页中的既有样本、基准、失败和容器测量来自 `079661574794a3fff9b2910374d75deadf1de40f:docs/plugin-execution.md`。它们说明对应主机的行为，部署后仍要复验。
+本页说明第三方程序的离线执行边界。文本技能与 HTTPS MCP 仍走[插件服务](plugin-loading.md)。第三方代码只在 Linux 沙箱内运行。安装预览仅解析清单、检查归档和计算摘要。管理接口见[管理与执行](frontend/extensions.md)。文末的执行和容器测量记录了特定主机上的结果，部署后仍须在目标环境复验。
 
 ## 开启与停用
 
@@ -12,8 +12,8 @@
 export PLUGINS_ENABLED=true
 export FERAE_PLUGIN_SANDBOX=bubblewrap
 # 先在将实际运行 worker 的系统账号和安全配置下验证
-NODE_ENV=test DATA_DIR="$(mktemp -d)" VIBE_PLUGIN_REQUIRE_SANDBOX=1 \
-  node --import tsx --test --test-concurrency=1 tests/v2/platform-execution*.test.ts
+NODE_ENV=test DATA_DIR="$(mktemp -d)" FERAE_PLUGIN_REQUIRE_SANDBOX=1 \
+  node --import tsx --test --test-concurrency=1 tests/execution/platform-execution*.test.ts
 ```
 
 管理员通过 `GET /api/v1/plugin-capabilities` 核实环境和程序，审阅安装包中的脚本、固定参数、文件名、依赖、摘要和权限。执行授权由具体工具与环境构成，例如 `{"execution":{"tools":["generate_report"],"environments":["bubblewrap"]}}`。替换授权时连同安装版本和保留的技能授权一起提交。启用后，项目成员还须选择任务所需的输入版本与环境。停用或撤销授权会阻止后续执行与发布。已经发布的版本继续由当前项目权限控制。
@@ -42,7 +42,7 @@ sha256sum work/packages/statistics.zip
 
 ## 工具声明
 
-在 Agent Plugins 根清单的 `extensions.vibe-execution` 下声明。完整例子见[报告包](../tests/fixtures/plugin-skill-report/plugin.json)。本扩展仅供 Vibe 使用，通用 Agent Plugins 规范没有授予脚本权限。
+在 Agent Plugins 根清单的 `extensions["ferae-execution"]` 下声明工具。完整例子见[报告包](../tests/fixtures/plugin-skill-report/plugin.json)。Ferae 会检查声明。管理员还须批准每个工具和运行环境。旧包兼容规则见[升级已有插件](plugins/README.md#升级已有插件)。
 
 ```json
 {
@@ -92,13 +92,13 @@ sha256sum work/packages/statistics.zip
 - 插件不持有数据库、版本或编辑许可。返回字节和日志仍是非可信输入。HTML 只应作为附件处理。宿主须在发布事务中再次核验权限、租约、编辑保护和预期版本。执行器不直接写入公共版本表。
 - 集成 Linux 执行服务后，可按需设置 `FERAE_PLUGIN_REMOTE_MODES=workspace,container,vm` 的受支持子集。复用已有 `readingEnvironment` 和用户自己的绑定。Linux 服务的账号、容器或 VM 内仍须满足相同 Bubblewrap 和 seccomp 策略。运行模式不符直接拒绝。此处的远程路径仅支持 Python 和 Node 脚本。必须有 Python，运行 Node 还要求环境显式公布 Node。远端 sh、CLI 和 stdio 均拒绝。打包后的输入字节在 base64 前合计至多 1,400,000。服务在自身受信目录保留接收的包和输入，按科研环境的数据保留策略清理。
 - Ferae 和 worker 都应配置执行服务的私有 `FERAE_EXECUTION_SOCKET`。未配置时隐藏远端选项，拒绝新授权和新任务。配置了连接地址只表示启用该传输，管理员仍应在启用模式前验证目标环境。首次提交前无法取得运行能力会返回 `plugin_runner_unavailable`，不会发送用户文件。
--执行服务的 `FERAE_EXECUTION_TOOLS_FILE` 只用于注册部署者配置的受信工具。不要把插件入口写入该文件。插件路径还需启用 `FERAE_PLUGIN_REMOTE_MODES` 并批准具体插件、工具和模式。向 V1 提交的固定命令只运行本项目的监督程序，用户输入、第三方入口和参数均作为经过校验的文件提供。
+- 执行服务的 `FERAE_EXECUTION_TOOLS_FILE` 只用于注册部署者配置的受信工具。不要把插件入口写入该文件。插件路径还需启用 `FERAE_PLUGIN_REMOTE_MODES` 并批准具体插件、工具和模式。向执行服务提交的固定命令只运行本项目的监督程序，用户输入、第三方入口和参数均作为经过校验的文件提供。
 - 若执行服务明确返回目标或运行模式已撤权的 `403 access_changed`，即使 Ferae 仍有环境绑定，执行器也会拒绝提交或交付回执。撤权与连接中断分开处理。运行期间撤掉 broker 目标也可能阻止关闭远端进程，管理员需按执行服务的保留和清理策略处理远端工作区。
 - 提交后连接中断，或领取已执行任务的回执前暂时无法取得运行能力，返回 `plugin_execution_unknown`，必须按同一个运行 ID 核对。远端服务对相同输入去重，冲突输入返回 `run_conflict`。无法证明外部结果时不要换 ID 自动重跑。本机进程没有独立的持久任务库，恢复与发布去重由宿主任务账本负责。
 
 ## 本机暂存与执行器测量
 
-本机通过专用文件描述符 3 把本次已验证的包、输入及依赖字节交给受信监督进程。文件按 `request.json` 中已校验的顺序和路径写入新的私有临时目录。每个文件以独占创建、拒绝符号链接、只读权限落盘。交接结束前再次检查授权，监督进程核对长度、提交标记及流结束位置，关闭描述符后才建立沙箱。传输截断、额外数据和取消均不能启动插件。MCP 继续使用独立的标准流。V1 远端继续用原有的具名输入协议。两个路径都重新验证包和依赖，运行间没有共享的第三方进程或模块树。
+本机通过专用文件描述符 3 把本次已验证的包、输入及依赖字节交给受信监督进程。文件按 `request.json` 中已校验的顺序和路径写入新的私有临时目录。每个文件以独占创建、拒绝符号链接、只读权限落盘。交接结束前再次检查授权，监督进程核对长度、提交标记及流结束位置，关闭描述符后才建立沙箱。传输截断、额外数据和取消均不能启动插件。MCP 继续使用独立的标准流。远端执行服务使用具名输入协议。两个路径都重新验证包和依赖，运行间没有共享的第三方进程或模块树。
 
 本机监督进程使用 Linux `PR_SET_PDEATHSIG`，注册后立即复核启动者 PID。Node worker 意外退出时，监督进程终止沙箱、回收子进程并移除本次私有目录中的请求、输入、日志和输出。撤销或终止只清理当前目录，绝不扫描或递归删除共享临时目录。远端作业不绑定提交进程的寿命，断线后仍按原运行 ID 核对。
 
@@ -106,14 +106,14 @@ sha256sum work/packages/statistics.zip
 
 实测官方 Memory 样包每次暂存 2,274 个文件和一份请求元数据。原实现由 Node 逐个创建临时文件，再由监督进程逐个链接。改动消除了这一批中间文件和相应的异步文件系统请求。避免只比较宿主 CPU，因为实际创建最终文件的工作转移到了监督进程。
 
-执行下节 Memory 样例生成已固定摘要的 ZIP 后，在独占测试窗口运行下列命令。前后对照可从 `2143513dda358453c4398567a0915b2785809163` 取包含同一测量代码的早期执行器。两次使用同一份 ZIP、相同的临时文件系统、CPU 和依赖配置。
+执行下节 Memory 样例生成已固定摘要的 ZIP 后，在独占测试窗口运行下列命令。比较两个执行器版本时，使用同一份 ZIP、相同的临时文件系统、CPU 和依赖配置，并分别记录执行器版本。
 
 ```sh
-VIBE_PLUGIN_MEMORY_ZIP="$PWD/work/platform-memory/memory.zip" VIBE_AGENT_SAMPLES=20 \
-  NODE_ENV=test node --import tsx --test --test-concurrency=1 tests/v2/platform-execution-profile.mjs
+FERAE_PLUGIN_MEMORY_ZIP="$PWD/work/platform-memory/memory.zip" FERAE_AGENT_SAMPLES=20 \
+  NODE_ENV=test node --import tsx --test --test-concurrency=1 tests/execution/platform-execution-profile.mjs
 ```
 
-[微基准](../tests/v2/platform-execution-profile.mjs)预热一次列表和调用，随后交替执行。每次核对工具目录摘要、依赖数和真实调用结果。记录每组样本数、失败率、P50、P95、耗时、宿主 CPU、已回收的后代进程 CPU、事件循环延迟与宿主 RSS。后代 CPU 按 Linux 时钟节拍统计，可能有一个节拍的舍入误差。该测量在内存中提供已审阅的 ZIP 文件内容，用测试授权回调代替数据库租约。Ferae 真实请求与并行阅读性能需另行验证。
+[微基准](../tests/execution/platform-execution-profile.mjs)预热一次列表和调用，随后交替执行。每次核对工具目录摘要、依赖数和真实调用结果。记录每组样本数、失败率、P50、P95、耗时、宿主 CPU、已回收的后代进程 CPU、事件循环延迟与宿主 RSS。后代 CPU 按 Linux 时钟节拍统计，可能有一个节拍的舍入误差。该测量在内存中提供已审阅的 ZIP 文件内容，用测试授权回调代替数据库租约。Ferae 真实请求与并行阅读性能需另行验证。
 
 ## 真实样例与复验
 
@@ -121,9 +121,9 @@ VIBE_PLUGIN_MEMORY_ZIP="$PWD/work/platform-memory/memory.zip" VIBE_AGENT_SAMPLES
 
 | 样本 | 验证范围 |
 | --- | --- |
-| [Anthropic skill-creator](https://github.com/anthropics/skills/tree/719bc4d770751e89b8937629f83a2f87bcdef070/skills/skill-creator) | 从此提交截取未修改的 generate_report.py，附原 Apache-2.0 许可并加本项目清单。输入 `{"history":[{"iteration":1,"description":"Vibe Ferae"}]}`，真实生成 HTML。空 history 使上游脚本失败，验证没有可发布的结果。未运行完整技能或模型评估 |
+| [Anthropic skill-creator](https://github.com/anthropics/skills/tree/719bc4d770751e89b8937629f83a2f87bcdef070/skills/skill-creator) | 从此提交截取未修改的 generate_report.py，附原 Apache-2.0 许可并加本项目清单。输入含一条迭代记录的 history.json，真实生成 HTML。空 history 使上游脚本失败，验证没有可发布的结果。未运行完整技能或模型评估 |
 | [官方 MCP Memory 2.2.4](https://www.npmjs.com/package/@modelcontextprotocol/server-memory/v/2.2.4) | 重新打包官方 npm 发布文件与 7 个原始依赖归档，保留归档内许可。核对 SHA-512、插件目录和工具摘要，实际发现 9 个工具并调用 `read_graph({})`，返回空图。未验证写入与跨调用存储。许可证以发布包内 LICENSE 为准，上游声明 Apache-2.0 和保留的 MIT 贡献 |
-| SSH 与中断恢复 | 非 root OpenSSH 回环和临时密钥，错误主机公钥在上传前失败。运行真实报告脚本，在提交后和领取回执时分别关停测试 sshd。重连后用同一 ID 取回同一进程的结果，拒绝变更输入和运行方式。另用两个撤销目标或模式的真实 V1 服务验证拒绝提交与领取。容器与 VM 未在此测试中启动 |
+| SSH 与中断恢复 | 非 root OpenSSH 回环和临时密钥，错误主机公钥在上传前失败。运行真实报告脚本，在提交后和领取回执时分别关停测试 sshd。重连后用同一 ID 取回同一进程的结果，拒绝变更输入和运行方式。另用两个撤销目标或模式的独立执行服务验证拒绝提交与领取。容器与 VM 未在此测试中启动 |
 
 ```sh
 # 在无生产配置的测试终端中执行
@@ -131,14 +131,14 @@ export NODE_ENV=test DATA_DIR="$(mktemp -d)"
 # 只在此显式测试中通过 curl 下载固定的 npm 发布归档。
 # 测试先写 work/platform-memory/memory.zip，再核对 9 个工具并调用 read_graph。
 # 只在测试成功退出后把该文件加入目录。验证失败也可能留下 ZIP。
-node --import tsx --test tests/v2/platform-execution-memory.mjs
+node --import tsx --test tests/execution/platform-execution-memory.mjs
 
 # 直接使用本次检出的执行服务和环境适配器
-export VIBE_PLUGIN_LINUX_SOURCE="$PWD"
+export FERAE_PLUGIN_LINUX_SOURCE="$PWD"
 # 安装 openssh-client 和 openssh-server，确认存在 /usr/sbin/sshd。
 # 非 root 测试账号应能使用公钥登录回环地址，选择独占高端口。
 # 使用不含空格的短临时路径，避免超过 Unix socket 的长度限制。
-VIBE_PLUGIN_SSH_PORT=38341 node --import tsx --test tests/v2/platform-execution-ssh.mjs
+FERAE_PLUGIN_SSH_PORT=38341 node --import tsx --test tests/execution/platform-execution-ssh.mjs
 ```
 
 实测系统为 Debian 13、Node 24、Python 3.13、Bubblewrap 0.12.0 和 libseccomp 2.6.0。安全回归包含真实进程、取消、撤权、网络、凭据和越权文件、失败输出、依赖、MCP 目录漂移。协议错误测试另用本地 Python MCP 夹具。
@@ -147,35 +147,36 @@ VIBE_PLUGIN_SSH_PORT=38341 node --import tsx --test tests/v2/platform-execution-
 
 ## Rootless Docker 实测与部署边界
 
-[容器验收](../tests/v2/platform-execution-oci.mjs)通过上面的 V1 Linux 服务及其 `LinuxEnvironment` 调用真实 Docker。请在专用测试主机执行，需要 Linux 非 root 账号、Node 24、已构建的镜像和 rootless Docker 的 Unix socket。业务 API 与插件均不需要 Docker socket。脚本只接受 rootless 和内置 seccomp，按实测镜像 ID 绑定环境，禁用网络、只读根、无宿主目录绑定，检查能力清空、禁止新增特权及实际 seccomp 状态。随机环境的容器与专用卷在测试后删除。
+[容器验收](../tests/execution/platform-execution-oci.mjs)通过 Linux 执行服务及其 `LinuxEnvironment` 调用真实 Docker。请在专用测试主机执行，需要 Linux 非 root 账号、Node 24、已构建的镜像和 rootless Docker 的 Unix socket。业务 API 与插件均不需要 Docker socket。脚本只接受 rootless 和内置 seccomp，按实测镜像 ID 绑定环境，禁用网络、只读根、无宿主目录绑定，检查能力清空、禁止新增特权及实际 seccomp 状态。随机环境的容器与专用卷在测试后删除。
 
 ```sh
 # 仅在拥有该 rootless 守护进程的专用测试账号中使用，按其实际 socket 设置
-export VIBE_PLUGIN_LINUX_SOURCE="$PWD"
-export VIBE_PLUGIN_OCI_SOCKET="$XDG_RUNTIME_DIR/docker.sock"
+export FERAE_PLUGIN_LINUX_SOURCE="$PWD"
+export FERAE_PLUGIN_OCI_SOCKET="$XDG_RUNTIME_DIR/docker.sock"
+export FERAE_PLUGIN_OCI_IMAGE=ferae-linux:1
 env -u DOCKER_HOST -u DOCKER_CONTEXT -u DOCKER_TLS -u DOCKER_TLS_VERIFY -u DOCKER_CERT_PATH \
-  docker --host="unix://$VIBE_PLUGIN_OCI_SOCKET" build \
-  --label com.vibe.project=vibe-platform-v2-exec-oci \
-  -t vibe-platform-v2-exec-oci:test deploy/plugin-execution
+  docker --host="unix://$FERAE_PLUGIN_OCI_SOCKET" build \
+  --label com.ferae.project=ferae-execution-oci \
+  -t "$FERAE_PLUGIN_OCI_IMAGE" deploy/plugin-execution
 
 # 正向验收，目标必须支持嵌套 Bubblewrap，且实际生成 HTML 才算通过
-node --import tsx --test tests/v2/platform-execution-oci.mjs
+node --import tsx --test tests/execution/platform-execution-oci.mjs
 
 # 独立拒绝验收，仅用于已确认禁止创建命名空间的主机
-VIBE_PLUGIN_OCI_EXPECT=blocked node --import tsx --test tests/v2/platform-execution-oci.mjs
+FERAE_PLUGIN_OCI_EXPECT=blocked node --import tsx --test tests/execution/platform-execution-oci.mjs
 ```
 
 历史实测使用 [Dockerfile](../deploy/plugin-execution/Dockerfile) 固定基础镜像，最终本机镜像 ID 为 `sha256:ad5a80afe7f5770c0ddbb71718a24c68a5538780e9f56c5b34ea3f1fae3208c0`。APT 软件包来自构建时的 Debian 仓库，重建后应重新核实镜像 ID。托管 Docker 29.9.2 的结果如下。
 
 | 检查 | 真实结果 |
 | --- | --- |
-| V1 服务派发固定的运维诊断 | 成功。UID 1000，Python 3.13.5，Bubblewrap 0.12.0，libseccomp 可加载，只有回环网络接口 |
+| 执行服务派发固定的运维诊断 | 成功。UID 1000，Python 3.13.5，Bubblewrap 0.12.0，libseccomp 可加载，只有回环网络接口 |
 | 正向验收 | 失败。探针创建 Linux 命名空间被拒，未执行第三方脚本。Node 测试统计为 1 通过、1 个失败子项及其失败父项 |
 | 拒绝验收 | 通过。探针及报告工具请求均被拒，返回 HTTP 503 对应的 `plugin_runner_unavailable`。监督进程回执为 `sandbox_unavailable/namespace`，stdout、stderr 和报告文件均为零字节。父项及两子项共 3 通过 |
 | 容器总量限制 | cgroup driver 为 `none`，Memory 和 NanoCpus 为 0，PidsLimit 为空。未提供容器级 CPU、内存、进程数硬限额，命名卷也没有验证磁盘配额 |
 
 [Docker rootless 文档](https://docs.docker.com/engine/security/rootless/)及 [seccomp 文档](https://docs.docker.com/engine/security/seccomp/)说明了两层约束。[Moby 默认策略源码](https://github.com/moby/profiles/blob/8c7b0d245fcc96dcb12ded02e1c2a976933cda90/seccomp/default.json)（Apache-2.0）限制创建新命名空间的 clone 和 unshare。该机制与本次拒绝一致。未尝试删除任何安全策略来单独定位内核拒绝来源。
 
-早期版本的执行服务按环境 ID 复用容器，会将持久命名卷挂到 `/project`，多任务在同一容器账号运行。仅靠此接口无法证明每个任务独占容器、存储有界且执行完立即销毁。即使容器运维诊断成功，第三方代码也必须通过完整的 Bubblewrap 检查。切勿添加特权、放开 seccomp、挂入宿主资源或给 API 提供 Docker socket。
+早期执行服务按环境 ID 复用容器，会将持久命名卷挂到 `/project`，多任务在同一容器账号运行。仅靠此接口无法证明每个任务独占容器、存储有界且执行完立即销毁。即使容器运维诊断成功，第三方代码也必须通过完整的 Bubblewrap 检查。切勿添加特权、放开 seccomp、挂入宿主资源或给 API 提供 Docker socket。
 
-本环境建议仅授权通过前述实测的专用非 root Linux 主机或 SSH 工作区，按租户分配独立账号和数据目录。在生产主机核实 cgroup 总额和磁盘配额。部署者应保持不支持的 container 模式关闭，按需要只配置 `FERAE_PLUGIN_REMOTE_MODES=workspace`。V1 调用始终以受信 Python 监督程序为入口，使用固定参数和声明文件。支持的插件运行时必须同时属于宿主白名单及所选环境的实际程序清单。探针会过滤未授权程序，新运行与领取旧回执都会复核。主机诊断只通过预设分类返回，不传递部署路径或原始启动错误。
+本环境建议仅授权通过前述实测的专用非 root Linux 主机或 SSH 工作区，按租户分配独立账号和数据目录。在生产主机核实 cgroup 总额和磁盘配额。部署者应保持不支持的 container 模式关闭，按需要只配置 `FERAE_PLUGIN_REMOTE_MODES=workspace`。远端执行调用始终以受信 Python 监督程序为入口，使用固定参数和声明文件。支持的插件运行时必须同时属于宿主白名单及所选环境的实际程序清单。探针会过滤未授权程序，新运行与领取旧回执都会复核。主机诊断只通过预设分类返回，不传递部署路径或原始启动错误。

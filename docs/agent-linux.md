@@ -112,20 +112,20 @@ Linux 梁程序的版本号包含完整程序摘要，也包含输入检查。�
 
 ```sh
 npx --no-install tsc -p examples/linux-agent
-node --import ./scripts/env-test.mjs --import tsx --test tests/v2/linux-agent-contract.test.mjs
+node --import ./scripts/env-test.mjs --import tsx --test tests/execution/linux-agent-contract.test.mjs
 ```
 
 仅在专用非 root 账号下运行。需要 Linux、`/usr/bin/python3`、`/usr/sbin/sshd`、OpenSSH 客户端、Node 依赖及一次性 PostgreSQL/pgvector 测试库。使用当前检出的执行器。要一起验证项目环境、ngspice 与外部 CLI，请安装 ngspice 和 Python venv。
 
 ```sh
-export VIBE_TEST_LINUX_AGENT_ROOT="$PWD" VIBE_DOMAIN_SSH_TESTS=1 VIBE_TEST_HANDOFF=1
+export FERAE_TEST_LINUX_AGENT_ROOT="$PWD" FERAE_DOMAIN_SSH_TESTS=1 FERAE_TEST_HANDOFF=1
 # 使用已经按项目脚本创建的隔离测试库，不要指向生产环境。
-VIBE_TEST_SSH_PORT=47240 VIBE_TEST_LINUX_HTTP_PORT=47241 VIBE_INTEGRATION_TESTS=1 \
-  node --env-file=work/v2-tests/.env --import tsx --test --test-concurrency=1 \
-  tests/v2/executor-revocation.test.mjs tests/v2/linux-agent.test.mjs \
-  tests/v2/executor-bindings.test.mjs tests/domain/ssh.test.ts execution/check-runs.mjs
+FERAE_TEST_SSH_PORT=47240 FERAE_TEST_LINUX_HTTP_PORT=47241 FERAE_INTEGRATION_TESTS=1 \
+  node --env-file=work/database-tests/.env --import tsx --test --test-concurrency=1 \
+  tests/execution/executor-revocation.test.mjs tests/execution/linux-agent.test.mjs \
+  tests/execution/executor-bindings.test.mjs tests/domain/ssh.test.ts execution/check-runs.mjs
 ```
 
-[集成测试](../tests/v2/linux-agent.test.mjs) 仅监听 127.0.0.1，生成临时 Ed25519 密钥、固定主机指纹并启用严格目录权限检查。强制命令只接受指定环境、工作目录和程序摘要。测试在任务已被接受、SSH 回执尚未送达时终止本次专用执行服务及客户端进程组，重启并核对只执行一次。测试结束关闭临时服务并移除临时密钥。若缺少集成开关或测试宿主目录，测试会明确跳过。
+[集成测试](../tests/execution/linux-agent.test.mjs) 仅监听 127.0.0.1，生成临时 Ed25519 密钥、固定主机指纹并启用严格目录权限检查。强制命令只接受指定环境、工作目录和程序摘要。测试在任务已被接受、SSH 回执尚未送达时终止本次专用执行服务及客户端进程组，重启并核对只执行一次。测试结束关闭临时服务并移除临时密钥。若缺少集成开关或测试宿主目录，测试会明确跳过。
 
-MCP 用例检查版本白名单、不同角色授权、先取消后提交、并发版本变化、超限和迟到结果。独立 CLI 通过临时凭据文件取得客户端身份。测试用户核对操作后批准三次。第一次发布并校验结果，第二次取消排队任务，第三次在下发后撤权并确认没有产物。本机和 OpenSSH 回环都检查取消通知到达原环境。另有[独立数据库用例](../tests/v2/executor-revocation.test.mjs)用可控适配器模拟长时间未返回的提交及取消回执丢失。此路径未验证独立 VPS、VM 或容器。
+MCP 用例检查版本白名单、不同角色授权、先取消后提交、并发版本变化、超限和迟到结果。独立 CLI 通过临时凭据文件取得客户端身份。测试用户核对操作后批准三次。第一次发布并校验结果，第二次取消排队任务，第三次在下发后撤权并确认没有产物。本机和 OpenSSH 回环都检查取消通知到达原环境。另有[独立数据库用例](../tests/execution/executor-revocation.test.mjs)用可控适配器模拟长时间未返回的提交及取消回执丢失。此路径未验证独立 VPS、VM 或容器。

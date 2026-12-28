@@ -2,6 +2,8 @@
 
 [前端指南](README.md) · [错误码索引](../api/error-codes.md) · [HTTP 契约](../openapi.json) · [事件恢复](events-and-streaming.md)
 
+个人记忆还需处理设置和条目版本冲突、分享撤回、来源变化及任务终态。见[记忆错误处理](memory.md)。
+
 ## 先看错误来自哪里
 
 - 主服务普通 HTTP 失败优先读状态码和 `error.code`，再给出本地化操作建议。例如 `409` 的正文可能是 `{"error":{"code":"VERSION_CONFLICT","message":"…"}}`。大小写属于协议。只用 `message` 做辅助说明，不解析它做判断。

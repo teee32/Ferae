@@ -1,14 +1,16 @@
 # Ferae 后端性能与处理器选择
 
-保留默认 TypeScript 文件、文本、结构、EPUB 和 PDF 文本处理器。新测的四轮配对中，全 TypeScript 每轮用时都更短，所有已发布的原文、定位、版本和指纹核验通过。Rust 的跨片组装更快，可按文件工作负载单独评估。
+默认保留 TypeScript 文件、文本、结构、EPUB 和 PDF 文本处理器。早期发行物的四轮同输入对照中，TypeScript 每轮完整导入都更快，两组均通过原文、定位、版本和指纹校验。Rust 的跨片组装更快，适合按具体文件负载单独评估。详见[处理计划及协议](../processing-protocol.md)。
+
+**如何使用本页**　下列表格均为历史观测。离线重算验证样本和计算方法，当前检出的运行命令在[复现](#复现)一节。请将新报告与下表分开记录。测试机、输入、原生二进制、操作系统缓存和并发上限都会影响结果。
 
 [脱敏测量样本](performance-samples.json)包含构建、语料和驱动摘要，三版各三次服务会话，八轮处理器结果和两组 Agent 调度。计时保留到 0.001 ms，单独的持续观察仅保留分布和逐分钟内存。运行 `node scripts/measure-ferae-report.mjs` 可离线核对主要表格。复测步骤见[文末](#复现)。
 
 ## 环境与口径
 
-下表中主线、性能分支和 Ferae 的迁移数量依次为 21、24 和 59。
+三组按功能区分。参考组（样本键 `main`）有 21 份迁移，基础优化组（`foundation`）有 24 份，Ferae 整合组（`ferae`，1.0.0）有 59 份。组名只用于解释样本。
 
-本次 Ferae 候选为 `d57385bc044bcbfab432c4fc959838cf0d6d3500`，版本 1.0.0，`build_id` 为 `e691931f4da60339a4946bcbc198bcf73d0102b4b32c5056809a4b1d4c0d5584`。使用提交归档独立编译，已核对 373 个安装项的版本与锁文件校验值。三版的 HTTP 驱动统一使用本次整合的脚本和 `0fea2a0` 所含 `work-client.mjs`，摘要记在 `service.harness_sha256`。原测量驱动可从 `ac5f86246332e34f9fc764abcb781ce94ab34145` 提取，后续驱动会同时报告负载、清理和写入失败。运行前后复核源文件、编译目录、迁移、OpenAPI 和原生程序的摘要。两版历史 API 也独立编译，各版使用新建数据库 schema 和临时文件目录。
+三组共用 HTTP 驱动，摘要见 `service.harness_sha256`。样本中的 `source_id` 是原始修订标识文本的 SHA-256，用于比对不同实验是否源自同一检出。它不能用作 Git 引用。原有的构建、输入、程序和报告摘要保持原值。
 
 - Linux 6.18.64 x86-64，Intel Xeon Platinum 8573C，cgroup 额度 4 核、16 GiB，Node.js 24.22.1，npm 11.9.0，Rust 1.91.1，Poppler 25.03.0。
 - 本机 PostgreSQL 17.12，pgvector 1.0.0，pg_trgm 1.6，64 MiB 共享缓冲，`fsync`、`full_page_writes`、`synchronous_commit` 均开启。服务连接池 12。应用及其子进程固定在逻辑核 3，数据库固定在核 4，HTTP 驱动与采样器在核 2。单批次槽、单处理器槽，Node 旧生代上限 256 MiB。
@@ -17,11 +19,11 @@
 
 ## 三个版本的整机对照
 
-按「性能分支、Ferae、主线」「Ferae、主线、性能分支」「主线、性能分支、Ferae」顺序运行，各版分别占过首、中、末位。每次启动实际 `dist-server/index.js`，`NODE_ENV=production`。从创建进程计至 `/health` 返回成功并实际查询数据库，间隔 20 ms 探测。空表首次迁移用 API 模式。已迁移库再启四个新进程，均开启 Worker，最后一个空闲观察 5 秒。磁盘和数据库页缓存保留。
+按「基础优化组、Ferae、参考组」「Ferae、参考组、基础优化组」「参考组、基础优化组、Ferae」顺序运行，各版分别占过首、中、末位。每次启动实际 `dist-server/index.js`，`NODE_ENV=production`。从创建进程计至 `/health` 返回成功并实际查询数据库，间隔 20 ms 探测。空表首次迁移用 API 模式。已迁移库再启四个新进程，均开启 Worker，最后一个空闲观察 5 秒。磁盘和数据库页缓存保留。
 
 每次都对同一份 128 MiB Markdown 逐片计算 SHA-256，驱动端分片哈希计算在 PUT 计时外。单通道按序发送 16 个 8 MiB 分片，第 8 片后完整重启 API，按返回的已收片列表补齐后半段。收到持久发布回执后再流式核对磁盘原件。此项在排队后取消解析，独立测量传输和组装成本。每次另取四个排队任务，每个任务建立四条 SSE 连接，全部收到排队帧后 200 ms 请求取消。计时直到订阅者收到取消状态和完成帧。
 
-| 项目，P50 / P95 | 每版 n | 主线 | 性能分支 | Ferae |
+| 项目，P50 / P95 | 每版 n | 参考组 | 基础优化组 | Ferae |
 |---|---:|---:|---:|---:|
 | 首次迁移与 API 就绪 ms | 3 | 2548.65 / 2591.39 | 2455.95 / 2694.24 | 2329.04 / 2536.11 |
 | 含 Worker 的进程就绪 ms | 12 | 2116.97 / 2296.43 | 2131.52 / 2244.03 | 1848.34 / 2069.33 |
@@ -40,7 +42,7 @@
 
 与双通道导入同时开始，连续执行 24 组读取，每组同时发出一次固定关键词、一次变化关键词、一次 30 块原文分页和一次读取进度请求，检查命中、修订与保存值。索引完成后单独再跑 24 组，变化查询使用另一批词。SQL 项使用驱动独立连接，按修订和序号取 20 块，包含本机往返与解码。吞吐从建清单到全部结构与词法索引就绪计时，包含双通道上传和轮询，任务队列的内部等待时间另列。变化词和固定词使用同一用户可见范围，包含之前已取消的上传，没有假定任一请求命中了关键词页缓存。
 
-| 项目，P50 / P95 | 每版 n | 主线 | 性能分支 | Ferae |
+| 项目，P50 / P95 | 每版 n | 参考组 | 基础优化组 | Ferae |
 |---|---:|---:|---:|---:|
 | 导入清单 ms | 3 | 17.03 / 18.68 | 19.99 / 28.14 | 12.61 / 21.63 |
 | 单件原件保存 ms | 36 | 214.29 / 703.78 | 190.10 / 735.31 | 197.38 / 643.31 |
@@ -57,7 +59,7 @@
 | 批次与读取数据库 CPU ms | 3 | 1090.00 / 1350.00 | 1170.00 / 1320.00 | 1120.00 / 1150.00 |
 | 批次与读取应用峰值 MiB | 3 | 222.47 / 222.93 | 223.78 / 225.24 | 209.82 / 214.79 |
 
-| 项目，P50 / P95 | 每版 n | 主线 | 性能分支 | Ferae |
+| 项目，P50 / P95 | 每版 n | 参考组 | 基础优化组 | Ferae |
 |---|---:|---:|---:|---:|
 | 导入期间 请求/秒 | 3 | 127.19 / 128.07 | 119.51 / 129.00 | 125.50 / 136.36 |
 | 导入期间 固定检索 ms | 72 | 25.02 / 92.14 | 23.57 / 75.10 | 24.79 / 66.60 |
@@ -73,27 +75,27 @@
 
 ### 对照结论
 
-与性能分支相比，Ferae 含 Worker 就绪中位数低 13.3%，空闲末 RSS 低约 11 MiB。12 份原件全部索引完成的中位用时少 21.4%，导入期间变化检索的 P95 少 19.4%。三版每版的 108 个批次任务、576 次计时 HTTP 读取、48 次分片 PUT 和 48 条 SSE 订阅全部通过检查。
+与基础优化组相比，Ferae 含 Worker 就绪中位数低 13.3%，空闲末 RSS 低约 11 MiB。12 份原件全部索引完成的中位用时少 21.4%，导入期间变化检索的 P95 少 19.4%。三版每版的 108 个批次任务、576 次计时 HTTP 读取、48 次分片 PUT 和 48 条 SSE 订阅全部通过检查。
 
-**仍有回退。** 与性能分支相比，Ferae 解析执行 P95 由 151.66 增至 254.48 ms，单片 PUT 中位数由 153.72 增至 171.85 ms，索引完成最慢一轮由 2.43 增至 2.75 秒。空闲应用 CPU 中位数增加约 1.58 个单核百分点。首帧、取消响应和几项读取的尾延迟也更长。三次整机试验覆盖一台共享主机，没有为每个单独改动做因果对照。不能据此宣布全部历史门槛通过或推算生产容量。
+**仍有回退。** 与基础优化组相比，Ferae 解析执行 P95 由 151.66 增至 254.48 ms，单片 PUT 中位数由 153.72 增至 171.85 ms，索引完成最慢一轮由 2.43 增至 2.75 秒。空闲应用 CPU 中位数增加约 1.58 个单核百分点。首帧、取消响应和几项读取的尾延迟也更长。三次整机试验覆盖一台共享主机，没有为每个单独改动做因果对照。不能据此宣布全部历史门槛通过或推算生产容量。
 
 ### 原文读取和取消的波动
 
-| 按轮次排列的 P95，ms | 性能分支 | Ferae |
+| 按轮次排列的 P95，ms | 基础优化组 | Ferae |
 |---|---:|---:|
 | 导入期间原文分页 | 34.25 / 18.80 / 28.09 | 51.07 / 49.35 / 28.66 |
 | 索引后原文分页 | 16.56 / 15.54 / 19.28 | 43.27 / 20.15 / 15.76 |
 | SQL 原文分页 | 1.31 / 1.29 / 1.92 | 4.89 / 2.10 / 1.80 |
 
-[原文分页函数](../../server/research/source-page.ts)与性能分支内容相同。三轮合并后，导入期间的原文分页 P95 从 28.09 增至 51.07 ms。索引后的回退集中在第一轮，独立 SQL 计时也在第一轮偏高。SQL 探针只取 20 个块，没有走 HTTP 鉴权、元数据合并或页面序列化，不能用二者相减计算网络耗时。现有计时无法区分主机抢占、连接排队和查询执行各自的贡献。后续可在同样本下分别记录连接等待和服务端查询计划，保持权限与修订检查。
+当时两组的原文分页函数相同。三轮合并后，导入期间的原文分页 P95 从 28.09 增至 51.07 ms。索引后的回退集中在第一轮，独立 SQL 计时也在第一轮偏高。SQL 探针只取 20 个块，没有走 HTTP 鉴权、元数据合并或页面序列化，不能用二者相减计算网络耗时。现有计时无法区分主机抢占、连接排队和查询执行各自的贡献。后续可在同样本下分别记录连接等待和服务端查询计划，保持权限与修订检查。
 
-Ferae 三轮每轮最先并发打开的四个订阅，最慢首帧分别为 56.03、205.09、57.82 ms。第二轮这四条连接耗时 120.10–205.09 ms，足以改变合并 48 个订阅后的 P95。只看每轮后续三组共 36 条连接，主线、性能分支、Ferae 的 P95 分别为 37.58、18.49、39.38 ms，回退仍存在。取消 HTTP 的 12 个样本中最大为 61.24 ms，本轮该项 P95 就是它。订阅者收到终态的 P95 与性能分支只差 0.27 ms。
+Ferae 三轮每轮最先并发打开的四个订阅，最慢首帧分别为 56.03、205.09、57.82 ms。第二轮这四条连接耗时 120.10–205.09 ms，足以改变合并 48 个订阅后的 P95。只看每轮后续三组共 36 条连接，参考组、基础优化组、Ferae 的 P95 分别为 37.58、18.49、39.38 ms，回退仍存在。取消 HTTP 的 12 个样本中最大为 61.24 ms，本轮该项 P95 就是它。订阅者收到终态的 P95 与基础优化组只差 0.27 ms。
 
 [首次任务读取](../../server/research/events.ts)在写入事件流前执行 `getJob` 并复查文档和修订。实验使用 API 模式下私人 `/jobs/:id/events`，没有启动研究、执行器或 Agent Worker。新增的本机检查点唤醒只针对共享运行订阅。首帧的长尾无法归于后台调度轮询，也不能直接归于一秒一次的后续状态读取。分别测量会话、首个任务查询、首帧写入和客户端收取，才能定位这一差值。
 
 ### 私有解析任务首次订阅
 
-[分组数据](stream-samples.json)记录修改前 `3988acf8` 与修改后 `0cac0ce4` 的完整提交、驱动和服务端摘要。比较用后一版的同一[订阅驱动](../../scripts/benchmark-observers.mjs)。每个 HTTP 连接验证第一条 `job` 事件的 ID 和排队状态，再关闭读取端。只改变首次查询的形状。每次仍独立检查会话、任务所有者、工作区、文档发布权限和固定修订。没有复用其他连接的访问结论。带项目范围、缺少修订、权限检查未命中等情况继续走完整校验，保持 403 和 404 的区分。
+[分组数据](stream-samples.json)记录修改前后两组的来源标识、驱动和服务端摘要。两组都使用同一订阅驱动。每个 HTTP 连接验证第一条 `job` 事件的 ID 和排队状态，再关闭读取端。只改变首次查询的形状。每次仍独立检查会话、任务所有者、工作区、文档发布权限和固定修订。没有复用其他连接的访问结论。带项目范围、缺少修订、权限检查未命中等情况继续走完整校验，保持 403 和 404 的区分。
 
 四对进程按先旧后新、先新后旧轮换。每个进程使用一份新的 PostgreSQL 17.12 测试库，应用和驱动共享逻辑核 0，数据库用核 1，连接池 12，V8 老生代 256 MiB，未启用后台消费。并发连接来自同一用户的不同有效会话。每种场景预热两批，留八批。每版共计 1,696 个首帧。记录了会话、任务及文档、修订等读取 SQL 的批次调用次数，轮询可能增加读数。测试期间核 2 的持续运行验收和核 3、4 的数据库回归与本组共享宿主机额度。本组按场景合并各轮观测，首帧单位为 ms。下表的中位数取两个中间值的平均，P95 采用最近秩。普通服务对照表的 P50 和 P95 均按最近秩计算。
 
@@ -104,15 +106,12 @@ Ferae 三轮每轮最先并发打开的四个订阅，最慢首帧分别为 56.0
 | 24 个，观察同一任务 | 768 | 66.13 / 102.38 | 60.99 / 99.95 | 96 → 48 |
 | 24 个，观察不同任务 | 768 | 70.19 / 150.70 | 56.73 / 125.40 | 96 → 48 |
 
-保留这个改动的依据是读取往返减半、并发场景的中位和尾延迟均下降。单连接略慢，此处不能推断所有连接都更快。[处理计划用例](../../tests/v2/processing-plan.test.ts)另外检查普通任务读取不引入额外的联表查询，以及降权、移出项目、失去文档关联后首次订阅和取消均会被拒绝。该组与整机实验的服务执行方式和资源分配不同，数值仅作组内比较。
+保留这个改动的依据是读取往返减半、并发场景的中位和尾延迟均下降。单连接略慢，此处不能推断所有连接都更快。[处理计划用例](../../tests/processing/processing-plan.test.ts)另外检查普通任务读取不引入额外的联表查询，以及降权、移出项目、失去文档关联后首次订阅和取消均会被拒绝。该组与整机实验的服务执行方式和资源分配不同，数值仅作组内比较。
 
-要重跑单组，在空的本机 `*_test` 数据库上使用以下命令。每个进程都要求新库、可运行的 pgvector 和 pg_trgm，以及独立的临时 DATA_DIR。切换到旧提交时用 `git show 0cac0ce4237fe784e76d8bf5100a2ec32b727491:scripts/benchmark-observers.mjs` 取出相同驱动放入该测试检出的 `scripts/`。测试前运行 `npm ci`，设置 `DATABASE_URL`，只保留所需测试环境变量。数据库单独绑定逻辑核 1。日志包含微秒或毫秒时长，不含正文和 Cookie。
+在[临时测试库运行器](../../scripts/verify-local-load.sh)中执行[订阅驱动](../../scripts/benchmark-observers.mjs)，只生成合成订阅。先完成[环境准备](#复现)。每次创建新库和数据目录，报告以时间为主，不保存 Cookie 或正文。
 
 ```sh
-VIBE_INTEGRATION_TESTS=1 NODE_ENV=test DATA_DIR="$(mktemp -d)" \
-  DATABASE_POOL_SIZE=12 RATE_LIMIT_PER_MINUTE=6000 RUN_WORKER=false \
-  taskset -c 0 node --max-old-space-size=256 --import tsx \
-  scripts/benchmark-observers.mjs --opening --documents
+bash scripts/verify-local-load.sh observers --opening --documents
 ```
 
 ### 空闲数据库调用
@@ -134,9 +133,9 @@ VIBE_INTEGRATION_TESTS=1 NODE_ENV=test DATA_DIR="$(mktemp -d)" \
 - [Agent Worker](../../server/platform/orchestration/worker.ts)的 `startAgentWorker` 默认每 500 ms 独立检查 `cancelPending`，接着由 [claimTasks](../../server/platform/orchestration/scheduler.ts) 在事务内查可领取的组。没有组时立即提交。两条路径通常合计四次调用。
 - [外部执行器](../../server/runs/executor.ts)的 `startExecutors` 检查 `pendingCancellation`，再经 `processRun` 调用 `claimJob(executor)`。空队列通常也是四次调用。[ExecutorRotation.idle](../../server/runs/rotation.ts) 最多等待 400 ms，每轮只选择一个绑定。
 
-空闲时，新增的 Agent 和执行器轮询确实增加了 SQL 次数。在整机测量的五秒空闲窗口内，性能分支的数据库 CPU 为 20、40、50 ms，Ferae 为 170、140、190 ms。这些数据支持额外轮询带来部分开销，无法单独解释各请求的延迟或精确划分每项 CPU 时间。
+空闲时，新增的 Agent 和执行器轮询确实增加了 SQL 次数。在整机测量的五秒空闲窗口内，基础优化组的数据库 CPU 为 20、40、50 ms，Ferae 为 170、140、190 ms。这些数据支持额外轮询带来部分开销，无法单独解释各请求的延迟或精确划分每项 CPU 时间。
 
-**可验证的优化方向。** 可在空队列路径试验只读的候选存在性检查，将同一唤醒周期内的多个存在性提示合成一次查询。只在确定没有任何符合条件的工作时跳过空事务。有候选或提示不确定时仍须按现行逻辑重新加锁、领取并检查，保留原轮询上限、本地通知代数、过期租约、延期任务与取消重试。繁忙时可能多一次往返，需另做对照。
+后续[空闲队列复测](idle-workers.md)验证了只读候选检查。仅在确认没有符合条件的工作时跳过空事务。存在候选、提示不确定或收到本机通知时，重新加锁、领取并检查。保留原轮询上限、通知代数、过期租约、延期任务与取消重试。
 
 不宜把预算锁和锁后资源统计直接并成一个 SQL 快照。前者可能等待其他事务，后者需要在锁到手后看到最新预留。取消回执、派发授权和租约更新也应保留独立的失败边界，不能让普通工作阻塞撤权。本轮没有改变轮询频率或领取逻辑。
 
@@ -146,11 +145,11 @@ VIBE_INTEGRATION_TESTS=1 NODE_ENV=test DATA_DIR="$(mktemp -d)" \
 
 首轮之后的改动包括空闲队列检查、任务领取和撤权处理、证据校验与 SSE 订阅权限读取。为判断原先的回退是否仍然可见，又用[同一套工作负载](../../scripts/measure-ferae.workload.mjs)各跑四次。这里独立统计 16 次完整服务会话，**不替换首轮数字**。[各轮样本和构建身份](recheck-samples.json)可通过 `node scripts/measure-ferae-report.mjs` 重算。每版实际保存并索引 48 份资料，完成 144 个批次任务、768 次计时 HTTP 交互、64 次分片写入、64 条首次订阅和 320 次 SQL 分页。全部 16 次都通过输入、恢复、原文与输出断言。
 
-- M、P 为前表原主线和性能分支，两个编译目录的摘要均与首轮相同。B 为 `3988acf8fb5fbc1e8469abea5e8caeab32cbfb9f`，A 为 `2925d0cba58de90140c137d592812a2dbec50873`。两版服务代码之差仅在 `research/events.ts` 和 `research/jobs.ts` 的首次订阅授权。构建从 Git 归档生成，对两个版本显式传入各自完整的 `FERAE_REVISION` 并核对 `release.json`，归档的 `dirty` 为空。
+- M 和 P 为前表参考组和基础优化组，两个编译目录的摘要均与首轮相同。B、A 分别为订阅改动前、后，两版服务端只改变了 `research/events.ts` 和 `research/jobs.ts` 的首次订阅授权。
 - 顺序为 `M P A B`、`P B M A`、`B A P M`、`A M B P`，每个版本各占过一次首位、末位和两个中间位置。使用前述 Linux 与 PG 参数，驱动固定在逻辑核 0，应用在 3，数据库在 4，另一个持续观察实例与其测试库固定在 2。共享 cgroup 和宿主磁盘，核绑定不意味着独占。
 - 表中给出合并样本的 P50 / P95，按最近秩取值。每版仅四轮的指标，其 P95 就是最大值。每次计时只在对应步骤打开事件流，普通分页和搜索不经过该订阅代码。
 
-| 指标 | 每版 n | 原主线 M | 性能分支 P | 订阅改动前 B | 订阅改动后 A |
+| 指标 | 每版 n | 参考组 M | 基础优化组 P | 订阅改动前 B | 订阅改动后 A |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | 含 Worker 就绪 ms | 16 | 2139.43 / 3534.36 | 2188.29 / 2447.14 | 1997.81 / 3279.44 | 2067.27 / 2312.72 |
 | 空闲末 RSS MiB | 4 | 173.36 / 173.59 | 174.43 / 175.34 | 169.47 / 169.67 | 169.14 / 170.26 |
@@ -176,7 +175,7 @@ VIBE_INTEGRATION_TESTS=1 NODE_ENV=test DATA_DIR="$(mktemp -d)" \
 
 次序为 `P A B`、`B P A`、`A B P`，每个版本各占一次首、中、末位，合计 9 个进程、18,432 次索引后请求。[逐轮数据](read-samples.json)保留构建、驱动和报告摘要，每轮的耗时、进程树 CPU、应用树内存峰值和各端点的 P50、P95 与最大值。表内的吞吐、CPU 和内存取三轮中位数，接口延迟分别取三个进程各自 P50、P95 的中位数。这样可以看各次独立运行的典型表现，不能据此计算全部请求合并后的尾延迟。
 
-| 索引后指标 | 性能分支 P | 订阅改动前 B | 订阅改动后 A |
+| 索引后指标 | 基础优化组 P | 订阅改动前 B | 订阅改动后 A |
 | --- | ---: | ---: | ---: |
 | 请求/秒 | 176.65 | 170.64 | 183.20 |
 | 应用 CPU ms | 4,640 | 4,610 | 4,250 |
@@ -189,11 +188,11 @@ VIBE_INTEGRATION_TESTS=1 NODE_ENV=test DATA_DIR="$(mktemp -d)" \
 
 P 每秒 165.33、178.52、176.65 次，B 为 172.95、170.64、159.77，A 为 183.20、169.43、187.62。A 的第二轮吞吐低于 P 和 B，分页 P95 也达到 42.01 ms。三轮中位数未复现短测中 A 落后 P 约四分之一的现象。窗口内没有 SSE 订阅，不能将两次实验的差异归因于首帧查询优化。保留短测、逐轮波动和上传尾延迟回退作为后续复测的基线。
 
-复测用下方整机命令，将驱动改到逻辑核 0，数据库绑定核 4，应用维持核 3。长窗口增加 `--read-rounds 512` 并为每轮指定新报告文件。参数允许完整测试在 24 至 1,024 组间选择，省略时保持原来的 24 组。短窗口跨版本复测用 `5f7139f` 中的驱动，长窗口使用引入 `--read-rounds` 的版本。两批的驱动摘要保存在对应样本内。
+该轮驱动在逻辑核 0，数据库在核 4，应用在核 3。长窗口增加 `--read-rounds 512`，每轮使用新报告文件。完整测试允许 24 至 1,024 组，默认为 24 组。两批各自的驱动摘要保存在样本内。
 
 ## 相同输入下的处理器选择
 
-将同一 Ferae 发行物的五个模块全部设为 `legacy` 或全部设为 `rust`，四轮各运行一次两组，次轮反序，共 8 个应用进程。采用 `--paired 4 --pilot`，每组每轮 23 份输入、10,188,336 字节、64 个真实任务，连接池和并发上限一致。每轮先用一份小文件预热。计时包含上传存储、租约组装、任务领取、解析、结构与词法索引提交，排除迁移、预热、结果复核和故障注入。此项直接调用服务端上传和队列，HTTP 成本见前节。旧版 A–I 九组实验仍可独立运行。
+将同一 Ferae 发行物的五个模块全部设为 `legacy` 或全部设为 `rust`，四轮各运行一次两组，次轮反序，共 8 个应用进程。采用 `--paired 4 --pilot`，每组每轮 23 份输入、10,188,336 字节、64 个真实任务，连接池和并发上限一致。每轮先用一份小文件预热。计时包含上传存储、租约组装、任务领取、解析、结构与词法索引提交，排除迁移、预热、结果复核和故障注入。此项直接调用服务端上传和队列，HTTP 成本见前节。逐模块归因见[处理器矩阵](../processing-matrix.md)。
 
 测试集含 12 份短 Markdown、约 1.2 MB 长文、Unicode 与混合文字、TeX、CSV、跨片 CSV，以及带固定摘要的 Gutenberg EPUB、W3C 与 JOSS 两份 PDF 和一份 PDF 派生文本。[语料与许可](../processing-matrix.md#输入与校验)保留原出处。PDF 原生导入共用 PDF.js，单独比较的 `pdf_text` 仅负责 Poppler 边框解析与页面分块。缩略图与大 PDF 服务由另外的开关控制。
 
@@ -225,7 +224,7 @@ P 每秒 165.33、178.52、176.65 次，B 为 172.95、170.64、159.77，A 为 1
 
 **继续默认使用五项 TypeScript 实现。** 跨片 CSV 的 Rust 组装中位用时少 60.95%，短文组装中位更慢。两种输入不足以定出可靠的自动切换阈值。JOSS 边框解析有收益，但页面分块更慢，样本只包含两份小 PDF。文本、结构和 EPUB 暂无切换收益。可在同一实际硬件和语料上单项重测再显式启用 Rust。
 
-[处理器配置](../../server/processing/config.ts)默认 `FERAE_PROCESSING_POLICY=configured`，`FERAE_FILE_PROCESSOR`、`FERAE_TEXT_PROCESSOR`、`FERAE_STRUCTURE_PROCESSOR`、`FERAE_EPUB_PROCESSOR`、`FERAE_PDF_TEXT_PROCESSOR` 均为 `legacy`。可逐项设为 `rust`，保留兼容的 `VIBE_` 配置名。`auto` 仍根据大小在 TypeScript 单片提升和多片流式组装间选择，只有显式选择 Rust 文件处理才走原生组装。
+[处理器配置](../../server/processing/config.ts)默认 `FERAE_PROCESSING_POLICY=configured`，`FERAE_FILE_PROCESSOR`、`FERAE_TEXT_PROCESSOR`、`FERAE_STRUCTURE_PROCESSOR`、`FERAE_EPUB_PROCESSOR`、`FERAE_PDF_TEXT_PROCESSOR` 均为 `legacy`。可逐项设为 `rust`，保留兼容的 `FERAE_` 配置名。`auto` 仍根据大小在 TypeScript 单片提升和多片流式组装间选择，只有显式选择 Rust 文件处理才走原生组装。
 
 ## 中断与固定计划
 
@@ -251,21 +250,21 @@ P 每秒 165.33、178.52、176.65 次，B 为 172.95、170.64、159.77，A 为 1
 
 另有三项独立验证，未计入整机对照的分位数。
 
-- **外部任务预算**。使用一核、512 MiB、一个子进程槽，按 ngspice 成本在 PostgreSQL 内预留，未启动求解器。对已派发任务模拟十种终态，分别检查第二个工具预留和下一项批任务领取。九种需要通知外部停止，`7067b782` 在其中七种过早放行，包括审批变化、知识变更、显式取消和派发被拒。`d57385bc` 九种均继续占用一核并拒绝两种新工作，记录取消已发出、释放旧预留后全部允许新工具。普通 `invalid_output` 失败在两版都正常放行。
-- **SSE 和项目轮转**。在 `d57385bc` 同一用户 24 个会话实连，观察同一个或 24 个不同的文档任务，有进度变更和无变更分别观察四秒。四个窗口都只记录到 4 次轮询查询。暂停一个接收方后，另一方收齐 5,959,565 字节和终态，重连可重放。跨项目短任务在一个 80 ms 模拟长任务后获得机会，该次等待 100.25 ms。此项为负载并存时的一次功能测量。
-- **连续读取**。较早的 `7067b782` 候选在同机其他构建并行时，应用、驱动、PostgreSQL 共享一个逻辑核。按最短一秒间隔发起 600 组、2,400 个经校验请求，624.595 秒内全部成功，3.84 请求/秒。应用 CPU 共 24.78 秒，约单核 3.97%。RSS 从 176.31 增至 222.62 MiB，峰值 233.20 MiB。四类请求的 P95 依次为固定检索 346.19、变化检索 342.60、原文 310.55、进度 317.18 ms。该观察只覆盖约十分钟，包含初期内存增长，未验证多日运行、容量上限或长期泄漏。
+- **外部任务预算**。使用一核、512 MiB、一个子进程槽，按 ngspice 成本在 PostgreSQL 内预留，未启动求解器。对已派发任务模拟十种终态，分别检查第二个工具预留和下一项批任务领取。九种需要通知外部停止，修正前在其中七种过早放行，包括审批变化、知识变更、显式取消和派发被拒。修正后九种均继续占用一核并拒绝两种新工作，记录取消已发出、释放旧预留后全部允许新工具。普通 `invalid_output` 失败在两版都正常放行。
+- **SSE 和项目轮转**。同一用户 24 个会话实连，观察同一个或 24 个不同的文档任务，有进度变更和无变更分别观察四秒。四个窗口都只记录到 4 次轮询查询。暂停一个接收方后，另一方收齐 5,959,565 字节和终态，重连可重放。跨项目短任务在一个 80 ms 模拟长任务后获得机会，该次等待 100.25 ms。此项为负载并存时的一次功能测量。
+- **连续读取**。开发构建在同机其他构建并行时，应用、驱动、PostgreSQL 共享一个逻辑核。按最短一秒间隔发起 600 组、2,400 个经校验请求，624.595 秒内全部成功，3.84 请求/秒。应用 CPU 共 24.78 秒，约单核 3.97%。RSS 从 176.31 增至 222.62 MiB，峰值 233.20 MiB。四类请求的 P95 依次为固定检索 346.19、变化检索 342.60、原文 310.55、进度 317.18 ms。该观察只覆盖约十分钟，包含初期内存增长，未验证多日运行、容量上限或长期泄漏。
 
 [后续的 75 分钟独立验收](soak.md)在一个常驻 API 和 Worker 进程中同时检查读取、上传、索引和 SSE 重连。完成 4,500 轮共 22,500 次内容读取、150 次周期上传和 150 次断开续接，453 个持久任务共 453 次尝试，全部完成。应用进程 RSS 的分钟内中位数从首分钟的 171.449 MiB 变为末分钟的 137.859 MiB，峰值 175.699 MiB。第 38 分钟后中位数又上升了 9.25 MiB，尚不能排除缓慢增长。负载含不同操作，不能与上面短时吞吐数据直接比较。
 
-## 整合前的证据和保留项
+## 其他历史观测与实现约束
 
-本轮对照使用 `main` 的 `c1a9360752fca8a096d10a9dcf28b7240635b0e2`、`feat/backend-performance-foundation` 的 `408a5f5103b77d07ec03244b0632b891d75af01a`。读历史数字时还要分清当时使用的提交。
+早期实验的构建、输入和驱动各不相同。以下数值保留原始口径，不与上面的轮次合并。
 
-- 原主线在 `2a061cd` 对 1,000 份 Markdown、100,000 个原文块各导入三轮。文件、文本、结构三项一起切换，TypeScript 中位 293.94 秒，Rust 343.57 秒。进程树峰值 RSS 中位 559.22 和 553.60 MiB。浏览器大文件的 2 GiB、256 片恢复记录也属于该历史版本。
-- 性能分支的已编译阅读对照测至 `7bcbca3`。两边各六轮，每轮另一用户导入 120 份资料，前台各操作共 240 次。检索 P95 由 213.34 降到 192.84 ms，原文块由 202.49 降到 138.00 ms，进度由 159.45 降到 128.30 ms，笔记由 192.07 降到 138.32 ms。解析执行 P95 由 450.7 降到 432.1 ms。同一身份的 24 个会话观察一项任务，空闲 4 秒时查询由 346 次降到 4 次。
-- 重新计算历史表中全部 25 组门槛，所有退出码与记录相符，12 组至少一项 P95 超过原先的 10% 回退线。各表计数相加为 31/135，部分表复用同一批原始样本。原始阅读超线 5/12，已编译共同负载 0/4，TS 混合 2/32，Rust 混合 12/32。后续 `fa255ea` 单核换序上传仍有 23.28% 的 P95 回退。历史 Agent 平台 1,358 项分布也从现有样本复核通过。超线项保留，避免把历史改善推到不同版本和负载。
+- [千文件导入](../processing-import-scale.md)另有同输入配对。对 1,000 份 Markdown、100,000 个原文块各导入三轮。文件、文本、结构三项一起切换，TypeScript 中位 293.94 秒，Rust 343.57 秒。进程树峰值 RSS 中位 559.22 和 553.60 MiB。浏览器大文件的 2 GiB、256 片恢复记录也属于该历史版本。
+- 已编译服务的阅读对照中，两边各六轮，每轮另一用户导入 120 份资料，前台各操作共 240 次。检索 P95 由 213.34 降到 192.84 ms，原文块由 202.49 降到 138.00 ms，进度由 159.45 降到 128.30 ms，笔记由 192.07 降到 138.32 ms。解析执行 P95 由 450.7 降到 432.1 ms。同一身份的 24 个会话观察一项任务，空闲 4 秒时查询由 346 次降到 4 次。
+- 一次历史复核覆盖 25 组门槛，12 组至少一项 P95 超过原先的 10% 回退线。各表计数相加为 31/135，部分表复用同一批原始样本。原始阅读超线 5/12，已编译共同负载 0/4，TS 混合 2/32，Rust 混合 12/32。后续单核换序上传仍有 23.28% 的 P95 回退。历史 Agent 平台 1,358 项分布在当时的样本复核中通过。超线项保留，避免把历史改善推到不同版本和负载。
 
-对照主线至性能分支变更的 40 份服务端文件，范围读取、导入清单、阅读位置、原文分页、关键词检索、文本预处理、笔记和上传泵等 16 份在本次候选中仍与性能分支内容完全相同，含 022–024 三份不可变迁移。原文分页在同一数据库快照检查权限并确定修订与指纹。关键词页只缓存块标识和分值，命中时重新限定可见文档、当前修订和索引戳。其他路径与新能力共同演进。
+目前的关键约束如下。原文分页在同一数据库快照检查权限并确定修订与指纹。关键词页只缓存块标识和分值，命中时重新限定可见文档、当前修订和索引戳。
 
 - [任务](../../server/research/jobs.ts)按项目或账号轮转，使用行锁跳过已占用的任务。领取和续租使用数据库时钟，检查有效租约和当前权限，临近续租时写入。[Worker](../../server/research/worker.ts) 对绑定修订的原文任务在一条 SQL 中读取角色、授权与修订摘要，独立心跳继续每两秒核验。发布前再锁定修订和授权。
 - [索引](../../server/research/indexer.ts)按最多 256 行或约 1 MiB 分批准备，超大单行保持完整。大批暂存后统一提交，指纹相同时复用已有原文块。发布后撤权无法把已就绪的共享原文误标成解析失败。
@@ -274,55 +273,42 @@ P 每秒 165.33、178.52、176.65 次，B 为 172.95、170.64、159.77，A 为 1
 
 ## 复现
 
-在干净的 Linux 检出运行。需要 Node.js 24、Rust 1.91.1、Poppler、`taskset`、可读的 `/proc` 和 cgroup v2。为测试建立同一 PID 命名空间内的独占 PostgreSQL 17 实例，安装 pgvector、pg_trgm 并保留同步提交、全页写和 fsync。先把 `DATABASE_URL` 指向回环地址上的空白一次性 `*_test` 库，连接串不得附带参数。不要加载生产环境或真实密钥。服务探针为每次测量生成独立 schema、目录、会话和端口，退出时回收。它在应用进程内没有额外登录端点。
+### 离线复核
 
-示例按本机核号分配，复现时改成实际允许使用的核。报告必须指定新文件名。完整构建会生成 Rust 二进制及许可清单。若使用源码归档，构建及复测时都要设置相同的完整 `FERAE_REVISION`。归档的 Git 清洁状态记为未知，程序重新计算源摘要和发行物摘要。
+在仓库根目录用 Node 24 执行。前四条命令只重算公开样本，无需下载语料、启动服务或查找另一份源码。测试文件还会用临时数据验证篡改、漏测、失衡的顺序和非测试数据库均被拒绝。
 
 ```sh
+node scripts/measure-ferae-report.mjs
+node scripts/check-job-reads.mjs
+node scripts/check-job-reads.mjs --narrow
+node scripts/check-job-reads.mjs --narrow --enforce-ts
+```
+
+安装开发依赖后再执行 `node --test scripts/measure-ferae.test.mjs`。单独的[任务读取对照](job-reads.json)与[窄查询对照](job-reads-narrow.json)各包含六轮、三个方案、每轮每方案 315 次请求。A 是各自的对照，N 为共同中间方案，Q 和 R 为两轮各自测试的方案。按每个端点的启动期和热读期分别计算 P95。每组每个端点启动期有 120 个样本，热读期 510 个。首轮有 1/6 超过相对 A 的 10% 回退线，项目建议首次读取从 346.13 增至 426.18 ms。窄查询组为 0/6。启用 `--enforce-ts` 后，超线退出码为 2。两轮的对照分布差异较大，应只在同轮内比较。
+
+### 当前服务与原生处理器
+
+使用非 root Linux 账户和干净检出。准备 Node 24、[锁定的 Rust 工具链](../../rust-toolchain.toml)、Git、Bash、taskset、getconf、可读的 `/proc`、cgroup v2，以及 Poppler 的 `pdftotext` 和 `pdfinfo`。本机安装 PostgreSQL 17 服务端和客户端工具、pgvector、pg_trgm。临时实例需要能执行 `initdb`、`pg_ctl`、`createdb`、`psql`，并保留 fsync、同步提交和全页写。给原件、PG 数据与 WAL 留出空间。启动器按调用创建并清理独立回环数据库，不读取现有数据库地址。请勿把任何压测或恢复命令指向生产数据。
+
+```bash
+set -eu
 npm ci
 npm run build
-export VIBE_INTEGRATION_TESTS=1
-node scripts/measure-ferae-report.mjs
-node --test scripts/measure-ferae.test.mjs
-mkdir -p work/benchmarks
-node scripts/benchmark-processing-matrix.corpus.mjs --fetch --corpus work/performance-corpus
-taskset -c 2 node scripts/benchmark-processing-matrix.mjs --candidate . \
-  --corpus work/performance-corpus --compiled --paired 4 --pilot \
-  --app-cpus 3 --report work/benchmarks/paired.json
-taskset -c 2 node scripts/measure-ferae.mjs --candidate . --app-cpus 3 \
-  --report work/benchmarks/service.json
-taskset -c 2 node scripts/measure-ferae.mjs --candidate . --app-cpus 3 \
-  --recovery --report work/benchmarks/recovery.json
-for mode in off research agent executor all all executor agent research off
-do
-  taskset -c 3 node --max-old-space-size=256 scripts/measure-ferae-idle.mjs --mode "$mode"
-done > work/benchmarks/idle.jsonl
-NODE_ENV=test VIBE_AGENT_SAMPLES=10 taskset -c 3 node --import tsx \
-  scripts/measure-agent-platform.mjs > work/benchmarks/agent.jsonl
+npm run release:verify
+out=$(mktemp -d)
+node --import ./scripts/env-test.mjs --import tsx scripts/check-processing-corpus.ts --local
+bash scripts/verify-local-load.sh matrix --local --compiled --paired 2 --smoke \
+  --report "$out/processors.json"
+bash scripts/verify-local-load.sh service --smoke --report "$out/smoke.json"
+bash scripts/verify-local-load.sh service --report "$out/service.json"
+bash scripts/verify-local-load.sh service --recovery --report "$out/recovery.json"
+FERAE_AGENT_SAMPLES=10 bash scripts/verify-local-load.sh agent > "$out/agent.jsonl"
+bash scripts/verify-local-load.sh job-read 0 > "$out/job-read.jsonl"
+printf '%s\n' "$out"
 ```
 
-`--recovery` 会实际终止该探针启动的应用，并等待真实租约到期。快速流程可给整机或配对命令改用 `--smoke`，该模式减少文件和请求，整机断点样本缩为 16 MiB。给整机命令加 `--sustain-seconds 600` 可每秒执行一组并发请求。长期容量判断仍应在目标机器另做持续压测。
+每个 JSON 报告使用新路径。`--smoke` 缩减负载，服务端断点样本为 16 MiB。`--recovery` 强制终止驱动自己启动的应用，等待真实租约到期并核验重新领取。需要长窗口时，在非冒烟服务命令中增加 `--read-rounds 512` 或 `--sustain-seconds 600`。`job-read` 接受起始偏移 0、1、2，分别轮换三种查询顺序。新报告用于当前检出对照，与上面的历史样本独立。
 
-历史对照需要本地 Git 对象。对上列两个历史 SHA 分别生成 API-only 构建，使用同一 Ferae 驱动复测。原 `main` 不接受 CSV，因而三方都上传相同 Markdown。两个旧版的 `package.json`、`package-lock.json` 完全相同，本轮复用同一次离线安装。
+比较两轮之前，核对报告中的机器资源、CPU 掩码、驱动和工作进程摘要、输入摘要、完整任务数、失败数及指纹。可用 `FERAE_BENCH_OBSERVER_CPU` 将驱动绑定在一个可用逻辑核，服务与矩阵用 `--app-cpus` 指定同一组应用核。数据库继承运行器的亲和性。固定核号要按实际可用资源调整。
 
-```sh
-sha=c1a9360752fca8a096d10a9dcf28b7240635b0e2
-old=$(mktemp -d)
-git archive "$sha" server package.json package-lock.json tsconfig.server.json \
-  scripts/copy-server-assets.mjs | tar -xf - -C "$old"
-(cd "$old" && npm ci && npm run build:server)
-taskset -c 2 node scripts/measure-ferae.mjs --candidate "$old" --historical "$sha" \
-  --app-cpus 3 --report "work/benchmarks/$sha.json"
-```
-
-旧版纯 API 构建没有完整发行清单。驱动逐个核对实际 Git 源对象，并记录整棵编译产物的 SHA-256。历史 性能门槛表可逐条离线复核。任务读取的归档重打包须向 `scripts/check-job-reads.mjs --pack` 传 `--driver` 和原始 `benchmark-job-read.mjs` 路径，保留历史摘要。当前脚本读取已发布样本时还会核对原始样本文件的摘要。
-
-处理器与持久化的补充集成验证在候选归档上通过 128 项，无跳过。以下命令用 Bash 展开脚本名。在独立空白测试库中运行，最后的订阅探针会在当前 schema 内创建测试表和数据。全部结束后一起销毁专用测试库和临时数据目录。
-
-```sh
-export NODE_ENV=test DATA_DIR="$(mktemp -d)"
-export VIBE_RUST_TESTS=1 VIBE_PROCESSING_WORKER="$PWD/dist-server/native/vibe-processing-worker"
-node --import tsx --test --test-concurrency=1 tests/v2/processing-*.test.ts \
-  scripts/benchmark-processing-matrix.{atomic,fences,project-churn,recovery}.mjs
-node --import tsx scripts/benchmark-observers.mjs --documents
-```
+完整公开文档、跨块 CSV 和 23 文件试验见[处理器矩阵](../processing-matrix.md)。另有[离线语料](../processing-corpus.md)、[微基准](../processing-performance.md)、[混合读取](../processing-mixed-performance.md)、[千文件导入](../processing-import-scale.md)、[空闲轮询](idle-workers.md)、[大文件](large-files.md)和[持续负载](soak.md)的独立验证。

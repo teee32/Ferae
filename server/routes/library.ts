@@ -63,8 +63,8 @@ async function receiveUpload(request: FastifyRequest): Promise<Upload> {
     throw error;
   }
 }
-function safeStoragePath(path:string):string{
-  const result=resolve(path);const rel=relative(config.dataDir,result);
+function safeStoragePath(path:string,root=config.dataDir):string{
+  const result=resolve(path);const rel=relative(root,result);
   if(rel.startsWith('..')||isAbsolute(rel)||!rel) throw new HttpError(404,'FILE_NOT_FOUND','File not found');
   return result;
 }
@@ -235,7 +235,14 @@ export async function registerLibrary(app:FastifyInstance):Promise<void>{
     const document=await getDocument(requireUser(request),idParams(request).id);
     const revision=await revisionFor(document.id,query(request).revision_id??document.current_revision_id);
     let filePath:string;let fileStat:Awaited<ReturnType<typeof stat>>;
-    try { filePath=safeStoragePath(await realpath(safeStoragePath(String(revision.storage_path))));fileStat=await stat(filePath); }
+    try {
+      // A saved path uses the configured spelling of DATA_DIR. Compare each
+      // pair in the same namespace, even when the parent has a system alias.
+      const stored=safeStoragePath(String(revision.storage_path));
+      const [root, file]=await Promise.all([realpath(config.dataDir),realpath(stored)]);
+      filePath=safeStoragePath(file,root);
+      fileStat=await stat(filePath);
+    }
     catch{throw new HttpError(404,'FILE_NOT_FOUND','The stored file is unavailable');}
     if(!fileStat.isFile()) throw new HttpError(404,'FILE_NOT_FOUND','File not found');
     const size=fileStat.size;const etag=`"${revision.hash}"`;

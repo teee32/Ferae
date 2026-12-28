@@ -195,6 +195,52 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "da7c62ceae207dd37ea5b845da6a0696c799f85e97da1ab5b7910be3c1c80223"
 
 [[package]]
+name = "ferae-pdf-service"
+version = "1.0.1"
+dependencies = [
+ "axum",
+ "fs2",
+ "futures-util",
+ "libc",
+ "serde",
+ "serde_json",
+ "sha2",
+ "subtle",
+ "tempfile",
+ "tokio",
+ "tokio-util",
+ "uuid",
+]
+
+[[package]]
+name = "ferae-processing-core"
+version = "1.0.1"
+dependencies = [
+ "html-escape",
+ "libc",
+ "percent-encoding",
+ "quick-xml",
+ "regex",
+ "serde",
+ "serde_json",
+ "sha2",
+ "thiserror",
+ "zip",
+]
+
+[[package]]
+name = "ferae-processing-worker"
+version = "1.0.1"
+dependencies = [
+ "ferae-processing-core",
+ "serde",
+ "serde_json",
+ "sha2",
+ "tokio",
+ "tokio-util",
+]
+
+[[package]]
 name = "flate2"
 version = "1.1.11"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -855,52 +901,6 @@ name = "version_check"
 version = "0.9.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "0b928f33d975fc6ad9f86c8f283853ad26bdd5b10b7f1542aa2fa15e2289105a"
-
-[[package]]
-name = "vibe-pdf-service"
-version = "1.0.0"
-dependencies = [
- "axum",
- "fs2",
- "futures-util",
- "libc",
- "serde",
- "serde_json",
- "sha2",
- "subtle",
- "tempfile",
- "tokio",
- "tokio-util",
- "uuid",
-]
-
-[[package]]
-name = "vibe-processing-core"
-version = "1.0.0"
-dependencies = [
- "html-escape",
- "libc",
- "percent-encoding",
- "quick-xml",
- "regex",
- "serde",
- "serde_json",
- "sha2",
- "thiserror",
- "zip",
-]
-
-[[package]]
-name = "vibe-processing-worker"
-version = "1.0.0"
-dependencies = [
- "serde",
- "serde_json",
- "sha2",
- "tokio",
- "tokio-util",
- "vibe-processing-core",
-]
 
 [[package]]
 name = "wasi"

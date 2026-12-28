@@ -1,27 +1,19 @@
 # Ferae 的 Cloudflare 配置、大文件上传与隔离 PDF 阅读
 
-[当前 2 GiB 固定样本验收](architecture/large-files.md)覆盖真实分片传输、重建应用、完整下载、分页、断点续建和权限检查。
+[2 GiB 固定样本的复验方法](architecture/large-files.md)覆盖真实分片传输、重建应用、完整下载、分页、断点续建和权限检查。
 
 当前服务支持最大 2 GiB 的分片原件。上传、解析与页面处理各有独立限制。部署请看[服务配置](deployment.md)与[隔离 PDF 服务](../deploy/pdf/README.md)，客户端接入请看[分片与续传](frontend/uploads.md)和[阅读与定位](frontend/reading.md)。Ferae 的 2 GiB 验收记录见 `docs/architecture/large-files.md`。
 
-文中的旧浏览器、桌面安装包和首次代理验证对应 2026-11-12 的实现。原始界面和浏览器脚本保存在旧主线 `c1a9360752fca8a096d10a9dcf28b7240635b0e2`，可从[客户端交接](architecture/client-handoff.md)定位。
+## 使用边界
 
-## 旧版审计发现与处理
-
-| 优先级 / 类型 | 证据与影响 | 处理与验证 |
-| --- | --- | --- |
-| P1 / 已确认的部署兼容缺陷，已修复 | 原 `server/routes/library.ts` 只接收整文件 multipart，默认允许 256 MiB，超出 Cloudflare Free / Pro 的 100 MB 单请求限制；代理会在应用接收前返回 413。 | `server/uploads/`、`src/v2/uploads/` 新增持久分块协议，旧接口保留。真实 2 GiB 文件通过 100 MB 限制代理，恢复上传及下载摘要一致。 |
-| P1 / 扩容所需能力，已实现 | 原生解析和浏览器 PDF 路径不能直接当作 2 GiB 文件的安全处理方案；单纯放大上传配置不能完成大 PDF 阅读与索引。 | `server/pdf/`、`deploy/pdf/`、`LargePdfReader.tsx` 提供隔离逐页处理；`server/research/input-limits.ts` 保留其他原生处理路径的输入限制。真实 256 页索引及浏览器验收通过。 |
-| P1 / 实现复核中确认的权限竞争，已修复 | 权限预检查后等待数据库锁，可能在期间撤权后仍发布页面或索引。 | `server/pdf/render.ts`、`indexing.ts` 在发布事务内锁定并重新校验权限、修订和租约；6 项权限竞争与暂存清理回归通过。 |
-| P2 / 实现复核中确认的恢复缺陷，已修复 | 合并后未提交时重试可能重复创建完整文件，超出按两份文件预约的临时预算；过期租约还需区分进程已死与仍活跃。 | `server/uploads/store.ts` 使用会话文件操作锁，校验并复用未发布原件，清理死尝试残留；10 项上传回归通过，包括 inode 和空间占用断言。 |
-| P2 / 缓存防御缺口，已加固；未确认泄露 | 原文件已有 `private, no-cache`，但全 API、错误及 SSE 需一致策略；外部强制缓存规则仍可能覆盖源站意图。 | `server/http-cache.ts`、`deploy/Caddyfile*` 加固响应并提供 Bypass Cache 规则；权限、Range、HEAD、304 回归和 Caddy 校验通过。没有声称已经发生泄露或线上规则已经配置。 |
-| P2 / 大文件可靠性，已修复 | 备份摘要读取整个文件，在大文件下占用与文件大小成比例的内存。 | `scripts/deploy-common.mjs` 改为流式 SHA-256；实际 2 GiB 摘要一致，峰值 RSS 约 110 MiB。 |
-
-原工作区交付报告记录当时的浏览器和本地安装范围。当前服务升级流程见[数据库迁移](migration/database.md)和[备份恢复](migration/backup.md)。
+- 单个请求超过站点或代理限制时会在到达应用前收到 413。先读上传能力，通过 SDK 将大文件分片。不确定上次请求是否成功时，以服务端会话中的缺片列表为准。
+- [隔离服务](../deploy/pdf/README.md)负责逐页转码。应用在发布前重新校验权限、修订和租约。阅读器按修订和页码加载，避免整份大文件进入单次前端请求。
+- [上传存储](../server/uploads/store.ts)按会话加锁并核对已落盘的原件。只有确认旧尝试不再活动后才可回收。已保存原件和已发布索引分别检查。
+- [缓存规则](../server/http-cache.ts)覆盖 API、错误和流。代理必须尊重私有内容和禁止存储的响应指令。
 
 ## 部署和缓存
 
-Cloudflare Free / Pro 的代理请求体通常上限为 100 MB，站点还可能配置更低的限制。SDK 根据 `GET /api/v1/uploads/capabilities` 的结果将文件分成独立请求，默认每块 8 MiB、最多同时上传两块，最后由服务端后台合并。HTTP `Transfer-Encoding: chunked` 仍属于单次请求，无法解除代理对整次请求的大小限制。
+检查当前服务方案和站点实际的单次请求体限制。SDK 根据 `GET /api/v1/uploads/capabilities` 的结果将文件分成独立请求，默认每块 8 MiB、最多同时上传两块，最后由服务端后台合并。HTTP `Transfer-Encoding: chunked` 仍属于单次请求，无法解除代理对整次请求的大小限制。
 
 将下列域名替换为实际 API 域名，在 Cloudflare Cache Rule 中为整个专用域名设置 **Bypass cache**。
 
@@ -73,7 +65,7 @@ SDK 支持暂停和继续。需要在切换项目后保持传输的客户端，�
 
 备份和恢复文件的 SHA-256 改为流式计算，避免大归档占满内存。PDF 服务密钥纳入备份；旧备份不含该密钥时可在恢复目标生成新值。原件、数据库和既有加密密钥仍是必要数据，PDF 服务中的临时副本不属于恢复必需内容。
 
-当前服务在 Linux 部署，独立客户端通过版本化 API 接入。旧安装包的验证范围见[历史发行记录](pdf-distributions.md)。
+当前服务在 Linux 部署，独立客户端通过版本化 API 接入。[PDF 服务选项](pdf-distributions.md)列出各镜像和启用方式。
 
 ## 历史验证记录
 
@@ -90,29 +82,24 @@ SDK 支持暂停和继续。需要在切换项目后保持传输的客户端，�
 | 容器整体资源限制 | Compose 配置及镜像已验证；本环境 Docker 为 rootless without cgroups，不能证明容器整体 CPU／内存／PID 限制实际生效，需部署机验收 |
 | 2 GiB 备份哈希 | 流式校验与已知 SHA-256 匹配，Node 进程峰值 RSS 约 110 MiB；备份/恢复流程另有模拟 Docker 回归，未执行生产恢复 |
 | Caddy / Compose | 两份 Caddy 配置通过真实 Caddy 2.10 校验；Compose 全部 profile 配置有效 |
-| 构建与静态检查 | `build:web`、`build:server`、`typecheck`、`lint`、`api:generate`、`git diff --check` 通过；Web 构建保留既有大分块提示，OpenAPI 为 107 个路径、142 个操作 |
-| 自动化回归 | V2 最终覆盖 29 个测试文件、164 个用例，包含集中运行和必要的定向复验；旧版 18/18、本地启动 7/7 通过。浏览器集中运行 5/6 通过，修正上传测试定位后该项 1/1 通过，不宣称一次全绿 |
 
 测试文件 SHA-256：`2d67a9f27f4105037e5d615c91b9f2b96ce703a9a8607ccebcf7ca678b588481`。上传用例里的实例重建不等同于真实断电；文件落盘/租约恢复由单独故障场景验证。
 
 当前仓库保留[夹具生成器](../scripts/test-large-pdf.mjs)和[上传测试](../scripts/test-large-upload.mjs)。在已安装依赖的干净测试环境使用专用的回环 `*_test` PostgreSQL 数据库，确保可用空间足以同时存放 PDF、分片、合并文件及数据库。先按[数据库测试说明](backend-developer-guide.md)准备测试环境文件，再对[隔离服务验证](../deploy/pdf/README.md#大文件验证工具)中生成的整 2 GiB 夹具运行下列命令。
 
 ```sh
-VIBE_INTEGRATION_TESTS=1 node --env-file=work/v2-tests/.env --import tsx \
+FERAE_INTEGRATION_TESTS=1 node --env-file=work/database-tests/.env --import tsx \
   scripts/test-large-upload.mjs work/pdf-verification/large.pdf
 ```
 
-测试使用本地限制请求体的代理，不能验证线上 Cloudflare 规则。旧浏览器脚本 `scripts/test-large-pdf-reader.mjs` 只存在于前述历史主线。大文件、测试会话和秘密留在被 Git 忽略的 `work/` 中。
+测试使用本地限制请求体的代理，不能验证线上 Cloudflare 规则。大文件、测试会话和秘密留在被 Git 忽略的 `work/` 中。
 
-集中 V2 回归首次覆盖 28 个文件、156 个用例；其中两个旧 Docling 夹具把原件大小硬写成 1 字节，被新的完整性检查正确拒绝。修正夹具后分别复验通过。后续新增恢复和权限竞争回归另行定向验证。最初的浏览器上传用例匹配到隐藏工作区中的同名队列，已把选择范围收紧到唯一可见工作区，不改变产品架构或放宽内容断言。
-
-## 现场验收与历史边界
+## 部署验收
 
 | 优先级 | 下一步 | 验收标准 |
 | --- | --- | --- |
 | P1 / 上线验收 | 在目标域名应用并检查 Cloudflare Bypass Cache，执行真实代理上传与权限矩阵。 | 2 GiB 分块传输无 413；断网恢复不重复建修订；无权用户始终无法获得私人正文、图片、文字或 304。 |
 | P1 / 部署验收 | 在具有 cgroups 的 Linux 部署机启用 `pdf` profile，并使用升级前备份的可丢弃副本验证[完整迁移链](migration/database.md)。 | 容器整体 CPU／内存／PID 限制生效；超时、OOM 和重启后主应用可用；旧资料、密钥、批注与新会话可恢复。 |
-| P2 / 历史桌面包 | 此项属于旧版安装包交付，独立客户端需要自行完成目标平台验证。 | Windows/macOS 实机安装、启动、停止、升级和 Passkey 通过；明确本地大 PDF 处理服务的交付方式。旧包不代表本次代码已交付。 |
 | P2 / 文献兼容性 | 扩展复杂、损坏、加密和扫描 PDF 的代表性语料。 | 旋转/裁剪页面的文字选区与图片对齐；失败可解释且不污染索引；扫描页按实际能力提示 OCR。 |
 
 验收目标域名时，让有权用户、无权用户和匿名请求分别访问同一私人 URL。无权方不得获得正文或 304。重复请求的 `CF-Cache-Status` 可为 BYPASS/DYNAMIC，不应为 HIT/STALE/UPDATING。第一次 MISS 无法证明配置正确。同时验证 PDF Range、SSE 和独立前端的公开构建资源。

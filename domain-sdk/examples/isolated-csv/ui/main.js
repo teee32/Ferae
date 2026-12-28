@@ -1,5 +1,5 @@
-// Single-file classic worker. The host injects Vibe (domain-sdk/platform).
-Vibe.ready.then(context => {
+// Single-file classic worker. The host injects Ferae (domain-sdk/platform).
+Ferae.ready.then(context => {
   const t = (zh, en) => context.locale.startsWith('zh') ? zh : en;
   const bindings = context.tools.filter(binding => binding.tool === 'plot_csv');
   let input = null, chart = null, original = '', text = '', selected = '0', busy = false;
@@ -7,7 +7,7 @@ Vibe.ready.then(context => {
 
   let confirmOpen = false;
   function render() {
-    if (confirmOpen) return Vibe.render([
+    if (confirmOpen) return Ferae.render([
       { type: 'title', text: t('CSV 尚未保存', 'Unsaved CSV changes') },
       { type: 'text', text: t('打开另一个版本将放弃这些修改。取消选择或读取失败时会保留草稿。',
         'Opening another version discards these edits. Cancelling the picker or a failed read keeps your draft.') },
@@ -15,7 +15,7 @@ Vibe.ready.then(context => {
       { type: 'button', id: 'keep', label: t('继续编辑', 'Keep editing'), primary: true },
       { type: 'button', id: 'discard', label: t('放弃修改并打开版本', 'Discard edits and open a version') },
     ]);
-    Vibe.render([
+    Ferae.render([
       { type: 'title', text: t('CSV 数据与图表', 'CSV data & charts') },
       { type: 'text', text: t('首行为表头，第一列是标签，第二列是数值。最多绘制前 2000 行。',
         'Use column labels, then categories and numeric values. Up to 2,000 points.') },
@@ -32,7 +32,7 @@ Vibe.ready.then(context => {
       ...(chart ? [{ type: 'figure', version_id: chart.id, label: t('固定版本折线图', 'Pinned line chart') }] : []),
     ]);
   }
-  Vibe.onAction(async ({ id, fields }) => {
+  Ferae.onAction(async ({ id, fields }) => {
     if (busy) return;
     if (confirmOpen) {
       if (id !== 'keep' && id !== 'discard') return;
@@ -52,8 +52,8 @@ Vibe.ready.then(context => {
     render();
     try {
       if (id === 'open') {
-        const chosen = await Vibe.pick(['csv']);
-        const file = await Vibe.read(chosen.id);
+        const chosen = await Ferae.pick(['csv']);
+        const file = await Ferae.read(chosen.id);
         input = file.version;
         // Compare what a textarea actually renders, but keep the selected
         // immutable version (including CRLF bytes) until the user edits.
@@ -63,19 +63,19 @@ Vibe.ready.then(context => {
       } else {
         if (!text.trim()) throw new Error(t('请填写 CSV。', 'Enter the CSV data.'));
         if (!input || text !== original) {
-          input = await Vibe.save({ kind: 'csv', base_id: input?.id ?? null, text });
+          input = await Ferae.save({ kind: 'csv', base_id: input?.id ?? null, text });
           original = text;
         }
         status = t('CSV 版本 ', 'CSV version ') + input.id;
         if (id === 'plot') {
-          const run = await Vibe.run({ ...bindings[Number(selected)], kind: 'svg',
+          const run = await Ferae.run({ ...bindings[Number(selected)], kind: 'svg',
             base_id: chart?.id ?? null, input_version_ids: [input.id] });
-          for await (const event of Vibe.subscribe(run.id)) {
+          for await (const event of Ferae.subscribe(run.id)) {
             status = event.stage + ' · ' + event.status;
             render();
             if (event.error_code) throw new Error(event.error_code);
             if (event.status === 'succeeded' && event.result) {
-              chart = (await Vibe.read(event.result.version_id)).version;
+              chart = (await Ferae.read(event.result.version_id)).version;
               status = t('SVG 版本 ', 'SVG version ') + chart.id;
             }
           }

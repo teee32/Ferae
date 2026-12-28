@@ -1,4 +1,5 @@
-# Preserve the existing Compose project and named volume identities.
+# init-deploy sets COMPOSE_PROJECT_NAME for new installations. Keep the
+# original fallback for deployments created before this setting existed.
 name: vibe-reading
 
 # The public API and optional private worker run the same image, catalog,
@@ -22,8 +23,8 @@ x-runtime: &runtime
     WEBAUTHN_RP_ID: ${WEBAUTHN_RP_ID:?Set the public hostname without scheme or port}
     DATABASE_HOST: db
     DATABASE_PORT: "5432"
-    DATABASE_NAME: vibe
-    DATABASE_USER: vibe
+    DATABASE_NAME: ${FERAE_POSTGRES_DB:-vibe}
+    DATABASE_USER: ${FERAE_POSTGRES_DB:-vibe}
     DATABASE_PASSWORD_FILE: /run/secrets/db_password
     MASTER_KEY_FILE: /run/secrets/master_key
     BOOTSTRAP_TOKEN_FILE: /run/secrets/bootstrap_token
@@ -32,7 +33,7 @@ x-runtime: &runtime
     FERAE_AGENT_CONCURRENCY: ${FERAE_AGENT_CONCURRENCY-${VIBE_AGENT_CONCURRENCY:-4}}
     FERAE_DISABLED_DOMAIN_PACKAGES: ${FERAE_DISABLED_DOMAIN_PACKAGES-${VIBE_DISABLED_DOMAIN_PACKAGES:-}}
     FERAE_DISABLED_WORKFLOW_TOOLS: ${FERAE_DISABLED_WORKFLOW_TOOLS-${VIBE_DISABLED_WORKFLOW_TOOLS:-}}
-    FERAE_PROCESSING_WORKER: /app/native/vibe-processing-worker
+    FERAE_PROCESSING_WORKER: /app/native/ferae-processing-worker
     FERAE_PROCESSING_ROOT: /app/data
     FERAE_PROCESSING_SLOTS: ${FERAE_PROCESSING_SLOTS-${VIBE_PROCESSING_SLOTS:-1}}
     FERAE_PROCESSING_POLICY: ${FERAE_PROCESSING_POLICY-${VIBE_PROCESSING_POLICY:-configured}}
@@ -77,15 +78,15 @@ services:
     image: pgvector/pgvector:pg17
     restart: unless-stopped
     environment:
-      POSTGRES_DB: vibe
-      POSTGRES_USER: vibe
+      POSTGRES_DB: ${FERAE_POSTGRES_DB:-vibe}
+      POSTGRES_USER: ${FERAE_POSTGRES_DB:-vibe}
       POSTGRES_PASSWORD_FILE: /run/secrets/db_password
     secrets: [db_password]
     volumes:
       - postgres_data:/var/lib/postgresql/data
     networks: [backend]
     healthcheck:
-      test: [CMD-SHELL, "pg_isready -U vibe -d vibe"]
+      test: [CMD-SHELL, "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
       interval: 5s
       timeout: 5s
       retries: 12
@@ -181,14 +182,14 @@ services:
     cpus: 2.0
     environment:
       PORT: "8082"
-      PDF_DATA_DIR: /var/lib/vibe-pdf
+      PDF_DATA_DIR: /var/lib/ferae-pdf
       PDF_SERVICE_TOKEN_FILE: /run/secrets/pdf_service_token
       PDF_CACHE_BYTES: "4294967296"
       PDF_CACHE_SOURCES: "2"
       PDF_CACHE_IDLE_MS: "1800000"
     secrets: [pdf_service_token]
     volumes:
-      - pdf_cache:/var/lib/vibe-pdf
+      - pdf_cache:/var/lib/ferae-pdf
     tmpfs:
       - /tmp:rw,noexec,nosuid,size=64m,mode=1777
     networks: [pdf_internal]
@@ -216,8 +217,8 @@ services:
     environment:
       PGHOST: db
       PGPORT: "5432"
-      PGDATABASE: vibe
-      PGUSER: vibe
+      PGDATABASE: ${FERAE_POSTGRES_DB:-vibe}
+      PGUSER: ${FERAE_POSTGRES_DB:-vibe}
       DATABASE_PASSWORD_FILE: /run/secrets/db_password
       BACKUP_SCHEDULE: ${BACKUP_SCHEDULE:-03:30}
       BACKUP_KEEP: ${BACKUP_KEEP:-7}

@@ -2,10 +2,10 @@
 // One fresh, disposable *_test database and a single batch consumer per process.
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
-import { requireDisposableDatabase } from '../tests/v2/disposable-database.mjs';
+import { requireDisposableDatabase } from '../tests/database/disposable-database.mjs';
 
 requireDisposableDatabase();
-assert.equal(process.env.VIBE_INTEGRATION_TESTS, '1');
+assert.equal(process.env.FERAE_INTEGRATION_TESTS, '1');
 assert.ok(!process.env.DATABASE_URL_FILE && !process.env.DATA_DIR_FILE);
 const { db, migrate } = await import('../server/db.ts');
 const { claimJob, finishJob } = await import('../server/research/jobs.ts');

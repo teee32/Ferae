@@ -68,8 +68,8 @@ export async function inspectPlot(project, runId, signal) {
 授权内容要与清单逐项匹配。每次确认只发送当前安装的预期修订。遇 409 先重读安装、授权和目录，不能盲目使用最新修订重放管理操作。
 
 - 文本技能只在 `skills` 中列出允许的名称。调用前让用户核对展开文本和摘要，见 [Agent 的技能预览](agents.md#选择-agent模型与共享内容)。
-- 领域扩展使用 `plugin.json` 下的 `extensions["vibe-domain"]`。这些名称是持久化协议字段。声明 `schema_version: 1`、包含 1 的 `api_versions`、输入和输出 MIME 列表、`tools` 与 `capabilities` 依赖，每个依赖含 `name` 和 `required`。审核通过后明确授权 `domain: true`。声明描述依赖，宿主仍需提供可信工具实现，客户端应按实际目录隐藏不可用操作。
-- 程序工具使用 `extensions["vibe-execution"]`。检查 `schema_version: 1`、`network: "none"`、工具的运行时、入口文件、输入输出文件名和超时。授权 `execution: { tools, environments }`，环境从实际可用的 `bubblewrap`、`workspace`、`container`、`vm` 中选择。项目的 `agent-options` 给出最终可用的安装和环境绑定。多输出必须逐一按文件名和版本展示。
+- 领域扩展使用 `plugin.json` 下的 `extensions["ferae-domain"]`。读取已安装的 `vibe-domain` 和 `vibe-execution` 时保持兼容。同一种扩展只能声明一个名字。修改清单会改变归档摘要，应发布新版本并重新审批。声明 `schema_version: 1`、包含 1 的 `api_versions`、输入和输出 MIME 列表、`tools` 与 `capabilities` 依赖，每个依赖含 `name` 和 `required`。审核通过后明确授权 `domain: true`。声明描述依赖，宿主仍需提供可信工具实现，客户端应按实际目录隐藏不可用操作。
+- 程序工具使用 `extensions["ferae-execution"]`。检查 `schema_version: 1`、`network: "none"`、工具的运行时、入口文件、输入输出文件名和超时。授权 `execution: { tools, environments }`，环境从实际可用的 `bubblewrap`、`workspace`、`container`、`vm` 中选择。项目的 `agent-options` 给出最终可用的安装和环境绑定。多输出必须逐一按文件名和版本展示。
 - MCP 工具服务按服务名放入 `servers`。每项必须 `enabled: true` 并选择 `tools`，按需限制 `call_timeout_ms`、`max_output_bytes`、`max_calls_per_task`。仅在已核实可安全重复执行时才列入 `idempotent_tools`。服务凭据通过单独的 `/plugins/{id}/secrets/{server}` 接口管理，不能放进授权、提示词或任务输入。
 - 插件前端要求同时授权 `domain: true`。`frontend: { sha256, tools }` 绑定审核过的入口字节和工具。使用无 BOM 的 UTF-8 JavaScript Worker，入口文件至多 512 KiB。使用 `GET /projects/{projectId}/plugins/{id}/frontend` 获取入口和能力，调用前重查 `/status?access=1`。只把固定安装、包、授权修订、摘要以及受限 `request` 交给 `/invoke`。遇 `plugin_not_enabled` 时停止旧入口并清理缓存。具体隔离和消息协议见[插件界面宿主](extension-host.md)。
 

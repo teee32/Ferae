@@ -8,7 +8,7 @@ Ferae 是可自托管的知识、研究和 AI 工作平台。主服务独立提�
 | 查接口、字段、错误和流 | [API 版本与契约](api/README.md) · [主服务 OpenAPI](openapi.json) | [接口目录](api/operations.md) · [请求示例](api/requests.md) · [字段](api/fields.md) · [错误码](api/error-codes.md) · [事件](api/events.json) |
 | 安装客户端工具 | [公共 SDK](sdk/README.md) · [TypeScript 用法](frontend/sdk.md) | [命令行与原生文件](sdk/native-cli.md) · [浏览器示例](../examples/browser/README.md) |
 | 部署、升级或恢复 | [部署手册](deployment.md) · [部署参数](../.env.example) | [配置改名](migration/branding.md) · [数据库升级](migration/database.md) · [备份恢复](migration/backup.md) · [运行环境升级](run-environment-upgrade.md) |
-| 修改服务 | [后端开发指南](backend-developer-guide.md) · [贡献与验证](../CONTRIBUTING.md) | [架构和整合清单](main-integration.md) · [客户端边界](backend-frontend.md) |
+| 修改服务 | [后端开发指南](backend-developer-guide.md) · [贡献与验证](../CONTRIBUTING.md) | [功能与测试索引](features.md) · [客户端边界](backend-frontend.md) |
 
 ## 按能力深入
 
@@ -20,4 +20,4 @@ Ferae 是可自托管的知识、研究和 AI 工作平台。主服务独立提�
 
 ## 验收材料
 
-[性能对照](architecture/performance.md)记录相同语料、资源和并发下的取舍。[空闲 Worker](architecture/idle-workers.md)、[持续运行](architecture/soak.md)和[平台验收](architecture/platform-validation.md)给出测试条件及边界。[历史客户端交接](architecture/client-handoff.md)按完整提交找回旧界面、交互和测试。[历史资料索引](history/README.md)说明旧计划的适用范围。旧实验记录只描述其注明版本的环境和结果。
+[性能对照](architecture/performance.md)记录相同语料、资源和并发下的取舍。[空闲 Worker](architecture/idle-workers.md)、[持续运行](architecture/soak.md)和[平台验收](architecture/platform-validation.md)给出测试条件及边界。[客户端分工](architecture/client-handoff.md)列出必须在独立应用复验的交互。[发行维护](release.md)介绍版本来源、兼容性和发行内容核对。

@@ -2,6 +2,7 @@
 // Check repository paths and GitHub-style section links in maintained guides.
 // Parse Markdown so examples inside code fences never become false positives.
 import { execFileSync } from 'node:child_process';
+import { existsSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { dirname, posix, relative, resolve, sep } from 'node:path';
 import { unified } from 'unified';
@@ -11,7 +12,7 @@ import gfm from 'remark-gfm';
 const root = process.cwd();
 const paths = new Set(execFileSync('git', ['ls-files', '--cached', '--others', '--exclude-standard', '-z'], {
   encoding: 'utf8', maxBuffer: 32 * 1024 * 1024,
-}).split('\0').filter(Boolean));
+}).split('\0').filter(file => file && existsSync(file)));
 const directories = new Set();
 for (const file of paths) {
   for (let dir = posix.dirname(file); !directories.has(dir); dir = posix.dirname(dir)) directories.add(dir);
@@ -23,38 +24,32 @@ const errors = [];
 const scripts = new Set(Object.keys(JSON.parse(await readFile('package.json', 'utf8')).scripts));
 const body = node => node.value ?? node.children?.map(body).join('') ?? '';
 const slug = text => text.toLowerCase().trim().replace(/[^\p{L}\p{M}\p{N}_\- ]/gu, '').replaceAll(' ', '-');
-// Only the integration map uses these abbreviations. Validate its branch
-// identities and representative routes against the machine-readable contracts,
-// so an old URL cannot survive just because its guide still exists.
-const integration = 'docs/main-integration.md';
-const sources = new Map(JSON.parse(await readFile('docs/api/baselines.json', 'utf8'))
-  .filter(row => row.branch !== 'v1-release').map(row => [row.branch, row.commit]));
+// The capability map links every representative operation to its current
+// owner, a test and a developer guide. Validate it against both contracts.
+const integration = 'docs/features.md';
 const main = JSON.parse(await readFile('docs/openapi.json', 'utf8')).paths;
 const workbench = JSON.parse(await readFile('workbench/openapi.json', 'utf8')).paths;
-const aliases = new Set();
+const capabilities = new Set();
 let features = 0;
 function checkMap(row) {
   const cells = row.children.map(body);
   const problem = reason => errors.push(integration + ':' + row.position.start.line + ' ' + reason);
-  if (cells.length === 4 && /^[A-Z]$/.test(cells[0]) && !/^\d+$/.test(cells[1])) {
-    const [code, branch, sha] = cells;
-    if (aliases.has(code) || sources.get(branch) !== sha) problem('unknown or stale source ' + branch);
-    aliases.add(code);
-    sources.delete(branch);
-  } else if (cells.length === 7 && cells[1] !== '来源') {
-    features++;
-    const [, origin, , route] = cells;
-    if (!cells.every(Boolean) || !origin.split(' ').every(code => aliases.has(code))) problem('incomplete capability ' + cells[0]);
-    if (!row.children[2].children.some(n => n.type === 'link') || row.children[6].children.filter(n => n.type === 'link').length < 2)
-      problem('missing implementation, test or guide');
-    const url = route.startsWith('D/') ? '/documents/{id}' + route.slice(1) :
-      route.startsWith('P/') ? '/projects/{projectId}' + route.slice(1) : route;
-    if (!route || row.children[3].children[0]?.type !== 'inlineCode') problem('missing route or command');
-    else if (url.startsWith('Workbench /')) {
-      if (!workbench['/api/v1' + url.slice(10)]) problem('unknown Workbench path ' + route);
-    } else if (url.startsWith('/') && !main['/api/v1' + url]) problem('unknown API path ' + route);
-    else if (url.startsWith('npm run ') && !scripts.has(url.slice(8))) problem('unknown npm script ' + route);
-  }
+  if (cells[0] === '能力') return;
+  if (cells.length !== 6 || !cells.every(Boolean)) return problem('incomplete capability ' + cells[0]);
+  if (capabilities.has(cells[0])) problem('duplicate capability ' + cells[0]);
+  capabilities.add(cells[0]);
+  features++;
+  const route = cells[2];
+  if (!row.children[1].children.some(n => n.type === 'link') || row.children[5].children.filter(n => n.type === 'link').length < 2)
+    problem('missing implementation, test or guide');
+  if (row.children[2].children[0]?.type !== 'inlineCode') problem('missing route or command');
+  else if (route.startsWith('Workbench /')) {
+    if (!workbench['/api/v1' + route.slice(10)]) problem('unknown Workbench path ' + route);
+  } else if (route.startsWith('/')) {
+    if (!main['/api/v1' + route]) problem('unknown API path ' + route);
+  } else if (route.startsWith('npm run ')) {
+    if (!scripts.has(route.slice(8))) problem('unknown npm script ' + route);
+  } else if (!['migrate()', 'docker compose'].includes(route)) problem('unknown command ' + route);
 }
 const guides = ['docs', 'sdk', 'domain-sdk', 'server', 'workbench', 'examples', 'deploy', 'execution', 'scripts'];
 for (const file of paths) {
@@ -86,14 +81,15 @@ for (const file of paths) {
     node.children?.forEach(visit);
   }
 }
-for (const branch of sources.keys()) errors.push(integration + ': missing source ' + branch);
 if (!features) errors.push(integration + ': missing capabilities');
 for (const { file, line, url } of targets) {
-  if (/^(?:https?:|mailto:)/iu.test(url)) continue;
-  const [link, fragment] = url.split('#');
+  const project = /^https:\/\/github\.com\/1GggG1\/Ferae\/(?:blob|tree)\/main\//iu;
+  const sameRepo = project.test(url);
+  if (!sameRepo && /^(?:https?:|mailto:)/iu.test(url)) continue;
+  const [link, fragment] = url.replace(project, '').split('#');
   const path = link.split('?')[0];
   const dest = path
-    ? relative(root, resolve(dirname(file), decodeURIComponent(path))).split(sep).join('/') || '.'
+    ? relative(root, resolve(sameRepo ? root : dirname(file), decodeURIComponent(path))).split(sep).join('/') || '.'
     : file;
   const problem = reason => errors.push(file + ':' + line + ' ' + reason + ' ' + url);
   if (!paths.has(dest) && !directories.has(dest)) problem('missing');

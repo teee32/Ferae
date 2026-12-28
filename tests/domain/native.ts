@@ -12,11 +12,11 @@ export async function editWithVi(member: { origin: string; cookie: string }, pro
   await mkdir(work, { recursive: true, mode: 0o700 });
   const root = await mkdtemp(join(work, 'domain-editor-'));
   const folder = join(root, 'note');
-  const token = member.cookie.slice('vibe_session='.length);
+  const token = member.cookie.slice('ferae_session='.length);
   const env = { PATH: process.env.PATH, HOME: root, NODE_ENV: 'test' };
   const cli = async (...args: string[]) => {
     const { stdout } = await promisify(execFile)(process.execPath, ['scripts/native-project.mjs', ...args], {
-      env: { ...env, VIBE_ORIGIN: member.origin, VIBE_SESSION: token }, timeout: 60000,
+      env: { ...env, FERAE_ORIGIN: member.origin, FERAE_SESSION: token }, timeout: 60000,
     });
     return JSON.parse(stdout);
   };
