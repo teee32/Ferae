@@ -1,0 +1,1311 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Vibe Reading · 原型四（Quiet.md 叠纸文件夹 × 沉浸阅读 × 研究画板）</title>
+  <script src="https://www.gstatic.com/antigravity/web/dev/tailwindcss.min.js"></script>
+  <style>
+    /* Scoped Vibe Reading Paper & Ink tokens (src/v2/theme/tokens.css) + Quiet.md tactile paper layers */
+    .q-window {
+      --vr-font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", "Noto Sans SC", sans-serif;
+      --vr-font-serif: "Newsreader Variable", "Newsreader", "Noto Serif SC Variable", "Noto Serif SC", Georgia, "Songti SC", "Noto Serif CJK SC", "Source Han Serif SC", serif;
+      --vr-font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+      font-family: var(--vr-font-sans);
+      font-synthesis: none;
+      text-rendering: optimizeLegibility;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .q-window[data-theme="paper"] {
+      --q-paper: #faf9f5;
+      --q-sidebar-top: #eeece4;
+      --q-sidebar-bot: #e9e6dc;
+      --q-canvas: #f0eee6;
+      --q-sunken: #e8e6dc;
+      --q-hover: #e2dfd4;
+      --q-pocket-back: #e6e3d9;
+      --q-pocket-front: rgba(240, 238, 230, 0.84);
+      --q-sheet: #ffffff;
+      --q-line: #d5d2c7;
+      --q-line-soft: rgba(31, 30, 29, 0.08);
+      --q-line-strong: #817f76;
+      --q-ink: #1f1e1d;
+      --q-ink-2: #5e5d59;
+      --q-ink-3: #76746c;
+      --q-cta-bg: #1f1e1d;
+      --q-cta-fg: #faf9f5;
+      --q-danger: #9c3a2b;
+      --q-danger-soft: rgba(156, 58, 43, 0.11);
+      --q-warning: #7a5a12;
+      --q-warning-soft: rgba(122, 90, 18, 0.12);
+      --q-highlight: #ffdf76;
+      --q-selection: #0064ff3a;
+      --q-shadow: 0 16px 40px rgba(31, 30, 29, 0.13);
+      --q-shadow-float: 0 8px 24px rgba(31, 30, 29, 0.11), 0 1px 3px rgba(31, 30, 29, 0.07);
+      --q-shadow-cover: -2px 2px 3px rgba(31, 30, 29, 0.07), 3px 8px 16px rgba(31, 30, 29, 0.12);
+      --q-backdrop: rgba(31, 30, 29, 0.28);
+    }
+
+    .q-window[data-theme="warm"] {
+      --q-paper: #f3e6cf;
+      --q-sidebar-top: #eadbc0;
+      --q-sidebar-bot: #e3d1b2;
+      --q-canvas: #eadbc0;
+      --q-sunken: #e0cea9;
+      --q-hover: #d8c39d;
+      --q-pocket-back: #e2d1b2;
+      --q-pocket-front: rgba(235, 220, 193, 0.86);
+      --q-sheet: #fbf4e6;
+      --q-line: #cdb996;
+      --q-line-soft: rgba(31, 30, 29, 0.09);
+      --q-line-strong: #7e6e54;
+      --q-ink: #1f1e1d;
+      --q-ink-2: #5a4f3f;
+      --q-ink-3: #706350;
+      --q-cta-bg: #1f1e1d;
+      --q-cta-fg: #f3e6cf;
+      --q-danger: #9c3a2b;
+      --q-danger-soft: rgba(156, 58, 43, 0.12);
+      --q-warning: #7a5a12;
+      --q-warning-soft: rgba(122, 90, 18, 0.13);
+      --q-highlight: #f5cd58;
+      --q-selection: #0064ff34;
+      --q-shadow: 0 16px 40px rgba(31, 30, 29, 0.15);
+      --q-shadow-float: 0 8px 24px rgba(31, 30, 29, 0.13);
+      --q-shadow-cover: -2px 2px 3px rgba(31, 30, 29, 0.09), 3px 8px 16px rgba(31, 30, 29, 0.14);
+      --q-backdrop: rgba(31, 30, 29, 0.30);
+    }
+
+    .q-window[data-theme="grey"] {
+      --q-paper: #e6e6e3;
+      --q-sidebar-top: #dcdcd8;
+      --q-sidebar-bot: #d5d5d0;
+      --q-canvas: #dcdcd8;
+      --q-sunken: #d0d0cb;
+      --q-hover: #c6c6c0;
+      --q-pocket-back: #d4d4ce;
+      --q-pocket-front: rgba(220, 220, 216, 0.86);
+      --q-sheet: #f4f4f1;
+      --q-line: #bfbfb8;
+      --q-line-soft: rgba(31, 30, 29, 0.09);
+      --q-line-strong: #787872;
+      --q-ink: #1f1e1d;
+      --q-ink-2: #575652;
+      --q-ink-3: #6a6964;
+      --q-cta-bg: #1f1e1d;
+      --q-cta-fg: #faf9f5;
+      --q-danger: #9c3a2b;
+      --q-danger-soft: rgba(156, 58, 43, 0.12);
+      --q-warning: #7a5a12;
+      --q-warning-soft: rgba(122, 90, 18, 0.13);
+      --q-highlight: #f0cf67;
+      --q-selection: #0064ff34;
+      --q-shadow: 0 16px 40px rgba(31, 30, 29, 0.15);
+      --q-shadow-float: 0 8px 24px rgba(31, 30, 29, 0.13);
+      --q-shadow-cover: -2px 2px 3px rgba(31, 30, 29, 0.09), 3px 8px 16px rgba(31, 30, 29, 0.14);
+      --q-backdrop: rgba(31, 30, 29, 0.30);
+    }
+
+    .q-window[data-theme="dark"] {
+      --q-paper: #1a1918;
+      --q-sidebar-top: #151413;
+      --q-sidebar-bot: #121110;
+      --q-canvas: #151413;
+      --q-sunken: #242321;
+      --q-hover: #2d2c29;
+      --q-pocket-back: #232220;
+      --q-pocket-front: rgba(30, 29, 27, 0.86);
+      --q-sheet: #292825;
+      --q-line: #33322e;
+      --q-line-soft: rgba(240, 238, 230, 0.08);
+      --q-line-strong: #6e6c65;
+      --q-ink: #f0eee6;
+      --q-ink-2: #a8a69d;
+      --q-ink-3: #838179;
+      --q-cta-bg: #f0eee6;
+      --q-cta-fg: #1a1918;
+      --q-danger: #df7d6e;
+      --q-danger-soft: rgba(223, 125, 110, 0.16);
+      --q-warning: #dcb45a;
+      --q-warning-soft: rgba(220, 180, 90, 0.16);
+      --q-highlight: rgba(255, 223, 118, 0.28);
+      --q-selection: rgba(137, 178, 214, 0.30);
+      --q-shadow: 0 18px 44px rgba(0, 0, 0, 0.54);
+      --q-shadow-float: 0 10px 28px rgba(0, 0, 0, 0.45);
+      --q-shadow-cover: -2px 3px 6px rgba(0, 0, 0, 0.36), 3px 10px 22px rgba(0, 0, 0, 0.50);
+      --q-backdrop: rgba(0, 0, 0, 0.56);
+    }
+
+    .q-paper { background: var(--q-paper); color: var(--q-ink); }
+    .q-sidebar { background: linear-gradient(180deg, var(--q-sidebar-top) 0%, var(--q-sidebar-bot) 100%); color: var(--q-ink); }
+    .q-canvas { background: var(--q-canvas); color: var(--q-ink); }
+    .q-sunken { background: var(--q-sunken); color: var(--q-ink); }
+    .q-line { border-color: var(--q-line); }
+    .q-line-soft { border-color: var(--q-line-soft); }
+    .q-line-strong { border-color: var(--q-line-strong); }
+    .q-ink { color: var(--q-ink); }
+    .q-ink-2 { color: var(--q-ink-2); }
+    .q-ink-3 { color: var(--q-ink-3); }
+    .q-cta { background: var(--q-cta-bg); color: var(--q-cta-fg); transition: opacity 120ms ease; }
+    .q-cta:hover { opacity: 0.88; }
+    .q-row { transition: background-color 80ms cubic-bezier(0.2, 0, 0, 1); }
+    .q-row:hover { background: var(--q-sunken); }
+    .q-row[data-active="true"] { background: var(--q-hover); font-weight: 500; }
+    .q-badge-err { background: var(--q-danger-soft); color: var(--q-danger); }
+    .q-badge-warn { background: var(--q-warning-soft); color: var(--q-warning); }
+    .q-heading { font-family: var(--vr-font-serif); font-weight: 650; }
+    .q-serif { font-family: var(--vr-font-serif); }
+    .q-mono { font-family: var(--vr-font-mono); font-variant-numeric: tabular-nums; }
+    .q-window ::selection { background: var(--q-selection); }
+
+    .q-scroll::-webkit-scrollbar { width: 6px; height: 6px; }
+    .q-scroll::-webkit-scrollbar-thumb { background: var(--q-line); border-radius: 99px; }
+    .q-scroll::-webkit-scrollbar-track { background: transparent; }
+
+    /* Quiet.md Signature Stacked-Paper Folder Pocket (readme-home.webp) */
+    .folder-pocket {
+      position: relative;
+      aspect-ratio: 1 / 0.98;
+      border-radius: 16px;
+      background: var(--q-pocket-back);
+      border: 1px solid var(--q-line-soft);
+      overflow: hidden;
+      transition: transform 180ms cubic-bezier(0.2, 0, 0, 1), box-shadow 180ms ease;
+    }
+    .folder-pocket:hover {
+      transform: translateY(-2px);
+      box-shadow: var(--q-shadow-float);
+    }
+    .folder-sheet {
+      position: absolute;
+      left: 14px;
+      right: 14px;
+      top: 16px;
+      bottom: 42px;
+      border-radius: 10px;
+      background: var(--q-sheet);
+      border: 1px solid var(--q-line-soft);
+      box-shadow: 0 2px 8px rgba(31, 30, 29, 0.08);
+      transition: transform 200ms cubic-bezier(0.2, 0, 0, 1);
+    }
+    .folder-sheet-back {
+      left: 20px;
+      right: 20px;
+      top: 10px;
+      opacity: 0.72;
+      transform: rotate(-1.2deg);
+    }
+    .folder-pocket:hover .folder-sheet-front {
+      transform: translateY(-5px);
+    }
+    .folder-pocket:hover .folder-sheet-back {
+      transform: translateY(-7px) rotate(-2deg);
+    }
+    .folder-lip {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 46%;
+      background: var(--q-pocket-front);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border-top: 1px solid var(--q-line-soft);
+      border-radius: 14px 14px 15px 15px;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      padding: 14px 16px;
+    }
+
+    /* Original Vibe Reading cover silhouette inside project folder */
+    .book-cover-art {
+      position: relative;
+      width: 100%;
+      border-radius: 3px 7px 7px 3px;
+      overflow: hidden;
+      box-shadow: var(--q-shadow-cover);
+      transition: transform 150ms cubic-bezier(0.2, 0, 0, 1), box-shadow 150ms ease;
+    }
+    .book-cover-art::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      border-radius: inherit;
+      background: linear-gradient(90deg, rgba(250,249,245,0.32) 0px, rgba(31,30,29,0.10) 4px, transparent 10px);
+      box-shadow: inset 0 0 0 1px rgba(31, 30, 29, 0.10);
+    }
+    .book-tile:hover .book-cover-art {
+      transform: translateY(-3px);
+      box-shadow: var(--q-shadow);
+    }
+
+    /* Quiet.md Paragraph Focus Mode (⌘⇧F) */
+    .para-focus .doc-block { opacity: 0.28; transition: opacity 180ms ease; }
+    .para-focus .doc-block.is-focused { opacity: 1; }
+    .doc-mark { background: var(--q-highlight); padding: 1px 2px; border-radius: 3px; }
+    .doc-selectable { cursor: pointer; border-radius: 3px; transition: background-color 120ms; }
+    .doc-selectable:hover { background: var(--q-sunken); }
+
+    @keyframes skelFade { 0%, 100% { opacity: 0.5; } 50% { opacity: 0.95; } }
+    .q-skel { background: var(--q-sunken); animation: skelFade 1.15s ease-in-out infinite; }
+    @keyframes qFlash { 0%, 65% { background: var(--q-highlight); } 100% { background: transparent; } }
+    .q-flash { animation: qFlash 1.5s ease-out; border-radius: 4px; }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased p-2 sm:p-4 m-0">
+
+  <!-- Minimal Preview Bar -->
+  <div class="max-w-[1440px] mx-auto mb-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+    <span class="font-medium text-[var(--muted-foreground)]">原型四 · Quiet.md 叠纸文件夹 × 原版纸墨排印 × 研究画板</span>
+    <div class="flex flex-wrap items-center gap-1.5">
+      <button onclick="openSearchOverlay()" class="px-2.5 py-1 rounded border border-[var(--border)] bg-[var(--card)] cursor-pointer hover:opacity-85">检索 ⌘J</button>
+      <button onclick="triggerSkeleton()" class="px-2.5 py-1 rounded border border-[var(--border)] bg-[var(--card)] cursor-pointer hover:opacity-85">刷新（骨架屏）</button>
+      <button onclick="setTheme('paper')" data-th="paper" class="px-2.5 py-1 rounded border border-[var(--border)] bg-[var(--card)] cursor-pointer">纸白</button>
+      <button onclick="setTheme('warm')" data-th="warm" class="px-2.5 py-1 rounded border border-[var(--border)] bg-[var(--card)] cursor-pointer">暖纸</button>
+      <button onclick="setTheme('grey')" data-th="grey" class="px-2.5 py-1 rounded border border-[var(--border)] bg-[var(--card)] cursor-pointer">灰纸</button>
+      <button onclick="setTheme('dark')" data-th="dark" class="px-2.5 py-1 rounded border border-[var(--border)] bg-[var(--card)] cursor-pointer">墨夜</button>
+    </div>
+  </div>
+
+  <!-- Quiet.md-inspired Seamless GPUI Window -->
+  <div id="qWindow" data-theme="paper" class="q-window max-w-[1440px] mx-auto rounded-2xl overflow-hidden border q-line q-paper flex relative" style="height: 840px; min-height: 700px; box-shadow: var(--q-shadow);">
+
+    <!-- ================================================================ -->
+    <!-- LEFT QUIET SIDEBAR (224px: Pure Folder Tree + Single Bottom Gear)-->
+    <!-- ================================================================ -->
+    <aside id="qSidebar" class="w-[224px] shrink-0 border-r q-line-soft q-sidebar flex flex-col min-h-0 select-none">
+      <!-- Top Row: Traffic Lights + Add Folder + Collapse Sidebar -->
+      <div class="h-11 px-3.5 flex items-center justify-between shrink-0">
+        <div class="flex items-center gap-2">
+          <span class="w-3 h-3 rounded-full" style="background:#e56b60"></span>
+          <span class="w-3 h-3 rounded-full" style="background:#e6b84c"></span>
+          <span class="w-3 h-3 rounded-full" style="background:#5db662"></span>
+        </div>
+        <div class="flex items-center gap-0.5">
+          <button onclick="openFolder('all')" title="回到全部项目" class="w-7 h-7 rounded-md q-row q-ink-2 flex items-center justify-center cursor-pointer">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M12 10v6M9 13h6"/><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
+          </button>
+          <button onclick="toggleSidebar()" title="收起侧栏 (⌘\)" class="w-7 h-7 rounded-md q-row q-ink-2 flex items-center justify-center cursor-pointer">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="4" width="18" height="16" rx="2"/><line x1="9" y1="4" x2="9" y2="20"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Workspace Root Title (Quiet style: clickable to return to Folder Pocket Home) -->
+      <div class="px-2.5 pb-1.5 shrink-0">
+        <button onclick="openHomePockets()" data-root-btn="true" class="q-row w-full text-left px-2.5 py-1.5 rounded-lg flex items-center gap-1.5 text-xs font-semibold q-ink cursor-pointer">
+          <span class="q-heading text-sm">Vibe Reading</span>
+          <svg class="w-3.5 h-3.5 q-ink-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polyline points="6 9 12 15 18 9"/></svg>
+        </button>
+      </div>
+
+      <!-- Flat 1px-Spaced Folder & Document Tree (Quiet.md Signature) -->
+      <div id="sidebarTree" class="flex-1 overflow-y-auto q-scroll px-2.5 pb-3 space-y-px text-xs"></div>
+
+      <!-- Single Quiet Bottom Settings Row -->
+      <div class="p-2.5 shrink-0">
+        <button onclick="openView('settings')" data-settings-btn="true" class="q-row w-full text-left px-2.5 py-2 rounded-lg flex items-center justify-between gap-2 text-xs q-ink-2 cursor-pointer">
+          <span class="flex items-center gap-2">
+            <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+            <span>设置</span>
+          </span>
+          <span id="settingsWarnDot" class="w-2 h-2 rounded-full" style="background:var(--q-warning)"></span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- ================================================================ -->
+    <!-- MAIN SEAMLESS PAPER STAGE (Header + Content + Optional Margin AI)-->
+    <!-- ================================================================ -->
+    <div class="flex-1 flex flex-col min-w-0 min-h-0 q-paper relative">
+
+      <!-- Borderless 44px Quiet Breadcrumb Header (Quiet.md Signature) -->
+      <header class="h-11 px-5 flex items-center justify-between gap-3 shrink-0 select-none text-xs relative">
+        <div class="flex items-center gap-1.5 min-w-0">
+          <button id="expandSidebarBtn" onclick="toggleSidebar()" title="展开侧栏" class="hidden w-7 h-7 rounded-md q-row q-ink-2 flex items-center justify-center cursor-pointer mr-1">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="4" width="18" height="16" rx="2"/><line x1="9" y1="4" x2="9" y2="20"/></svg>
+          </button>
+          <div id="breadcrumbs" class="flex items-center gap-1.5 min-w-0 truncate"></div>
+        </div>
+
+        <!-- 4 Ultra-Quiet Right Header Icons (+, ⊞, 🔍, 💬, ⋯) -->
+        <div class="flex items-center gap-1 shrink-0 relative">
+          <button onclick="openView('settings')" title="导入或新建" class="w-7 h-7 rounded-md q-row q-ink-2 flex items-center justify-center cursor-pointer">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          </button>
+          <button id="btnGridToggle" onclick="toggleFolderDisplay()" title="切换封面平铺 / 列表视图" class="hidden w-7 h-7 rounded-md q-row q-ink-2 flex items-center justify-center cursor-pointer">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+          </button>
+          <button onclick="openSearchOverlay()" title="全文检索 (⌘J)" class="w-7 h-7 rounded-md q-row q-ink-2 flex items-center justify-center cursor-pointer">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          </button>
+          <button id="btnAsideToggle" onclick="toggleAside()" title="批注与 AI 协作栏" class="w-7 h-7 rounded-md q-row q-ink-2 flex items-center justify-center cursor-pointer">
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+          </button>
+          <button onclick="toggleMoreMenu(event)" title="更多选项" class="w-7 h-7 rounded-md q-row q-ink-2 flex items-center justify-center cursor-pointer">
+            <span class="tracking-widest font-bold leading-none">•••</span>
+          </button>
+
+          <!-- Quiet More Menu (Focus Mode, Paragraph Focus, Skeleton Reload) -->
+          <div id="moreMenu" class="hidden absolute right-0 top-9 z-30 w-48 rounded-xl border q-line q-paper p-1.5 text-xs space-y-0.5" style="box-shadow:var(--q-shadow-float)">
+            <button onclick="toggleParaFocus()" class="q-row w-full text-left px-3 py-2 rounded-lg flex items-center justify-between cursor-pointer">
+              <span>段落聚焦</span><span id="chkPara" class="q-ink-3 q-mono">⌘⇧F</span>
+            </button>
+            <button onclick="toggleZen()" class="q-row w-full text-left px-3 py-2 rounded-lg flex items-center justify-between cursor-pointer">
+              <span>专注模式</span><span class="q-ink-3 q-mono">Esc</span>
+            </button>
+            <div class="my-1 border-t q-line"></div>
+            <button onclick="closeMoreMenu(); triggerSkeleton();" class="q-row w-full text-left px-3 py-2 rounded-lg cursor-pointer">刷新视图（骨架屏）</button>
+          </div>
+        </div>
+      </header>
+
+      <!-- Main Body Split: Active View + Optional Quiet Right Comment/AI Column -->
+      <div class="flex-1 flex min-h-0 min-w-0 overflow-hidden relative">
+
+        <!-- ============================================================ -->
+        <!-- VIEW 1: WORKSPACE HOME — STACKED-PAPER FOLDER POCKETS        -->
+        <!-- ============================================================ -->
+        <section id="view-home" class="flex-1 overflow-y-auto q-scroll px-7 sm:px-9 pt-2 pb-10"></section>
+
+        <!-- ============================================================ -->
+        <!-- VIEW 2: PROJECT FOLDER — COVER TILING / SORTABLE TABLE       -->
+        <!-- ============================================================ -->
+        <section id="view-folder" class="hidden flex-1 overflow-y-auto q-scroll px-7 sm:px-10 pt-2 pb-10"></section>
+
+        <!-- ============================================================ -->
+        <!-- VIEW 3: UNINTERRUPTED READING SURFACE (Quiet readme-write)   -->
+        <!-- ============================================================ -->
+        <section id="view-doc" class="hidden flex-1 overflow-y-auto q-scroll px-6 sm:px-14 pt-4 pb-20 relative">
+          <!-- Quiet Floating Margin TOC Trigger (≡) sitting in left paper margin -->
+          <div class="hidden md:block fixed-toc-anchor sticky top-6 float-left -ml-6 z-20">
+            <button onclick="toggleToc(event)" title="文档目录" class="w-8 h-8 rounded-lg q-row q-ink-3 flex items-center justify-center cursor-pointer">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="12" x2="15" y2="12"/><line x1="4" y1="17" x2="18" y2="17"/></svg>
+            </button>
+            <div id="tocPopover" class="hidden mt-1 w-56 rounded-xl border q-line q-paper p-2 text-xs space-y-0.5" style="box-shadow:var(--q-shadow-float)">
+              <div class="px-2.5 py-1 q-ink-3 font-medium">目录</div>
+              <button onclick="scrollToBlock('b1')" class="q-row w-full text-left px-2.5 py-1.5 rounded-md q-ink cursor-pointer">引言与核心动机</button>
+              <button onclick="scrollToBlock('b2')" class="q-row w-full text-left px-2.5 py-1.5 rounded-md q-ink-2 cursor-pointer">1. 缩放点积公式</button>
+              <button onclick="scrollToBlock('b3')" class="q-row w-full text-left px-2.5 py-1.5 rounded-md q-ink-2 cursor-pointer">2. 梯度饱和分析</button>
+              <button onclick="scrollToBlock('b4')" class="q-row w-full text-left px-2.5 py-1.5 rounded-md q-ink-2 cursor-pointer">3. 多头注意力子空间</button>
+            </div>
+          </div>
+
+          <article id="docArticle" class="max-w-[680px] mx-auto q-serif space-y-6" style="font-size:17px;line-height:1.82"></article>
+
+          <!-- Floating Selection Bubble (Quiet + Vibe Reading Reading Actions) -->
+          <div id="selBubble" class="hidden fixed z-40 rounded-xl border q-line q-paper p-1 flex items-center gap-0.5 text-xs" style="box-shadow:var(--q-shadow-float)">
+            <button onclick="doSelAction('highlight')" class="px-2.5 py-1.5 rounded-lg q-row q-ink font-medium cursor-pointer">高亮</button>
+            <button onclick="doSelAction('translate')" class="px-2.5 py-1.5 rounded-lg q-row q-ink cursor-pointer">翻译</button>
+            <button onclick="doSelAction('analyze')" class="px-2.5 py-1.5 rounded-lg q-row q-ink cursor-pointer">解析</button>
+            <button onclick="doSelAction('ask')" class="px-2.5 py-1.5 rounded-lg q-cta font-medium cursor-pointer">问 AI</button>
+          </div>
+        </section>
+
+        <!-- ============================================================ -->
+        <!-- VIEW 4: INTERACTIVE RESEARCH EVIDENCE BOARD (readme-board)   -->
+        <!-- ============================================================ -->
+        <section id="view-board" class="hidden flex-1 relative overflow-hidden q-paper select-none">
+          <!-- Quiet Floating Top Excalidraw-style Tool Pill -->
+          <div class="absolute top-3 left-1/2 -translate-x-1/2 z-20 rounded-xl border q-line q-paper px-1.5 py-1 flex items-center gap-0.5 text-xs" style="box-shadow:var(--q-shadow-float)">
+            <button onclick="setBoardTool('pan')" data-bt="pan" class="px-2.5 py-1.5 rounded-lg q-row cursor-pointer">平移</button>
+            <button onclick="setBoardTool('select')" data-bt="select" class="px-2.5 py-1.5 rounded-lg q-row cursor-pointer">选择</button>
+            <button onclick="addStickyNote()" class="px-2.5 py-1.5 rounded-lg q-row cursor-pointer">+ 便签</button>
+            <button onclick="resetBoard()" class="px-2.5 py-1.5 rounded-lg q-row q-ink-2 cursor-pointer">复位</button>
+          </div>
+
+          <canvas id="boardCanvas" class="w-full h-full block cursor-grab active:cursor-grabbing"></canvas>
+
+          <!-- Quiet Bottom-Left Zoom Pill -->
+          <div class="absolute bottom-4 left-4 z-20 flex items-center gap-2 text-xs">
+            <div class="rounded-xl border q-line q-paper px-1.5 py-1 flex items-center gap-1" style="box-shadow:var(--q-shadow-float)">
+              <button onclick="zoomBoard(0.88)" class="w-7 h-7 rounded-lg q-row flex items-center justify-center cursor-pointer">−</button>
+              <span id="boardZoomLabel" class="q-mono px-1.5 q-ink-2">100%</span>
+              <button onclick="zoomBoard(1.14)" class="w-7 h-7 rounded-lg q-row flex items-center justify-center cursor-pointer">+</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- ============================================================ -->
+        <!-- VIEW 5: SETTINGS (Vault, Model Grant, Tools & Plugins)       -->
+        <!-- ============================================================ -->
+        <section id="view-settings" class="hidden flex-1 overflow-y-auto q-scroll px-8 py-6">
+          <div class="max-w-2xl mx-auto space-y-8 text-xs">
+            <h1 class="text-2xl q-heading q-ink">设置</h1>
+
+            <div class="space-y-3">
+              <div class="flex items-center justify-between">
+                <h2 class="text-base q-heading q-ink">保险箱</h2>
+                <span id="vaultBadge" class="px-2 py-0.5 rounded-full q-badge-warn font-medium">未解锁</span>
+              </div>
+              <div id="vaultBox"></div>
+            </div>
+
+            <div class="space-y-3 pt-6 border-t q-line">
+              <h2 class="text-base q-heading q-ink">模型授权</h2>
+              <div id="grantRows" class="border-t q-line divide-y q-line"></div>
+              <div class="pt-2 flex items-center justify-between gap-3">
+                <span id="connMsg" class="q-ink-2"></span>
+                <button onclick="testConn()" class="px-3.5 py-1.5 rounded-lg q-cta font-medium cursor-pointer">测试连接</button>
+              </div>
+            </div>
+
+            <div class="space-y-3 pt-6 border-t q-line">
+              <h2 class="text-base q-heading q-ink">工具与插件</h2>
+              <div id="toolsRows" class="border-t q-line divide-y q-line"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ============================================================ -->
+        <!-- RIGHT QUIET COMMENT & AI COLLABORATION COLUMN (Toggle via 💬) -->
+        <!-- ============================================================ -->
+        <aside id="asideCol" class="hidden w-[330px] shrink-0 border-l q-line-soft q-canvas flex flex-col min-h-0 text-xs">
+          <div class="h-10 px-4 border-b q-line-soft flex items-center justify-between shrink-0">
+            <div class="flex items-center gap-1">
+              <button onclick="setAsideTab('ai')" data-at="ai" class="px-2.5 py-1 rounded-md cursor-pointer">AI 协作</button>
+              <button onclick="setAsideTab('notes')" data-at="notes" class="px-2.5 py-1 rounded-md cursor-pointer">批注 <span id="asideNotesCount" class="q-mono q-ink-3 ml-0.5">2</span></button>
+            </div>
+            <button onclick="toggleAside(false)" class="w-6 h-6 rounded q-row q-ink-3 flex items-center justify-center cursor-pointer">✕</button>
+          </div>
+
+          <div id="asideAiPane" class="flex-1 flex flex-col min-h-0">
+            <div id="asideMessages" class="flex-1 overflow-y-auto q-scroll p-4 space-y-3.5 leading-relaxed">
+              <div class="p-3 rounded-xl border q-line-soft q-paper space-y-2">
+                <div class="q-ink-3 q-mono">已核验原文引用</div>
+                <p class="q-ink">当维度 <span class="q-mono">d_k</span> 变大时，点积方差线性膨胀，导致 Softmax 落入小梯度区。缩放 1/√d_k 可恢复单位方差。</p>
+                <button onclick="jumpToDocBlock('b3')" class="w-full text-left px-2.5 py-1.5 rounded-lg q-canvas q-row flex items-center justify-between cursor-pointer q-mono q-ink-2">
+                  <span>第 3 页 · Block #42</span>
+                  <span>›</span>
+                </button>
+              </div>
+            </div>
+            <div id="asideQuoteChip" class="hidden mx-3 mb-2 p-2 rounded-lg border q-line q-paper flex items-center justify-between gap-2">
+              <span id="asideQuoteText" class="truncate q-ink-2 italic"></span>
+              <button onclick="clearAsideQuote()" class="q-ink-3 cursor-pointer">✕</button>
+            </div>
+            <form onsubmit="sendAsideAi(event)" class="p-3 border-t q-line-soft flex gap-1.5">
+              <input id="asideInput" type="text" placeholder="带着原文位置提问，Enter 发送" class="flex-1 px-3 py-2 rounded-lg border q-line q-paper q-ink outline-none" />
+              <button type="submit" class="px-3 py-2 rounded-lg q-cta font-medium cursor-pointer">发</button>
+            </form>
+          </div>
+
+          <div id="asideNotesPane" class="hidden flex-1 overflow-y-auto q-scroll p-3 space-y-2.5"></div>
+        </aside>
+
+        <!-- Zen Mode Quiet Restore Pill -->
+        <button id="zenRestoreBtn" onclick="toggleZen()" class="hidden absolute bottom-5 left-5 z-30 px-3 py-1.5 rounded-full border q-line q-paper text-xs q-ink cursor-pointer" style="box-shadow:var(--q-shadow-float)">
+          退出专注 (Esc)
+        </button>
+      </div>
+
+      <!-- Single-Layer Book Detail Slide-Over (triggered from ••• on cover) -->
+      <div id="bookOverlay" onclick="closeBookDrawer()" class="hidden absolute inset-0 z-30" style="background:var(--q-backdrop)"></div>
+      <aside id="bookDrawer" class="hidden absolute top-0 right-0 bottom-0 z-40 w-[380px] max-w-[92%] border-l q-line q-paper flex flex-col min-h-0 text-xs" style="box-shadow:var(--q-shadow)">
+        <div id="bookDrawerBody" class="flex-1 overflow-y-auto q-scroll p-6 space-y-5"></div>
+      </aside>
+    </div>
+  </div>
+
+  <!-- Quiet.md ⌘J Single-Layer Quick Search -->
+  <div id="searchModal" onclick="if(event.target===this)closeSearchOverlay()" class="hidden fixed inset-0 z-50 flex items-start justify-center pt-20 p-4" style="background:rgba(31,30,29,0.34)">
+    <div class="w-full max-w-lg rounded-2xl bg-[var(--card)] border border-[var(--border)] overflow-hidden shadow-2xl text-xs">
+      <div class="px-4 py-3 border-b border-[var(--border)] flex items-center gap-2.5">
+        <span class="text-[var(--muted-foreground)] font-mono">⌘J</span>
+        <input id="searchInput" oninput="renderSearchHits()" type="text" placeholder="搜索项目、书名、原文段落或画板…" class="flex-1 bg-transparent outline-none text-sm" />
+        <button onclick="closeSearchOverlay()" class="text-[var(--muted-foreground)] cursor-pointer">Esc</button>
+      </div>
+      <div id="searchHits" class="p-2 max-h-72 overflow-y-auto space-y-0.5"></div>
+    </div>
+  </div>
+
+  <script>
+    const folders = [
+      { id: 'f-llm', name: '多模态推理', expanded: true, previewTitle: 'Attention Is All You Need', previewExcerpt: 'We compute the dot products of the query with all keys, divide each by √d_k, and apply a softmax function…', accent: '#3f5f7d' },
+      { id: 'f-dist', name: '分布式存储', expanded: false, previewTitle: 'Designing Data-Intensive Applications', previewExcerpt: 'Even if a database provides strong isolation guarantees, application developers must understand anomalies…', accent: '#9c3a2b' },
+      { id: 'f-math', name: '数值与大文件', expanded: false, previewTitle: 'Handbook of Mathematical Functions', previewExcerpt: '超过 256 MB 的巨型 PDF 通过隔离 Poppler 逐页加载，常驻内存低于 50 MB…', accent: '#8a6414' },
+      { id: 'f-hum', name: '人文经典', expanded: false, previewTitle: '传习录（校注本）', previewExcerpt: '知是行之始，行是知之成。若会得时，只说一个知，已自有行在…', accent: '#456649' },
+      { id: 'f-paper', name: '论文写作', expanded: false, previewTitle: 'Grounded Citation Bounds (Draft)', previewExcerpt: 'Given immutable document revision r and source blocks B_r, every claim resolves to verified spans…', accent: '#62577d' },
+      { id: 'f-gpui', name: 'Rust GPUI 调研', expanded: false, previewTitle: 'GPUI 0.3 Rendering Internals', previewExcerpt: 'GPUI 实体树与 Taffy 布局批处理管线，120Hz 原生 GPU 渲染无 DOM 负担…', accent: '#3b646e' },
+    ];
+
+    const docs = [
+      { id: 'd1', folderId: 'f-llm', title: 'Attention Is All You Need', coverTitle: 'Attention Is All You Need', coverSub: 'NeurIPS 2017', coverKind: 'paper', ratio: 'tall', author: 'Vaswani et al.', format: 'PDF', size: '2.2 MB', pages: '15 页', progress: 100, notes: 8, anomaly: null },
+      { id: 'd2', folderId: 'f-llm', title: 'KV Cache 压缩与稀疏注意力笔记', coverTitle: 'KV Cache 稀疏化笔记', coverSub: 'MARKDOWN', coverKind: 'title', hue: 145, ratio: 'std', author: '个人笔记', format: 'MD', size: '24 KB', pages: '186 行', progress: 42, notes: 5, anomaly: null },
+      { id: 'd3', folderId: 'f-llm', title: '多模态推理 — 证据画板', coverTitle: '证据关系画板', coverSub: 'BOARD', coverKind: 'board', ratio: 'std', author: '研究画板', format: 'BOARD', size: '12 节点', pages: '画板', progress: 60, notes: 3, anomaly: null },
+      { id: 'd4', folderId: 'f-dist', title: 'Designing Data-Intensive Applications', coverTitle: 'Data-Intensive Applications', coverSub: 'Distributed Systems', coverKind: 'crimson', ratio: 'tall', author: 'Martin Kleppmann', format: 'EPUB', size: '18.4 MB', pages: '12 章', progress: 58, notes: 21, anomaly: null },
+      { id: 'd5', folderId: 'f-math', title: 'Handbook of Mathematical Functions', coverTitle: '数学函数手册', coverSub: 'AMS 55 · 640 MB', coverKind: 'gold', ratio: 'tall', author: 'Abramowitz & Stegun', format: 'PDF', size: '640 MB', pages: '1,046 页', progress: 66, notes: 11, anomaly: null },
+      { id: 'd6', folderId: 'f-math', title: 'Scanned Proceedings 1998', coverTitle: 'Scanned Proceedings 1998', coverSub: 'PDF · SCAN', coverKind: 'title', hue: 28, ratio: 'std', author: 'Workshop Archive', format: 'PDF', size: '94 MB', pages: '218 页', progress: 0, notes: 0, anomaly: '索引失败' },
+      { id: 'd7', folderId: 'f-hum', title: '传习录（校注本）', coverTitle: '传习录', coverSub: '王文成公全书', coverKind: 'woodblock', ratio: 'std', author: '王阳明', format: 'EPUB', size: '14.2 MB', pages: '3 卷', progress: 6, notes: 4, anomaly: null },
+      { id: 'd8', folderId: 'f-hum', title: '乌合之众：大众心理研究', coverTitle: '乌合之众', coverSub: 'THE CROWD', coverKind: 'noir', ratio: 'tall', author: 'Gustave Le Bon', format: 'EPUB', size: '6.8 MB', pages: '240 页', progress: 27, notes: 9, anomaly: null },
+      { id: 'd9', folderId: 'f-hum', title: 'The Little Prince（双语批注）', coverTitle: 'The Little Prince', coverSub: 'Bilingual', coverKind: 'cobalt', ratio: 'tall', author: 'Saint-Exupéry', format: 'EPUB', size: '9.1 MB', pages: '112 页', progress: 30, notes: 6, anomaly: null },
+      { id: 'd10', folderId: 'f-paper', title: 'Grounded Citation Bounds (Draft)', coverTitle: 'Grounded Citation Bounds', coverSub: 'LATEX', coverKind: 'title', hue: 260, ratio: 'std', author: '论文手稿', format: 'TEX', size: '148 KB', pages: '4 文件', progress: 85, notes: 4, anomaly: null },
+      { id: 'd11', folderId: 'f-gpui', title: 'GPUI 0.3 Rendering Internals', coverTitle: 'GPUI 0.3 Internals', coverSub: 'PDF', coverKind: 'paper', ratio: 'tall', author: 'Zed Notes', format: 'PDF', size: '6.1 MB', pages: '44 页', progress: 45, notes: 7, anomaly: null },
+    ];
+
+    const notesData = [
+      { id: 'n1', block: 'b3', quote: 'pushing the softmax function into regions where it has extremely small gradients.', note: '核心直觉：维度升高导致点积方差放大为 d_k。', time: '2 小时前' },
+      { id: 'n2', block: 'b4', quote: 'Multi-head attention allows the model to jointly attend to information from different representation subspaces.', note: '多头并行投影避免单头平均稀释语义特征。', time: '昨天' },
+    ];
+
+    const grants = [
+      { id: 'strict', name: '仅本机直连', desc: '密钥留在本地内存，客户端直接请求模型接口' },
+      { id: 'temp', name: '临时授权', desc: '仅本次任务下发到服务端内存，重启清除' },
+      { id: 'full', name: '持续授权', desc: '服务端加密保存副本，支持后台任务，随时可撤销' },
+    ];
+
+    const toolsList = [
+      { id: 't1', name: 'PDF 渲染引擎（hayro-worker）', meta: '68 MB', anomaly: null },
+      { id: 't2', name: 'XeLaTeX 编译器', meta: 'TeX Live 2026', anomaly: null },
+      { id: 't3', name: '本地 OCR', meta: '可安装', anomaly: '未安装' },
+      { id: 't4', name: 'arXiv 元数据检索（MCP）', meta: '已开启', anomaly: null },
+      { id: 't5', name: '实验计算节点（MCP）', meta: '需审核域名', anomaly: '待审核' },
+    ];
+
+    let view = 'home'; // 'home' | 'folder' | 'doc' | 'board' | 'settings'
+    let activeFolderId = 'f-llm';
+    let activeDocId = 'd1';
+    let folderDisplay = 'grid'; // 'grid' (Apple Books cover tiling) | 'list'
+    let sidebarOpen = true;
+    let asideOpen = false;
+    let asideTab = 'ai';
+    let paraFocus = false;
+    let zen = false;
+    let loading = false;
+    let vaultUnlocked = false;
+    let selectedGrant = 'strict';
+    let currentSelQuote = '';
+    let focusedBlock = 'b3';
+
+    function renderCoverArt(book) {
+      const ratioClass = book.ratio === 'tall' ? 'aspect-[2/3]' : 'aspect-[3/4]';
+      if (book.coverKind === 'paper') {
+        return `<div class="book-cover-art ${ratioClass}" style="background:#faf9f5;color:#1f1e1d">
+          <div class="h-full p-4 flex flex-col justify-between">
+            <div class="border-t-2 border-b border-[#1f1e1d]/70 py-2.5 text-center space-y-1">
+              <div class="q-heading text-sm leading-snug">${book.coverTitle}</div>
+              <div class="text-xs opacity-65">${book.author}</div>
+            </div>
+            <div class="space-y-1.5 opacity-40">
+              <div class="h-1.5 bg-[#1f1e1d] w-full"></div>
+              <div class="h-1.5 bg-[#1f1e1d] w-11/12"></div>
+              <div class="my-2 py-2 border-y border-[#1f1e1d]/30 text-center q-serif italic text-xs opacity-100">softmax(QKᵀ / √d_k) V</div>
+              <div class="h-1.5 bg-[#1f1e1d] w-4/5"></div>
+            </div>
+            <div class="flex justify-between text-xs q-mono opacity-55"><span>PDF</span><span>${book.pages}</span></div>
+          </div>
+        </div>`;
+      }
+      if (book.coverKind === 'woodblock') {
+        return `<div class="book-cover-art ${ratioClass}" style="background:#dfd9c9;color:#3b2e21">
+          <div class="h-full p-2.5 flex flex-col justify-between" style="border-top:10px solid #445047;border-bottom:10px solid #445047">
+            <div class="h-full border border-[#8e4637]/55 p-2.5 flex items-center justify-between gap-2" style="background:repeating-linear-gradient(90deg,transparent 0,transparent 18px,rgba(142,70,55,0.11) 18px,rgba(142,70,55,0.11) 19px)">
+              <div class="h-full text-xs q-serif opacity-75" style="writing-mode:vertical-rl">${book.coverSub}</div>
+              <div class="px-2.5 py-3 border border-[#8e4637]/65 q-heading text-base tracking-widest" style="writing-mode:vertical-rl;background:#c89262;color:#271a10">${book.coverTitle}</div>
+              <div class="h-full text-xs q-serif opacity-65" style="writing-mode:vertical-rl">${book.author}</div>
+            </div>
+          </div>
+        </div>`;
+      }
+      if (book.coverKind === 'gold') {
+        return `<div class="book-cover-art ${ratioClass}" style="background:#c49d46;color:#1f1e1d;padding:9px">
+          <div class="h-full bg-[#faf9f5] p-3.5 flex flex-col justify-between items-center text-center">
+            <div class="space-y-1"><div class="text-xs opacity-65">${book.coverSub}</div><div class="q-heading text-base">${book.coverTitle}</div></div>
+            <svg class="w-14 h-14" viewBox="0 0 64 64"><circle cx="32" cy="32" r="24" fill="#ebe0c7" stroke="#b98a32" stroke-width="1.5"/><path d="M32 8 A24 24 0 0 1 32 56 A12 12 0 0 1 32 32 A12 12 0 0 0 32 8Z" fill="#9c3a2b"/></svg>
+            <div class="text-xs opacity-70 truncate w-full">${book.author}</div>
+          </div>
+        </div>`;
+      }
+      if (book.coverKind === 'noir') {
+        return `<div class="book-cover-art ${ratioClass}" style="background:radial-gradient(circle at 50% 30%, #373634 0%, #191817 70%);color:#f0eee6">
+          <div class="h-full p-4 flex flex-col justify-between">
+            <div class="text-xs tracking-widest opacity-55 text-center">${book.coverSub}</div>
+            <svg class="w-full h-20 opacity-80" viewBox="0 0 160 80" fill="none"><path d="M14 70 C45 14, 115 14, 146 70" stroke="#c9a86a" stroke-width="1.2"/><circle cx="80" cy="30" r="12" stroke="#c9a86a" stroke-width="1.3"/></svg>
+            <div><div class="q-heading text-base">${book.coverTitle}</div><div class="text-xs opacity-65 mt-0.5">${book.author}</div></div>
+          </div>
+        </div>`;
+      }
+      if (book.coverKind === 'cobalt') {
+        return `<div class="book-cover-art ${ratioClass}" style="background:linear-gradient(170deg, #274472 0%, #1c3154 62%, #dfd4c2 62%, #cfc1ab 100%);color:#faf9f5">
+          <div class="h-full p-4 flex flex-col justify-between">
+            <div><div class="text-xs opacity-80">${book.author}</div><div class="q-heading italic text-lg mt-1">${book.coverTitle}</div></div>
+            <div class="text-xs font-medium text-[#2c251c]">${book.coverSub}</div>
+          </div>
+        </div>`;
+      }
+      if (book.coverKind === 'crimson') {
+        return `<div class="book-cover-art ${ratioClass}" style="background:linear-gradient(160deg, #9c3a2b 0%, #822f22 56%, #faf9f5 56%, #faf9f5 100%);color:#faf9f5">
+          <div class="h-full p-4 flex flex-col justify-between">
+            <div class="bg-[#faf9f5] text-[#1f1e1d] rounded-full w-24 h-24 mx-auto flex flex-col items-center justify-center text-center p-2 shadow">
+              <div class="q-heading text-xs leading-tight">${book.coverTitle}</div>
+            </div>
+            <div class="text-[#1f1e1d]"><div class="text-xs font-semibold truncate">${book.title}</div><div class="text-xs opacity-65 truncate">${book.author}</div></div>
+          </div>
+        </div>`;
+      }
+      if (book.coverKind === 'board') {
+        return `<div class="book-cover-art ${ratioClass}" style="background:#f5f3ec;color:#1f1e1d">
+          <div class="h-full p-4 flex flex-col justify-between">
+            <div class="text-xs q-mono opacity-60">BOARD</div>
+            <svg class="w-full h-24" viewBox="0 0 140 90" fill="none">
+              <rect x="8" y="14" width="46" height="28" rx="5" fill="#faf9f5" stroke="#817f76" stroke-width="1.2"/>
+              <rect x="84" y="44" width="48" height="28" rx="5" fill="#ffdf76" fill-opacity="0.6" stroke="#7a5a12" stroke-width="1.2"/>
+              <path d="M54 28 C70 28, 70 58, 84 58" stroke="#1f1e1d" stroke-width="1.3"/>
+            </svg>
+            <div class="q-heading text-sm">${book.coverTitle}</div>
+          </div>
+        </div>`;
+      }
+      return `<div class="book-cover-art ${ratioClass}" style="background:hsl(${book.hue || 42} 10% 84%);color:#1f1e1d">
+        <div class="h-full p-5 pl-6 flex flex-col">
+          <span class="text-xs q-mono uppercase tracking-widest opacity-60">${book.coverSub}</span>
+          <strong class="q-heading text-base leading-snug mt-4">${book.coverTitle}</strong>
+          <span class="mt-auto pt-3 text-xs opacity-65 truncate">${book.author}</span>
+        </div>
+      </div>`;
+    }
+
+    function setTheme(t) {
+      document.getElementById('qWindow').setAttribute('data-theme', t);
+      document.querySelectorAll('[data-th]').forEach(b => {
+        b.style.outline = b.getAttribute('data-th') === t ? '2px solid var(--primary)' : 'none';
+      });
+      setTimeout(drawBoard, 20);
+    }
+
+    function toggleSidebar() {
+      sidebarOpen = !sidebarOpen;
+      document.getElementById('qSidebar').classList.toggle('hidden', !sidebarOpen);
+      document.getElementById('expandSidebarBtn').classList.toggle('hidden', sidebarOpen);
+      setTimeout(resizeBoard, 20);
+    }
+
+    function toggleMoreMenu(ev) { ev.stopPropagation(); document.getElementById('moreMenu').classList.toggle('hidden'); }
+    function closeMoreMenu() { document.getElementById('moreMenu').classList.add('hidden'); }
+    function toggleToc(ev) { ev.stopPropagation(); document.getElementById('tocPopover').classList.toggle('hidden'); }
+
+    function openView(next) {
+      view = next;
+      closeMoreMenu();
+      closeBookDrawer();
+      hideSelection();
+      ['home', 'folder', 'doc', 'board', 'settings'].forEach(v => {
+        document.getElementById('view-' + v).classList.toggle('hidden', v !== next);
+      });
+      document.getElementById('btnGridToggle').classList.toggle('hidden', next !== 'folder');
+      renderBreadcrumbs();
+      renderSidebar();
+      if (next === 'home') renderHomePockets();
+      if (next === 'folder') renderFolderPage();
+      if (next === 'doc') renderDocument();
+      if (next === 'board') setTimeout(resizeBoard, 20);
+      if (next === 'settings') renderSettings();
+    }
+
+    function openHomePockets() { openView('home'); }
+    function openFolder(fid) {
+      activeFolderId = fid;
+      const f = folders.find(x => x.id === fid);
+      if (f) f.expanded = true;
+      openView('folder');
+    }
+    function openDocItem(did) {
+      activeDocId = did;
+      const d = docs.find(x => x.id === did);
+      if (!d) return;
+      activeFolderId = d.folderId;
+      const f = folders.find(x => x.id === d.folderId);
+      if (f) f.expanded = true;
+      if (d.format === 'BOARD') openView('board');
+      else openView('doc');
+    }
+
+    function toggleFolderDisplay() {
+      folderDisplay = folderDisplay === 'grid' ? 'list' : 'grid';
+      renderFolderPage();
+    }
+
+    function triggerSkeleton() {
+      loading = true;
+      if (view === 'home') renderHomePockets();
+      else if (view === 'folder') renderFolderPage();
+      setTimeout(() => {
+        loading = false;
+        if (view === 'home') renderHomePockets();
+        else if (view === 'folder') renderFolderPage();
+      }, 600);
+    }
+
+    function renderBreadcrumbs() {
+      const bc = document.getElementById('breadcrumbs');
+      const f = folders.find(x => x.id === activeFolderId);
+      const d = docs.find(x => x.id === activeDocId);
+      if (view === 'home') {
+        bc.innerHTML = `<span class="font-medium q-ink">全部项目</span>`;
+      } else if (view === 'folder') {
+        const label = activeFolderId === 'all' ? '全部资料' : (f?.name || '');
+        bc.innerHTML = `<button onclick="openHomePockets()" class="q-ink-2 hover:underline cursor-pointer">全部项目</button><span class="q-ink-3">›</span><span class="font-medium q-ink truncate">${label}</span>`;
+      } else if (view === 'doc' || view === 'board') {
+        bc.innerHTML = `<button onclick="openHomePockets()" class="q-ink-2 hover:underline cursor-pointer shrink-0">全部项目</button><span class="q-ink-3">›</span><button onclick="openFolder('${f?.id || 'all'}')" class="q-ink-2 hover:underline cursor-pointer shrink-0">${f?.name || ''}</button><span class="q-ink-3">›</span><span class="font-medium q-ink truncate">${d?.title || ''}</span>`;
+      } else {
+        bc.innerHTML = `<button onclick="openHomePockets()" class="q-ink-2 hover:underline cursor-pointer">全部项目</button><span class="q-ink-3">›</span><span class="font-medium q-ink">设置</span>`;
+      }
+    }
+
+    function renderSidebar() {
+      const tree = document.getElementById('sidebarTree');
+      tree.innerHTML = `
+        <button onclick="openFolder('all')" data-active="${view === 'folder' && activeFolderId === 'all'}" class="q-row w-full text-left px-2.5 py-1.5 rounded-lg flex items-center gap-2 cursor-pointer">
+          <svg class="w-4 h-4 q-ink-2 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+          <span class="truncate">全部资料</span>
+        </button>
+        ${folders.map(f => {
+          const children = docs.filter(d => d.folderId === f.id);
+          const isFolderActive = view === 'folder' && activeFolderId === f.id;
+          return `
+            <div>
+              <button onclick="toggleOrOpenFolder('${f.id}')" data-active="${isFolderActive}" class="q-row w-full text-left px-2.5 py-1.5 rounded-lg flex items-center gap-2 cursor-pointer">
+                <svg class="w-4 h-4 q-ink-2 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
+                <span class="truncate flex-1">${f.name}</span>
+              </button>
+              ${f.expanded ? `<div class="pl-4 mt-px space-y-px">${children.map(d => {
+                const isDocActive = (view === 'doc' || view === 'board') && activeDocId === d.id;
+                const badge = d.format === 'BOARD' ? '图' : d.format.slice(0, 2);
+                return `
+                  <button onclick="openDocItem('${d.id}')" data-active="${isDocActive}" class="q-row w-full text-left px-2 py-1.5 rounded-lg flex items-center gap-2 cursor-pointer">
+                    <span class="w-5 h-4 rounded border q-line text-center q-mono q-ink-3 shrink-0 leading-4" style="font-size:12px;transform:scale(0.82);transform-origin:left center">${badge}</span>
+                    <span class="truncate q-ink-2 ${isDocActive ? 'q-ink' : ''}">${d.title}</span>
+                  </button>`;
+              }).join('')}</div>` : ''}
+            </div>`;
+        }).join('')}
+      `;
+      const hasWarn = !vaultUnlocked || toolsList.some(t => t.anomaly);
+      document.getElementById('settingsWarnDot').classList.toggle('hidden', !hasWarn);
+    }
+
+    function toggleOrOpenFolder(fid) {
+      const f = folders.find(x => x.id === fid);
+      if (view === 'folder' && activeFolderId === fid) {
+        if (f) f.expanded = !f.expanded;
+        renderSidebar();
+      } else {
+        openFolder(fid);
+      }
+    }
+
+    // VIEW 1: Quiet.md Stacked-Paper Folder Pockets (readme-home.webp)
+    function renderHomePockets() {
+      const box = document.getElementById('view-home');
+      if (loading) {
+        box.innerHTML = `<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">${Array.from({ length: 6 }).map(() => `
+          <div class="folder-pocket q-skel"></div>
+        `).join('')}</div>`;
+        return;
+      }
+      box.innerHTML = `<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">${folders.map(f => {
+        const items = docs.filter(d => d.folderId === f.id);
+        const hasErr = items.some(d => d.anomaly);
+        return `
+          <button type="button" onclick="openFolder('${f.id}')" class="folder-pocket text-left cursor-pointer block focus:outline-none">
+            <div class="folder-sheet folder-sheet-back"></div>
+            <div class="folder-sheet folder-sheet-front p-4 space-y-2 overflow-hidden">
+              <div class="q-heading text-sm leading-snug q-ink line-clamp-2">${f.previewTitle}</div>
+              <p class="text-xs q-ink-2 leading-relaxed line-clamp-3">${f.previewExcerpt}</p>
+            </div>
+            <div class="folder-lip">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-sm font-semibold q-ink truncate">${f.name}</span>
+                ${hasErr ? '<span class="px-2 py-0.5 rounded-full q-badge-err text-xs font-medium shrink-0">异常</span>' : ''}
+              </div>
+              <span class="text-xs q-ink-2 mt-0.5 q-mono">${items.length} 份资料</span>
+            </div>
+          </button>`;
+      }).join('')}</div>`;
+    }
+
+    // VIEW 2: Inside Project Folder — Apple Books Cover Tiling OR Quiet Sortable List
+    function renderFolderPage() {
+      const box = document.getElementById('view-folder');
+      const list = activeFolderId === 'all' ? docs : docs.filter(d => d.folderId === activeFolderId);
+
+      if (loading) {
+        if (folderDisplay === 'grid') {
+          box.innerHTML = `<div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-x-8 gap-y-10 items-end pt-3">${Array.from({ length: Math.max(4, list.length) }).map((_, i) => `
+            <div class="space-y-2.5">
+              <div class="${i % 2 === 0 ? 'aspect-[2/3]' : 'aspect-[3/4]'} w-full q-skel" style="border-radius:3px 7px 7px 3px"></div>
+              <div class="h-5 flex justify-between"><div class="h-3 w-12 rounded q-skel"></div><div class="h-3 w-5 rounded q-skel"></div></div>
+            </div>`).join('')}</div>`;
+        } else {
+          box.innerHTML = `<div class="border-t q-line divide-y q-line">${Array.from({ length: 6 }).map(() => `
+            <div class="h-[58px] px-2 flex items-center justify-between"><div class="h-3.5 w-1/2 rounded q-skel"></div><div class="h-3 w-16 rounded q-skel"></div></div>
+          `).join('')}</div>`;
+        }
+        return;
+      }
+
+      if (folderDisplay === 'grid') {
+        box.innerHTML = `<div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-x-8 gap-y-10 items-end pt-3">${list.map(d => {
+          const leftMeta = d.anomaly
+            ? `<span class="px-2 py-0.5 rounded-full q-badge-err font-medium">${d.anomaly}</span>`
+            : `<span class="q-ink-2 q-mono">${d.progress === 100 ? '已读完' : d.format === 'BOARD' ? '画板' : d.progress + '%'}</span>`;
+          return `
+            <div class="book-tile flex flex-col">
+              <button type="button" onclick="openDocItem('${d.id}')" title="${d.title}" class="w-full text-left cursor-pointer block focus:outline-none">
+                ${renderCoverArt(d)}
+              </button>
+              <div class="mt-2.5 h-6 flex items-center justify-between gap-2 text-xs">
+                ${leftMeta}
+                <button type="button" onclick="openBookDrawer('${d.id}')" title="详情" class="px-1.5 py-0.5 rounded q-row q-ink-2 tracking-widest cursor-pointer leading-none">•••</button>
+              </div>
+            </div>`;
+        }).join('')}</div>`;
+      } else {
+        box.innerHTML = `<div class="border-t q-line divide-y q-line text-xs">${list.map(d => `
+          <button type="button" onclick="openDocItem('${d.id}')" class="q-row w-full text-left h-[58px] px-2 flex items-center justify-between gap-4 cursor-pointer">
+            <div class="min-w-0 flex-1">
+              <div class="font-medium q-ink truncate">${d.title}</div>
+              <div class="q-ink-2 truncate mt-0.5">${d.author} · ${d.pages} · ${d.size}</div>
+            </div>
+            <div class="flex items-center gap-3 shrink-0">
+              ${d.anomaly ? `<span class="px-2 py-0.5 rounded-full q-badge-err font-medium">${d.anomaly}</span>` : ''}
+              <span class="q-mono q-ink-2 w-12 text-right">${d.progress === 100 ? '已读完' : d.progress + '%'}</span>
+              <span class="q-ink-3">›</span>
+            </div>
+          </button>
+        `).join('')}</div>`;
+      }
+    }
+
+    // VIEW 3: Quiet.md Uninterrupted Reading Surface (readme-write.webp)
+    function renderDocument() {
+      const d = docs.find(x => x.id === activeDocId) || docs[0];
+      const art = document.getElementById('docArticle');
+      art.classList.toggle('para-focus', paraFocus);
+      art.innerHTML = `
+        <header id="b1" onclick="focusBlock('b1')" class="doc-block ${focusedBlock === 'b1' ? 'is-focused' : ''} space-y-2 pb-4 border-b q-line-soft">
+          <h1 class="text-3xl q-heading q-ink leading-tight">${d.title}</h1>
+          <div class="text-xs q-ink-2" style="font-family:var(--vr-font-sans)">${d.author} · ${d.pages} · ${d.size}</div>
+        </header>
+
+        <p onclick="focusBlock('b1')" class="doc-block ${focusedBlock === 'b1' ? 'is-focused' : ''} q-ink">
+          We call our particular attention "Scaled Dot-Product Attention". The input consists of queries and keys of dimension <span class="q-mono text-sm">d_k</span>, and values of dimension <span class="q-mono text-sm">d_v</span>.
+          <span onclick="pickSelection(event, 'We compute the dot products of the query with all keys, divide each by √d_k, and apply a softmax function to obtain the weights on the values.')" class="doc-selectable doc-mark">
+            We compute the dot products of the query with all keys, divide each by √d_k, and apply a softmax function to obtain the weights on the values.
+          </span>
+        </p>
+
+        <div id="b2" onclick="focusBlock('b2')" class="doc-block ${focusedBlock === 'b2' ? 'is-focused' : ''} py-5 px-6 rounded-xl q-canvas text-center">
+          <div class="text-lg italic q-ink">
+            Attention(Q, K, V) = softmax( <span class="inline-block align-middle px-1"><span class="block border-b q-line-strong text-sm not-italic">QK<sup>T</sup></span><span class="block text-sm not-italic">√d<sub>k</sub></span></span> ) V
+          </div>
+        </div>
+
+        <div id="b3" onclick="focusBlock('b3')" class="doc-block ${focusedBlock === 'b3' ? 'is-focused' : ''} space-y-3">
+          <h2 class="text-xl q-heading q-ink">梯度饱和与缩放因子</h2>
+          <p class="q-ink">
+            The two most commonly used attention functions are additive attention, and dot-product attention.
+            <span onclick="pickSelection(event, 'We suspect that for large values of d_k, the dot products grow large in magnitude, pushing the softmax function into regions where it has extremely small gradients.')" class="doc-selectable">
+              We suspect that for large values of d_k, the dot products grow large in magnitude, pushing the softmax function into regions where it has extremely small gradients.
+            </span>
+            To counteract this effect, we scale the dot products by 1 / √d_k.
+          </p>
+        </div>
+
+        <div id="b4" onclick="focusBlock('b4')" class="doc-block ${focusedBlock === 'b4' ? 'is-focused' : ''} space-y-3">
+          <h2 class="text-xl q-heading q-ink">多头注意力子空间</h2>
+          <p class="q-ink">
+            <span onclick="pickSelection(event, 'Multi-head attention allows the model to jointly attend to information from different representation subspaces at different positions.')" class="doc-selectable">
+              Multi-head attention allows the model to jointly attend to information from different representation subspaces at different positions.
+            </span>
+            With a single attention head, averaging inhibits this.
+          </p>
+        </div>
+      `;
+      renderAsideNotes();
+    }
+
+    function focusBlock(id) {
+      focusedBlock = id;
+      if (!paraFocus) return;
+      document.querySelectorAll('.doc-block').forEach(el => {
+        el.classList.toggle('is-focused', el.id === id);
+      });
+    }
+
+    function toggleParaFocus() {
+      paraFocus = !paraFocus;
+      document.getElementById('chkPara').textContent = paraFocus ? '✓ 开启' : '⌘⇧F';
+      document.getElementById('docArticle').classList.toggle('para-focus', paraFocus);
+      closeMoreMenu();
+    }
+
+    function toggleZen() {
+      zen = !zen;
+      closeMoreMenu();
+      document.getElementById('qSidebar').classList.toggle('hidden', zen || !sidebarOpen);
+      document.getElementById('zenRestoreBtn').classList.toggle('hidden', !zen);
+      if (zen) toggleAside(false);
+    }
+
+    function scrollToBlock(id) {
+      document.getElementById('tocPopover').classList.add('hidden');
+      jumpToDocBlock(id);
+    }
+
+    function jumpToDocBlock(id) {
+      if (view !== 'doc') openDocItem('d1');
+      const el = document.getElementById(id);
+      if (!el) return;
+      focusBlock(id);
+      el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      el.classList.remove('q-flash');
+      void el.offsetWidth;
+      el.classList.add('q-flash');
+    }
+
+    function pickSelection(ev, quote) {
+      ev.stopPropagation();
+      currentSelQuote = quote;
+      const b = document.getElementById('selBubble');
+      b.classList.remove('hidden');
+      b.style.left = Math.max(16, Math.min(ev.clientX - 110, window.innerWidth - 260)) + 'px';
+      b.style.top = Math.max(16, ev.clientY - 48) + 'px';
+    }
+    function hideSelection() { document.getElementById('selBubble').classList.add('hidden'); }
+
+    function doSelAction(kind) {
+      hideSelection();
+      toggleAside(true);
+      if (kind === 'highlight') {
+        notesData.unshift({ id: 'n' + Date.now(), block: focusedBlock, quote: currentSelQuote, note: '已保存私密摘录。', time: '刚刚' });
+        setAsideTab('notes');
+        renderAsideNotes();
+      } else if (kind === 'ask') {
+        setAsideTab('ai');
+        document.getElementById('asideQuoteChip').classList.remove('hidden');
+        document.getElementById('asideQuoteText').textContent = '引用：' + currentSelQuote;
+        document.getElementById('asideInput').focus();
+      } else {
+        setAsideTab('ai');
+        const label = kind === 'translate' ? '选区翻译' : '句子解析';
+        const reply = kind === 'translate'
+          ? '我们推测当 d_k 较大时，点积在量级上会显著增大，从而把 Softmax 函数推入梯度极小的饱和区域。'
+          : '主句指出大维度点积膨胀会导致 Softmax 饱和；引入 1/√d_k 将点积方差归一化回 1。';
+        const box = document.getElementById('asideMessages');
+        const card = document.createElement('div');
+        card.className = 'p-3 rounded-xl border q-line-soft q-paper space-y-1.5';
+        card.innerHTML = `<div class="q-ink-3 q-mono">${label} · 已核验 span</div><p class="q-ink">${reply}</p>`;
+        box.appendChild(card);
+        box.scrollTop = box.scrollHeight;
+      }
+    }
+
+    function toggleAside(force) {
+      asideOpen = typeof force === 'boolean' ? force : !asideOpen;
+      document.getElementById('asideCol').classList.toggle('hidden', !asideOpen);
+      setTimeout(resizeBoard, 20);
+    }
+
+    function setAsideTab(t) {
+      asideTab = t;
+      document.getElementById('asideAiPane').classList.toggle('hidden', t !== 'ai');
+      document.getElementById('asideNotesPane').classList.toggle('hidden', t !== 'notes');
+      document.querySelectorAll('[data-at]').forEach(b => {
+        const a = b.getAttribute('data-at') === t;
+        b.style.background = a ? 'var(--q-paper)' : 'transparent';
+        b.style.color = a ? 'var(--q-ink)' : 'var(--q-ink-2)';
+        b.style.fontWeight = a ? '600' : '400';
+      });
+    }
+
+    function renderAsideNotes() {
+      document.getElementById('asideNotesCount').textContent = notesData.length;
+      document.getElementById('asideNotesPane').innerHTML = notesData.map(n => `
+        <button onclick="jumpToDocBlock('${n.block}')" class="w-full text-left p-3 rounded-xl border q-line-soft q-paper q-row space-y-1.5 cursor-pointer block">
+          <div class="q-serif italic q-ink-2 line-clamp-2">“${n.quote}”</div>
+          <div class="q-ink">${n.note}</div>
+          <div class="q-ink-3">${n.time}</div>
+        </button>
+      `).join('');
+    }
+
+    function clearAsideQuote() { document.getElementById('asideQuoteChip').classList.add('hidden'); }
+    function sendAsideAi(ev) {
+      ev.preventDefault();
+      const inp = document.getElementById('asideInput');
+      const q = inp.value.trim();
+      if (!q) return;
+      inp.value = '';
+      clearAsideQuote();
+      const box = document.getElementById('asideMessages');
+      const u = document.createElement('div');
+      u.className = 'q-ink-2 px-1';
+      u.textContent = q;
+      box.appendChild(u);
+      const a = document.createElement('div');
+      a.className = 'p-3 rounded-xl border q-line-soft q-paper space-y-1.5';
+      a.innerHTML = `<p class="q-ink">已结合当前选区与同目录文献核验，详见第 3 页缩放点积推导。</p><button onclick="jumpToDocBlock('b3')" class="w-full text-left px-2.5 py-1.5 rounded-lg q-canvas q-row flex justify-between q-mono q-ink-2 cursor-pointer"><span>定位原文 · Block #42</span><span>›</span></button>`;
+      box.appendChild(a);
+      box.scrollTop = box.scrollHeight;
+    }
+
+    // Book ••• Drawer
+    function openBookDrawer(did) {
+      const d = docs.find(x => x.id === did) || docs[0];
+      const f = folders.find(x => x.id === d.folderId);
+      document.getElementById('bookOverlay').classList.remove('hidden');
+      document.getElementById('bookDrawer').classList.remove('hidden');
+      document.getElementById('bookDrawerBody').innerHTML = `
+        <div class="flex items-start justify-between gap-3">
+          <div class="flex items-start gap-4 min-w-0">
+            <div class="w-24 shrink-0">${renderCoverArt(d)}</div>
+            <div class="min-w-0 space-y-1.5 pt-1">
+              <h2 class="text-base q-heading q-ink leading-snug">${d.title}</h2>
+              <div class="q-ink-2">${d.author}</div>
+              ${d.anomaly ? `<div><span class="px-2 py-0.5 rounded-full q-badge-err font-medium">${d.anomaly}</span></div>` : ''}
+            </div>
+          </div>
+          <button onclick="closeBookDrawer()" class="w-7 h-7 rounded-md q-row q-ink-2 flex items-center justify-center cursor-pointer">✕</button>
+        </div>
+        <button onclick="closeBookDrawer(); openDocItem('${d.id}');" class="w-full py-2 rounded-lg q-cta font-medium cursor-pointer">打开阅读</button>
+        <dl class="border-t q-line divide-y q-line">
+          <div class="py-2.5 flex justify-between"><dt class="q-ink-2">项目</dt><dd class="q-ink">${f?.name || ''}</dd></div>
+          <div class="py-2.5 flex justify-between"><dt class="q-ink-2">格式</dt><dd class="q-mono q-ink">${d.format}</dd></div>
+          <div class="py-2.5 flex justify-between"><dt class="q-ink-2">体量</dt><dd class="q-mono q-ink">${d.pages} · ${d.size}</dd></div>
+          <div class="py-2.5 flex justify-between"><dt class="q-ink-2">进度</dt><dd class="q-mono q-ink">${d.progress === 100 ? '已读完' : d.progress + '%'}</dd></div>
+          <div class="py-2.5 flex justify-between"><dt class="q-ink-2">批注</dt><dd class="q-mono q-ink">${d.notes} 条</dd></div>
+        </dl>
+      `;
+    }
+    function closeBookDrawer() {
+      document.getElementById('bookOverlay').classList.add('hidden');
+      document.getElementById('bookDrawer').classList.add('hidden');
+    }
+
+    // VIEW 4: Interactive Research Board (Excalidraw / Quiet.md Board)
+    let boardItems = [
+      { id: 'c1', kind: 'doc', docId: 'd1', x: 90, y: 120, w: 230, h: 126, title: '1 — Attention Is All You Need', body: '缩放点积 1/√d_k 避免 Softmax 饱和区极小梯度（P3 #42）' },
+      { id: 'c2', kind: 'doc', docId: 'd2', x: 390, y: 120, w: 230, h: 126, title: '2 — KV Cache 稀疏化笔记', body: 'Heavy-Hitter 占 90% 注意力质量，中段检索需 Attention Sink' },
+      { id: 'c3', kind: 'doc', docId: 'd5', x: 690, y: 120, w: 230, h: 126, title: '3 — 大文件逐页与定位', body: '超过 256 MB 走 Poppler 逐页，常驻内存 < 50 MB' },
+      { id: 's1', kind: 'sticky', x: 170, y: 315, w: 190, h: 74, title: '核心假设 H1', body: '缩放因子是深层稳定训练必要条件' },
+      { id: 's2', kind: 'sticky', x: 470, y: 315, w: 200, h: 74, title: '待验证边界', body: '80% KV 淘汰在针捞大海掉点 -6.2%' },
+    ];
+    const boardLinks = [
+      ['c1', 'c2'], ['c2', 'c3'], ['c1', 's1'], ['c2', 's2'],
+    ];
+    let bPanX = 30, bPanY = 20, bScale = 1, bTool = 'pan', bDrag = false, bDragItem = null, bSX = 0, bSY = 0, bMoved = false;
+
+    function setBoardTool(t) {
+      bTool = t;
+      document.querySelectorAll('[data-bt]').forEach(b => {
+        const a = b.getAttribute('data-bt') === t;
+        b.style.background = a ? 'var(--q-hover)' : 'transparent';
+        b.style.fontWeight = a ? '600' : '400';
+      });
+    }
+    function zoomBoard(f) {
+      bScale = Math.max(0.45, Math.min(2, bScale * f));
+      document.getElementById('boardZoomLabel').textContent = Math.round(bScale * 100) + '%';
+      drawBoard();
+    }
+    function resetBoard() { bPanX = 30; bPanY = 20; bScale = 1; document.getElementById('boardZoomLabel').textContent = '100%'; drawBoard(); }
+    function addStickyNote() {
+      boardItems.push({ id: 's' + Date.now(), kind: 'sticky', x: 310 + Math.random() * 140, y: 420, w: 185, h: 70, title: '新研究便签', body: '拖动排列或点击卡片回到原文' });
+      drawBoard();
+    }
+
+    function qColor(v) { return getComputedStyle(document.getElementById('qWindow')).getPropertyValue(v).trim() || '#888'; }
+    function resizeBoard() {
+      const c = document.getElementById('boardCanvas');
+      if (!c || !c.parentElement) return;
+      const r = c.parentElement.getBoundingClientRect();
+      if (r.width <= 0 || r.height <= 0) return;
+      const dpr = window.devicePixelRatio || 1;
+      c.width = r.width * dpr;
+      c.height = r.height * dpr;
+      drawBoard();
+    }
+    function drawBoard() {
+      const c = document.getElementById('boardCanvas');
+      if (!c || c.width === 0) return;
+      const ctx = c.getContext('2d');
+      const dpr = window.devicePixelRatio || 1;
+      ctx.save();
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      const w = c.width / dpr, h = c.height / dpr;
+      ctx.fillStyle = qColor('--q-paper');
+      ctx.fillRect(0, 0, w, h);
+
+      ctx.fillStyle = qColor('--q-line');
+      for (let gx = (bPanX % 28); gx < w; gx += 28) {
+        for (let gy = (bPanY % 28); gy < h; gy += 28) ctx.fillRect(gx, gy, 1.3, 1.3);
+      }
+
+      ctx.translate(bPanX, bPanY);
+      ctx.scale(bScale, bScale);
+
+      // Links
+      ctx.strokeStyle = qColor('--q-line-strong');
+      ctx.lineWidth = 1.4;
+      boardLinks.forEach(([fid, tid]) => {
+        const a = boardItems.find(x => x.id === fid);
+        const b = boardItems.find(x => x.id === tid);
+        if (!a || !b) return;
+        const ax = a.x + a.w / 2, ay = a.y + a.h / 2;
+        const bx = b.x + b.w / 2, by = b.y + b.h / 2;
+        ctx.beginPath();
+        ctx.moveTo(ax, ay);
+        ctx.quadraticCurveTo((ax + bx) / 2, ay, bx, by);
+        ctx.stroke();
+      });
+
+      // Cards & Stickies
+      boardItems.forEach(it => {
+        ctx.fillStyle = it.kind === 'sticky' ? qColor('--q-warning-soft') : qColor('--q-sheet');
+        ctx.strokeStyle = it.kind === 'sticky' ? qColor('--q-warning') : qColor('--q-line');
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.roundRect(it.x, it.y, it.w, it.h, 10);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = qColor('--q-ink');
+        ctx.font = '600 13px Georgia, serif';
+        ctx.fillText(it.title, it.x + 14, it.y + 26, it.w - 28);
+
+        ctx.fillStyle = qColor('--q-ink-2');
+        ctx.font = '12px sans-serif';
+        const line1 = it.body.slice(0, 18);
+        const line2 = it.body.slice(18, 36);
+        ctx.fillText(line1, it.x + 14, it.y + 50, it.w - 28);
+        if (line2) ctx.fillText(line2, it.x + 14, it.y + 68, it.w - 28);
+        if (it.kind === 'doc') {
+          ctx.fillStyle = qColor('--q-ink-3');
+          ctx.font = '12px monospace';
+          ctx.fillText('双击打开原文 ↗', it.x + 14, it.y + it.h - 16);
+        }
+      });
+      ctx.restore();
+    }
+
+    const bcEl = document.getElementById('boardCanvas');
+    bcEl.addEventListener('mousedown', e => {
+      const r = bcEl.getBoundingClientRect();
+      const x = (e.clientX - r.left - bPanX) / bScale;
+      const y = (e.clientY - r.top - bPanY) / bScale;
+      bMoved = false;
+      const hit = [...boardItems].reverse().find(it => x >= it.x && x <= it.x + it.w && y >= it.y && y <= it.y + it.h);
+      if (hit && bTool === 'select') {
+        bDragItem = hit; bSX = x - hit.x; bSY = y - hit.y;
+      } else {
+        bDrag = true; bSX = e.clientX - bPanX; bSY = e.clientY - bPanY;
+      }
+    });
+    window.addEventListener('mousemove', e => {
+      if (bDragItem) {
+        const r = bcEl.getBoundingClientRect();
+        bMoved = true;
+        bDragItem.x = (e.clientX - r.left - bPanX) / bScale - bSX;
+        bDragItem.y = (e.clientY - r.top - bPanY) / bScale - bSY;
+        drawBoard();
+      } else if (bDrag) {
+        bMoved = true;
+        bPanX = e.clientX - bSX; bPanY = e.clientY - bSY;
+        drawBoard();
+      }
+    });
+    window.addEventListener('mouseup', () => { bDrag = false; bDragItem = null; });
+    bcEl.addEventListener('dblclick', e => {
+      const r = bcEl.getBoundingClientRect();
+      const x = (e.clientX - r.left - bPanX) / bScale;
+      const y = (e.clientY - r.top - bPanY) / bScale;
+      const hit = [...boardItems].reverse().find(it => it.docId && x >= it.x && x <= it.x + it.w && y >= it.y && y <= it.y + it.h);
+      if (hit) openDocItem(hit.docId);
+    });
+
+    // Settings
+    function renderSettings() {
+      document.getElementById('vaultBadge').classList.toggle('hidden', vaultUnlocked);
+      document.getElementById('vaultBox').innerHTML = vaultUnlocked
+        ? `<div class="py-2 flex items-center justify-between"><span class="q-ink-2">已解锁 · 指纹 <span class="q-mono">7f3a…c91b</span></span><button onclick="vaultUnlocked=false;renderSettings();renderSidebar();" class="q-ink-2 hover:underline cursor-pointer">锁定</button></div>`
+        : `<form onsubmit="event.preventDefault();vaultUnlocked=true;renderSettings();renderSidebar();" class="flex gap-2"><input type="password" placeholder="输入主密码或恢复密钥" class="flex-1 px-3 py-2 rounded-lg border q-line-strong q-paper q-ink outline-none" /><button type="submit" class="px-4 py-2 rounded-lg q-cta font-medium cursor-pointer shrink-0">解锁</button></form>`;
+
+      document.getElementById('grantRows').innerHTML = grants.map(g => `
+        <button type="button" onclick="selectedGrant='${g.id}';document.getElementById('connMsg').textContent='';renderSettings();" data-active="${selectedGrant === g.id}" class="q-row w-full text-left py-3 px-2.5 rounded-lg flex items-center justify-between gap-4 cursor-pointer">
+          <div><div class="font-medium q-ink">${g.name}</div><div class="q-ink-2 mt-0.5">${g.desc}</div></div>
+          <span class="w-4 h-4 rounded-full border q-line-strong flex items-center justify-center shrink-0">${selectedGrant === g.id ? '<span class="w-2 h-2 rounded-full" style="background:var(--q-ink)"></span>' : ''}</span>
+        </button>
+      `).join('');
+
+      document.getElementById('toolsRows').innerHTML = toolsList.map(t => `
+        <button type="button" onclick="resolveTool('${t.id}')" class="q-row w-full text-left py-3 px-2.5 rounded-lg flex items-center justify-between gap-4 cursor-pointer">
+          <span class="font-medium q-ink">${t.name}</span>
+          <div class="flex items-center gap-3 shrink-0">
+            ${t.anomaly ? `<span class="px-2 py-0.5 rounded-full q-badge-warn font-medium">${t.anomaly}</span>` : `<span class="q-ink-2 q-mono">${t.meta}</span>`}
+            <span class="q-ink-3">›</span>
+          </div>
+        </button>
+      `).join('');
+    }
+    function resolveTool(id) {
+      const t = toolsList.find(x => x.id === id);
+      if (!t || !t.anomaly) return;
+      t.anomaly = null;
+      t.meta = t.id === 't3' ? 'Tesseract 5' : '已审核开启';
+      renderSettings();
+      renderSidebar();
+    }
+    function testConn() {
+      const el = document.getElementById('connMsg');
+      el.textContent = '正在测试…';
+      setTimeout(() => { el.textContent = '连接正常 · 118 ms'; }, 420);
+    }
+
+    // ⌘J Quick Search
+    function openSearchOverlay() {
+      document.getElementById('searchModal').classList.remove('hidden');
+      const inp = document.getElementById('searchInput');
+      inp.value = '';
+      renderSearchHits();
+      inp.focus();
+    }
+    function closeSearchOverlay() { document.getElementById('searchModal').classList.add('hidden'); }
+    function renderSearchHits() {
+      const q = document.getElementById('searchInput').value.trim().toLowerCase();
+      const box = document.getElementById('searchHits');
+      const hits = docs.filter(d => !q || d.title.toLowerCase().includes(q) || d.author.toLowerCase().includes(q));
+      box.innerHTML = hits.map(d => `
+        <button onclick="closeSearchOverlay(); openDocItem('${d.id}');" class="w-full text-left px-3 py-2 rounded-lg hover:bg-[var(--secondary)] flex items-center justify-between gap-3 cursor-pointer">
+          <div class="min-w-0"><div class="font-medium truncate">${d.title}</div><div class="text-[var(--muted-foreground)] truncate">${d.author} · ${d.format}</div></div>
+          <span class="text-[var(--muted-foreground)]">›</span>
+        </button>
+      `).join('') || '<div class="py-8 text-center text-[var(--muted-foreground)]">无匹配结果</div>';
+    }
+
+    window.addEventListener('click', () => { closeMoreMenu(); document.getElementById('tocPopover')?.classList.add('hidden'); hideSelection(); });
+    window.addEventListener('resize', resizeBoard);
+    window.addEventListener('themechange', drawBoard);
+    window.addEventListener('keydown', e => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'j') { e.preventDefault(); openSearchOverlay(); }
+      if ((e.metaKey || e.ctrlKey) && e.key === '\\') { e.preventDefault(); toggleSidebar(); }
+      if ((e.metaKey || e.ctrlKey) && e.shiftKey && e.key.toLowerCase() === 'f') { e.preventDefault(); toggleParaFocus(); }
+      if (e.key === 'Escape') {
+        if (!document.getElementById('searchModal').classList.contains('hidden')) closeSearchOverlay();
+        else if (!document.getElementById('bookDrawer').classList.contains('hidden')) closeBookDrawer();
+        else if (zen) toggleZen();
+        else { closeMoreMenu(); hideSelection(); }
+      }
+    });
+
+    // Init
+    setTheme('paper');
+    setAsideTab('ai');
+    setBoardTool('select');
+    openHomePockets();
+  </script>
+</body>
+</html>
